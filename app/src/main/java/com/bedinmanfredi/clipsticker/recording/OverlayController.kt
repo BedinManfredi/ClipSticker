@@ -312,10 +312,10 @@ class OverlayController(
             }
             contentDescription = full
         }
-        // Narrow areas get the number alone.
-        label.text = full
-        label.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
-        if (label.measuredWidth + dp(24) > area.width()) label.text = number.toString()
+        // Narrow areas get the number alone. The text is set once: changing it after the view has
+        // been measured, while it is not in a window yet, crashes inside TextView.
+        val fullWidth = label.paint.measureText(full) + label.paddingLeft + label.paddingRight
+        label.text = if (fullWidth + dp(24) > area.width()) number.toString() else full
 
         // A tap, not a swipe: a finger that moves is trying to scroll the page.
         val slop = ViewConfiguration.get(context).scaledTouchSlop

@@ -9,6 +9,7 @@ _Ultimo aggiornamento: 17/12/2026 — Versione 2 compilata, da provare sul telef
 - Registrazione dell'area selezionata: il video corrisponde esattamente al riquadro.
 - Creazione sticker: clip da 8,5 s → 421 KB, 10 fps, salvato nel pacchetto "ClipSticker".
 - Aggiunta del pacchetto a WhatsApp: gli sticker compaiono, animazione e qualità buone, area rispettata.
+- Versioni 0.1.29–0.1.37: toccando "Auto" su un'area stretta l'app si chiudeva. Causa trovata con i dettagli dell'errore salvati dall'app: il testo dell'etichetta veniva cambiato dopo averla misurata, quando non era ancora in una finestra (`TextView.checkForRelayout`). Corretto subito dopo.
 - Versione 0.1.29: striscia del tratto con fotogrammi e maniglie vista a schermo, a posto; mancava solo il cursore di riproduzione.
 - Versione 0.1.25: "Un giro" riconosciuto su una registrazione vera (giro da 2,2 s su 9,9 s).
 - Versione 0.1.18: bordi giusti e foto riconosciute ("molto meglio"). Difetto: scorrendo la pagina sotto, le aree restavano dov'erano.
@@ -31,10 +32,6 @@ Scostamenti dai mockup, da confermare:
 - Pacchetto: "Rinomina" è l'icona a matita in alto; "Elimina pacchetto" è un'azione a testo sotto "Aggiungi a WhatsApp".
 - Registrazioni: il cestino è su ogni riga.
 - Il pacchetto che riceve lo sticker non viene più scelto in automatico: va sempre confermato nel foglio.
-
-## Problema aperto
-
-- **0.1.35: toccando "Auto" l'app si chiude ("ClipSticker continua a interrompersi").** Causa non trovata leggendo il codice. Dalla versione successiva l'app salva i dettagli dell'errore e li offre al riavvio ("Copia dettagli"): servono quelli per isolare la causa. Nessuna correzione fatta alla cieca.
 
 ## Da verificare
 
