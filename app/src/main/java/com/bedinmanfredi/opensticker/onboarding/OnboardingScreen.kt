@@ -4,8 +4,11 @@ import android.Manifest
 import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.graphics.drawable.Icon as PlatformIcon
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
@@ -40,7 +43,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bedinmanfredi.opensticker.R
 import com.bedinmanfredi.opensticker.recording.RecordTileService
-import com.bedinmanfredi.opensticker.ui.SystemSettings
 import com.bedinmanfredi.opensticker.ui.components.AppCard
 import com.bedinmanfredi.opensticker.ui.components.PrimaryButton
 import com.bedinmanfredi.opensticker.ui.components.TextAction
@@ -67,7 +69,11 @@ fun OnboardingScreen(onFinished: (startRecording: Boolean) -> Unit, viewModel: O
             title = stringResource(R.string.onboarding_overlay_title),
             text = stringResource(R.string.onboarding_overlay_text),
             primaryLabel = stringResource(R.string.onboarding_overlay_action),
-            onPrimary = { SystemSettings.openAppPage(context) }
+            onPrimary = {
+                context.startActivity(
+                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+                )
+            }
         ) {
             AppCard {
                 Text(
@@ -89,10 +95,21 @@ fun OnboardingScreen(onFinished: (startRecording: Boolean) -> Unit, viewModel: O
                         )
                     }
                 }
-                // Some phones may not show the permission in the app's page: the system list is the way round.
+                // Shortcut to the app's own page in the system settings, where the block is lifted.
                 TextAction(
                     text = stringResource(R.string.onboarding_overlay_help_open),
-                    onClick = { SystemSettings.openOverlayList(context) }
+                    onClick = {
+                        try {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                            )
+                        } catch (_: Exception) {
+                            context.startActivity(Intent(Settings.ACTION_SETTINGS))
+                        }
+                    }
                 )
             }
         }
