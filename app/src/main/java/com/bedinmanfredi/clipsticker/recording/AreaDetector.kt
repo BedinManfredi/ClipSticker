@@ -82,7 +82,15 @@ class AreaDetector(
     private var hasPrevious = false
     private var lastSampleMs = 0L
     private var windowStartMs = 0L
-    private var lastAreas: List<Rect> = emptyList()
+
+    /** Areas of the previous window, or null when there is nothing to compare with yet. */
+    private var lastAreas: List<Rect>? = null
+
+    /** What was last reported (only changes are reported), or null to report the next result anyway. */
+    private var published: List<Rect>? = null
+
+    @Volatile
+    private var restartRequested = false
 
     /** Starts capturing the screen. Returns false when the capture could not start. */
     fun start(): Boolean = try {
@@ -104,9 +112,12 @@ class AreaDetector(
         false
     }
 
-    /** Stops looking for areas; the capture stays alive for the recorder. */
-    fun stopAnalysis() {
-        analysing = false
+    /**
+     * Throws away what was seen so far. Called while the overlay itself is moving, which would
+     * otherwise be mistaken for a video.
+     */
+    fun restart() {
+        restartRequested = true
     }
 
     /** Detaches the screen capture so the recorder can reuse it. */
@@ -143,7 +154,13 @@ class AreaDetector(
         try {
             val now = SystemClock.elapsedRealtime()
             if (analysing && now - lastSampleMs >= SAMPLE_INTERVAL_MS) {
-                if (now - lastSampleMs > MAX_GAP_MS) resetWindow(now)
+                if (restartRequested) {
+                    restartRequested = false
+                    published = null
+                    resetWindow(now)
+                } else if (now - lastSampleMs > MAX_GAP_MS) {
+                    resetWindow(now)
+                }
                 lastSampleMs = now
                 sample(image)
                 if (now - windowStartMs >= WINDOW_MS) closeWindow(now, image)
@@ -159,7 +176,7 @@ class AreaDetector(
         hits.fill(0)
         windowStartMs = now
         hasPrevious = false
-        lastAreas = emptyList()
+        lastAreas = null
     }
 
     /** Reads two pixels per cell and counts the cells that changed since the previous sample. */
@@ -193,15 +210,17 @@ class AreaDetector(
         hasPrevious = true
     }
 
-    /** End of a window: areas are offered once two windows in a row agree on them. */
+    /** End of a window: the areas are reported once two windows in a row agree, and only if they changed. */
     private fun closeWindow(now: Long, image: Image) {
         val areas = findAreas().map { expandToPicture(it, image) }.distinct()
-        val stable = areas.isNotEmpty() && sameAreas(areas, lastAreas)
+        val before = lastAreas
+        val stable = before != null && sameAreas(areas, before)
         hits.fill(0)
         windowStartMs = now
         lastAreas = areas
-        if (stable) {
-            analysing = false
+        val reported = published
+        if (stable && (reported == null || !sameAreas(areas, reported))) {
+            published = areas
             main.post { onAreas(areas) }
         }
     }

@@ -9,7 +9,8 @@ _Ultimo aggiornamento: 17/12/2026 — Versione 2 compilata, da provare sul telef
 - Registrazione dell'area selezionata: il video corrisponde esattamente al riquadro.
 - Creazione sticker: clip da 8,5 s → 421 KB, 10 fps, salvato nel pacchetto "ClipSticker".
 - Aggiunta del pacchetto a WhatsApp: gli sticker compaiono, animazione e qualità buone, area rispettata.
-- Versione 0.1.12 (Versione 2): provata, funziona. Le aree vengono trovate, ma solo sulla parte in movimento della GIF (corretto dopo).
+- Versione 0.1.14: provata, "tutto perfetto"; l'area prende la GIF intera. Unico difetto: le aree proposte si confondevano con la cornice → sostituite dalla modalità Auto.
+- Versione 0.1.12 (Versione 2): provata, funziona. Le aree vengono trovate, ma solo sulla parte in movimento della GIF (corretto nella 0.1.14).
 - Versione 0.1.9 (regole del progetto applicate: MVVM, token, componenti, overlay nuovo, primo avvio, tour, avviso di versione): provata, funziona tutto. Il primo avvio parte dal passo 3 se i permessi ci sono già: corretto.
 
 ## Versione 2 (compilata, non ancora provata sul telefono)
@@ -25,7 +26,6 @@ Scostamenti dai mockup, da confermare:
 - Sezione Registra: l'ultima registrazione è una card con "Apri"; le card dei permessi mancanti restano.
 - Pacchetto: "Rinomina" è l'icona a matita in alto; "Elimina pacchetto" è un'azione a testo sotto "Aggiungi a WhatsApp".
 - Registrazioni: il cestino è su ogni riga.
-- Aree trovate: la cornice normale resta visibile insieme alle proposte.
 - Il pacchetto che riceve lo sticker non viene più scelto in automatico: va sempre confermato nel foglio.
 
 ## Da verificare
@@ -39,8 +39,7 @@ Versione 2:
 - [ ] Dopo aver tolto uno sticker, "Aggiungi a WhatsApp" aggiorna il pacchetto in WhatsApp.
 - [ ] Rinomina: WhatsApp aggiorna il nome? (non si sa)
 - [ ] **Un giro**: registrare una GIF per 2–3 giri → l'anteprima deve passare a "Un giro" con la durata giusta e lo sticker non deve uscire doppio. Su un video normale non deve comparire nulla.
-- [ ] **Aree trovate, immagine intera** (dalla 0.1.13): con una GIF che si muove solo in parte la cornice deve prendere tutta la GIF, non solo la parte in movimento (difetto visto sulla 0.1.12 nei commenti di Instagram).
-- [ ] **Aree trovate**: aprire la cornice sopra un video o una GIF in riproduzione → entro 2–4 s devono comparire le aree numerate; toccandone una la cornice ci va sopra (precisione ~12 px). Verificare che scorrendo la pagina non compaiano proposte a caso.
+- [ ] **Modalità Auto** (dopo la 0.1.14): con un video o una GIF in riproduzione il pulsante "Auto" della barra si accende col numero entro 2–4 s; toccandolo la cornice sparisce e restano i video riempiti di blu; toccandone uno la cornice ci va sopra; "A mano" torna alla cornice. Scorrendo la pagina il numero deve sparire o aggiornarsi. Trascinare la cornice non deve far comparire aree finte.
 - [ ] **Registrazione dopo la modifica alla cattura**: il video deve uscire come prima (stessa area, niente schermo nero), sia toccando un'area proposta sia a mano.
 
 Già aperti:
@@ -64,6 +63,8 @@ Già aperti:
 | Media | Sticker con audio: WhatsApp li supporta, ma da capire se un'app esterna può fornirli; oggi non registriamo audio |
 | Media | Ridurre l'APK (~20 MB): minify/R8 e shrink delle risorse |
 | Media | Distribuzione semplice per tutti (pagina di download o Play Store) |
+| Media | Avvio da dentro l'app: passo intermedio per scegliere su quale app aprire la cornice (da disegnare) |
+| Bassa | Tour: la schermata dimostrativa mostra ancora la barra senza il pulsante Auto |
 | Bassa | Spostare uno sticker da un pacchetto all'altro |
 | Bassa | Impostazione per spegnere la ricerca automatica delle aree |
 | Bassa | Tracking automatico dell'elemento durante lo scroll |

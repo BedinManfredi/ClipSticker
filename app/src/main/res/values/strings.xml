@@ -189,9 +189,10 @@
         <item quantity="one">Found %1$d video</item>
         <item quantity="other">Found %1$d videos</item>
     </plurals>
-    <string name="overlay_areas_hint">Tap an area to put the frame on it</string>
+    <string name="overlay_areas_hint">Tap the one to record</string>
+    <string name="overlay_auto_none">No video found on screen yet</string>
     <string name="overlay_areas_manual">By hand</string>
-    <string name="overlay_area_number">Area %1$d</string>
+    <string name="overlay_area_use">%1$d · Tap to use it</string>
     <string name="tile_subtitle_idle">Record area</string>
     <string name="tile_subtitle_cancel">Cancel</string>
     <string name="tile_subtitle_stop">Stop</string>

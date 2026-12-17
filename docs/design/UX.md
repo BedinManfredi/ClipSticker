@@ -31,7 +31,12 @@ Sempre con un pop-up di conferma che dice cosa si perde. Registrazione: se ne es
 
 ## Aree trovate da sole
 
-Mentre si sceglie l'area l'app cerca i video in riproduzione sullo schermo. Se ne trova, li contorna e li numera, con una barra "Trovati N video — Tocca un'area per metterci la cornice" e il pulsante "A mano". Toccando un'area la cornice ci si posiziona sopra; "A mano", o muovere la cornice, toglie le proposte. La cornice normale resta sempre disponibile.
+Due modalità, mai sullo schermo insieme (deciso il 17/12/2026: mostrate insieme, aree e cornice si confondevano; il mockup "7 · Aree trovate da sole" è superato dalla riga "Aree trovate: come distinguerle dalla cornice", variante B).
+
+- **A mano** (predefinita): la cornice di sempre. Nella barra c'è il pulsante "Auto", spento finché non viene trovato un video; quando ce ne sono, si accende e mostra quanti.
+- **Auto**: toccando "Auto" la cornice sparisce e restano solo i video trovati, riempiti di blu con la scritta "N · Tocca per usarla", più una barra "Trovati N video — Tocca quello da registrare" con "A mano". Toccando un video la cornice ci si posiziona sopra e si torna a mano; "A mano" torna alla cornice dov'era.
+
+L'app non mostra mai le aree da sola: le chiama l'utente.
 
 ## Primo avvio (setup)
 

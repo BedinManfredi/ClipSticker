@@ -59,8 +59,8 @@ Sfondo scurito, componente illuminato con anello `primary`, scheda `surface` (ra
 
 ## Overlay di selezione
 
-- **Barra unica** scura (raggio 8) con icone a linea, ciascuna 44–48 dp: sposta · registra/ferma · chiudi.
+- **Barra unica** scura (raggio 8) con icone a linea, ciascuna 44–48 dp: sposta · auto · registra/ferma · chiudi. "Auto" è attenuato finché non ci sono video trovati; poi porta un pallino `primary` con il numero. Nascosto durante la registrazione.
 - **Cornice**: `primary` mentre si sceglie l'area, `recording` mentre si registra. Resta fuori dall'area registrata.
 - **Maniglia** di ridimensionamento tonda sull'angolo in basso a destra (nascosta durante la registrazione).
 - **Contatore dei secondi** accanto al pulsante ferma, visibile solo in registrazione.
-- **Aree proposte**: rettangolo `primary` velato con bordo e numero in un cerchio; barra scura in basso con titolo, suggerimento e pulsante a contorno "A mano".
+- **Aree trovate (modalità Auto)**: rettangolo riempito `primary` al 38%, senza bordo (il bordo è della cornice), con un'etichetta bianca al centro "N · Tocca per usarla" (solo il numero se l'area è stretta); barra scura in basso con titolo, suggerimento e pulsante a contorno "A mano". Mai insieme alla cornice.

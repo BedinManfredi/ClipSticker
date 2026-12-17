@@ -182,9 +182,10 @@
         <item quantity="one">Trovato %1$d video</item>
         <item quantity="other">Trovati %1$d video</item>
     </plurals>
-    <string name="overlay_areas_hint">Tocca un\'area per metterci la cornice</string>
+    <string name="overlay_areas_hint">Tocca quello da registrare</string>
+    <string name="overlay_auto_none">Ancora nessun video trovato sullo schermo</string>
     <string name="overlay_areas_manual">A mano</string>
-    <string name="overlay_area_number">Area %1$d</string>
+    <string name="overlay_area_use">%1$d · Tocca per usarla</string>
     <string name="tile_subtitle_idle">Registra area</string>
     <string name="tile_subtitle_cancel">Annulla</string>
     <string name="tile_subtitle_stop">Stop</string>

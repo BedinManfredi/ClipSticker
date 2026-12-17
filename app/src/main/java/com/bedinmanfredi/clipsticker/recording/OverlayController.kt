@@ -16,6 +16,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -30,10 +31,15 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Selection frame shown over other apps, made of three overlay windows:
+ * Selection frame shown over other apps. Two modes, never on screen together.
+ *
+ * By hand (default), three overlay windows:
  * - the frame (not touchable, touches go through to the app below), drawn OUTSIDE the recorded area;
- * - the toolbar (move / record-stop with a seconds counter / close), above or below the frame;
+ * - the toolbar (move / auto / record-stop with a seconds counter / close), above or below the frame;
  * - the resize handle on the bottom-right corner (hidden while recording).
+ *
+ * Auto (the "auto" button, enabled when playing videos were found): the frame goes away and only
+ * the found areas are shown, filled; a tap on one puts the frame on it and goes back to "by hand".
  */
 class OverlayController(
     private val context: Context,
@@ -46,8 +52,8 @@ class OverlayController(
         fun onStopClicked()
         fun onCloseClicked()
 
-        /** The user chose the area by hand (moved the frame, picked a suggestion or dismissed them). */
-        fun onManualSelection()
+        /** The overlay's own windows moved or changed: what the area detector saw is no longer reliable. */
+        fun onOverlayMoved()
     }
 
     private val wm = context.getSystemService(WindowManager::class.java)
@@ -85,6 +91,39 @@ class OverlayController(
     private val buttonSize = dp(48)
 
     private val moveButton = iconButton(R.drawable.ic_move, Color.WHITE)
+
+    /** Opens the areas found on screen; dimmed until there are some. */
+    private val autoIcon = iconButton(R.drawable.ic_auto, Color.WHITE)
+
+    /** Number of areas found, on the corner of the auto button. */
+    private val autoBadge = TextView(context).apply {
+        setTextColor(Color.WHITE)
+        textSize = 11f
+        typeface = ResourcesCompat.getFont(context, R.font.manrope_extrabold)
+        gravity = Gravity.CENTER
+        includeFontPadding = false
+        minWidth = dp(16)
+        minHeight = dp(16)
+        background = GradientDrawable().apply {
+            cornerRadius = dp(8).toFloat()
+            setColor(selectingColor)
+        }
+        visibility = View.GONE
+    }
+    private val autoButton = FrameLayout(context).apply {
+        addView(autoIcon, FrameLayout.LayoutParams(buttonSize, buttonSize))
+        addView(
+            autoBadge,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                dp(16),
+                Gravity.TOP or Gravity.END
+            ).apply {
+                topMargin = dp(5)
+                marginEnd = dp(4)
+            }
+        )
+    }
     private val recButton = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER }
     private val closeButton = iconButton(R.drawable.ic_close, Color.WHITE)
 
@@ -106,12 +145,19 @@ class OverlayController(
             setColor(toolbarColor)
         }
         addView(moveButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
+        addView(autoButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
         addView(recButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
         addView(counterView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, buttonSize))
         addView(closeButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
     }
 
-    /** Windows of the suggested areas and of their bar, while they are on screen. */
+    /** Playing videos found on screen, most recent result. */
+    private var foundAreas: List<Rect> = emptyList()
+
+    /** True while the found areas are shown in place of the frame. */
+    private var autoMode = false
+
+    /** Windows of the found areas and of their bar, while auto mode is on. */
     private val suggestionViews = ArrayList<View>()
 
     private val handler = Handler(Looper.getMainLooper())
@@ -150,6 +196,8 @@ class OverlayController(
         recButton.setImageDrawable(recordDrawable())
         recButton.setOnClickListener { if (recording) listener.onStopClicked() else listener.onRecordClicked() }
         closeButton.setOnClickListener { listener.onCloseClicked() }
+        autoButton.setOnClickListener { if (foundAreas.isNotEmpty()) enterAutoMode() }
+        refreshAutoButton()
         installDrag(moveButton) { start, dx, dy -> start.apply { offset(dx, dy) } }
         installDrag(handleView) { start, dx, dy ->
             Rect(start.left, start.top, start.right + dx, start.bottom + dy)
@@ -167,6 +215,7 @@ class OverlayController(
 
     /** True where the overlay's own windows (frame border, toolbar, handle) cover the screen. */
     fun covers(x: Int, y: Int): Boolean {
+        if (autoMode) return false
         val r = rect
         val onBorder = x >= r.left - border &&
             x < r.right + border &&
@@ -185,20 +234,38 @@ class OverlayController(
             y < handleParams.y + handleSize
     }
 
-    /**
-     * Offers the areas found on screen: each one is outlined and numbered, a tap puts the frame on
-     * it. The bar explains what they are and lets the user go on by hand.
-     */
-    fun showSuggestions(areas: List<Rect>) {
-        if (!shown || recording || areas.isEmpty()) return
-        hideSuggestions()
+    /** Latest areas found on screen: they update the auto button, and are shown only on request. */
+    fun setFoundAreas(areas: List<Rect>) {
+        // What is on screen in auto mode stays put until the user chooses.
+        if (autoMode || recording) return
+        foundAreas = areas
+        refreshAutoButton()
+    }
+
+    private fun refreshAutoButton() {
+        val count = foundAreas.size
+        autoIcon.alpha = if (count > 0) 1f else 0.4f
+        autoBadge.text = count.toString()
+        autoBadge.visibility = if (count > 0) View.VISIBLE else View.GONE
+        autoButton.contentDescription = if (count > 0) {
+            context.resources.getQuantityString(R.plurals.overlay_areas_found, count, count)
+        } else {
+            context.getString(R.string.overlay_auto_none)
+        }
+    }
+
+    /** Hides the frame and shows the found areas, filled and numbered: a tap puts the frame on one. */
+    private fun enterAutoMode() {
+        if (!shown || recording || autoMode) return
+        val areas = foundAreas
+        autoMode = true
+        setFrameWindowsVisible(false)
         areas.forEachIndexed { index, area ->
             val view = AreaView(context, index + 1)
-            view.contentDescription = context.getString(R.string.overlay_area_number, index + 1)
+            view.contentDescription = context.getString(R.string.overlay_area_use, index + 1)
             view.setOnClickListener {
-                hideSuggestions()
-                setRect(clampMove(Rect(area)))
-                listener.onManualSelection()
+                rect = clampMove(Rect(area))
+                exitAutoMode()
             }
             val areaParams = params(touchable = true).apply {
                 x = area.left
@@ -222,6 +289,24 @@ class OverlayController(
             y = screenH - bar.measuredHeight - dp(96)
         }
         addSuggestionWindow(bar, barParams)
+        listener.onOverlayMoved()
+    }
+
+    /** Back to the frame, wherever [rect] is now. */
+    private fun exitAutoMode() {
+        if (!autoMode) return
+        autoMode = false
+        hideSuggestions()
+        setFrameWindowsVisible(true)
+        if (shown) layoutWindows(update = true)
+        listener.onOverlayMoved()
+    }
+
+    private fun setFrameWindowsVisible(visible: Boolean) {
+        val visibility = if (visible) View.VISIBLE else View.GONE
+        frameView.visibility = visibility
+        toolbar.visibility = visibility
+        handleView.visibility = visibility
     }
 
     private fun addSuggestionWindow(view: View, layoutParams: WindowManager.LayoutParams) {
@@ -271,10 +356,7 @@ class OverlayController(
                 cornerRadius = dp(8).toFloat()
                 setStroke(dp(2), Color.WHITE)
             }
-            setOnClickListener {
-                hideSuggestions()
-                listener.onManualSelection()
-            }
+            setOnClickListener { exitAutoMode() }
         }
         return LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -298,6 +380,7 @@ class OverlayController(
     fun dismiss() {
         handler.removeCallbacks(counterTick)
         hideSuggestions()
+        autoMode = false
         if (!shown) return
         listOf(frameView, toolbar, handleView).forEach { v ->
             try {
@@ -315,7 +398,8 @@ class OverlayController(
 
     fun setRecording(value: Boolean) {
         recording = value
-        if (value) hideSuggestions()
+        if (value) exitAutoMode()
+        autoButton.visibility = if (value) View.GONE else View.VISIBLE
         recButton.setImageDrawable(if (value) stopDrawable() else recordDrawable())
         recButton.contentDescription = context.getString(if (value) R.string.overlay_stop else R.string.overlay_record)
         closeButton.visibility = if (value) View.GONE else View.VISIBLE
@@ -400,11 +484,6 @@ class OverlayController(
                     startX = e.rawX
                     startY = e.rawY
                     startRect = Rect(rect)
-                    // Moving the frame by hand means the suggestions are not wanted.
-                    if (!recording) {
-                        hideSuggestions()
-                        listener.onManualSelection()
-                    }
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -412,6 +491,8 @@ class OverlayController(
                     val dy = (e.rawY - startY).roundToInt()
                     val next = transform(Rect(startRect), dx, dy)
                     setRect(if (view === handleView) clampResize(next) else clampMove(next))
+                    // The moving frame and toolbar must not be taken for a video.
+                    if (!recording) listener.onOverlayMoved()
                     true
                 }
                 else -> true
@@ -458,33 +539,41 @@ class OverlayController(
         setSize(dp(16), dp(16))
     }
 
-    /** A suggested area: tinted, outlined and numbered. */
+    /** A found area in auto mode: filled, with a label inviting to tap it. Clearly not the frame. */
     private inner class AreaView(context: Context, private val number: Int) : View(context) {
         private val fill = Paint().apply {
             color = selectingColor
-            alpha = 40
+            alpha = 97
         }
-        private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            color = selectingColor
-            strokeWidth = border.toFloat()
-        }
-        private val badge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = selectingColor }
+        private val pill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
         private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
+            color = toolbarColor
             textAlign = Paint.Align.CENTER
-            textSize = dp(15).toFloat()
+            textSize = dp(14).toFloat()
             typeface = ResourcesCompat.getFont(context, R.font.manrope_bold)
         }
+        private val fullText = context.getString(R.string.overlay_area_use, number)
 
         override fun onDraw(canvas: Canvas) {
-            val half = border / 2f
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
-            canvas.drawRect(half, half, width - half, height - half, stroke)
-            val radius = dp(14).toFloat()
-            val center = border + dp(6) + radius
-            canvas.drawCircle(center, center, radius, badge)
-            canvas.drawText(number.toString(), center, center - (label.ascent() + label.descent()) / 2, label)
+            // Narrow areas get the number alone.
+            val padding = dp(12).toFloat()
+            val text = if (label.measureText(fullText) + padding * 4 <= width) fullText else number.toString()
+            val halfWidth = label.measureText(text) / 2 + padding
+            val halfHeight = dp(18).toFloat()
+            val centerX = width / 2f
+            val centerY = height / 2f
+            val radius = dp(8).toFloat()
+            canvas.drawRoundRect(
+                centerX - halfWidth,
+                centerY - halfHeight,
+                centerX + halfWidth,
+                centerY + halfHeight,
+                radius,
+                radius,
+                pill
+            )
+            canvas.drawText(text, centerX, centerY - (label.ascent() + label.descent()) / 2, label)
         }
     }
 
