@@ -113,7 +113,18 @@
     <string name="tour_frame_photo_text">Prende l\'area così com\'è, senza registrare. Diventa uno sticker fermo.</string>
     <string name="tour_frame_record_text">La cornice diventa rossa e parte il contatore. Tocca di nuovo per fermare. Viene registrato anche il suono dell\'app.</string>
     <string name="tour_pack_title">I tuoi sticker</string>
-    <string name="tour_pack_text">Gli sticker che crei finiscono qui, in pacchetti a cui dai tu il nome. Da 3 sticker in su aggiungi un pacchetto a WhatsApp.</string>
+    <string name="tour_pack_text">Gli sticker che crei finiscono qui, in pacchetti a cui dai tu il nome. Da 3 sticker in su aggiungi un pacchetto a WhatsApp. Animati e fermi stanno in pacchetti diversi.</string>
+    <string name="tour_recordings_title">Le tue registrazioni</string>
+    <string name="tour_recordings_text">Qui ritrovi i video e le foto che hai preso. Toccane una per farne un altro sticker. Tieni premuto per selezionarne più insieme ed eliminarle.</string>
+    <string name="tour_preview_title">Dopo la registrazione: l\'anteprima</string>
+    <string name="tour_preview_range_title">Scegli il tratto</string>
+    <string name="tour_preview_range_text">Trascina il tratto per spostarlo, tira le maniglie blu per allungarlo o accorciarlo. Uno sticker dura al massimo 10 secondi.</string>
+    <string name="tour_preview_loop_title">Un giro</string>
+    <string name="tour_preview_loop_text">Se il video si ripete, l\'app sceglie da sola un giro solo, così lo sticker non esce doppio.</string>
+    <string name="tour_preview_sound_title">Suono</string>
+    <string name="tour_preview_sound_text">Se la registrazione ha l\'audio, con l\'altoparlante decidi se lo sticker suona quando lo tocchi in chat.</string>
+    <string name="tour_preview_actions_title">Crea sticker o salva</string>
+    <string name="tour_preview_actions_text">\"Crea sticker\" lo mette nel pacchetto che scegli. \"Salva video\" lo salva in galleria.</string>
 
     <string name="update_title">C\'è una versione nuova</string>
     <string name="update_text">È uscita OpenSticker %1$s. Scaricala e installala sopra questa: sticker e registrazioni restano.</string>

@@ -41,6 +41,7 @@ L'app si chiamava ClipSticker; ora è **OpenSticker**, ovunque: nome visibile, i
 
 Sticker con suono (compilato, mai provato su un telefono: da qui non si può provare né la cattura né WhatsApp):
 
+- [ ] **Tour in cinque passi** (Impostazioni → Rivedi il tour): Registra, cornice, anteprima, Sticker, Registrazioni. Ai passi 4 e 5 l'app passa da sola alla sezione e illumina la voce giusta della barra; "Salta" c'è su ogni passo tranne l'ultimo ("Fine"); alla fine si torna su Registra. Il disegno dell'anteprima deve leggersi bene anche col tema scuro.
 - [ ] **Tour, passo 2**: la barra disegnata ha i cinque pulsanti di quella vera (sposta, Auto, foto, registra, chiudi) e sotto ci sono le spiegazioni di Auto e Foto.
 - [ ] **Permesso**: alla prima registrazione Android chiede di poter registrare l'audio (una volta sola). Se si nega, tutto funziona come prima, senza suono.
 - [ ] **Registrazione con suono**: registrando un reel con l'audio, il video nell'anteprima e quello salvato in galleria hanno il suono, in pari con le immagini. Il microfono non deve entrarci.
@@ -55,7 +56,7 @@ Sticker con suono (compilato, mai provato su un telefono: da qui non si può pro
 Versione 2:
 
 - [ ] Gli sticker già creati ci sono ancora, nel pacchetto "OpenSticker", e WhatsApp li vede come prima.
-- [ ] Barra in basso: le tre sezioni; il tour punta alla voce "Sticker" al terzo passo.
+- [ ] Barra in basso: le tre sezioni.
 - [ ] Nuovo pacchetto, rinomina, scelta del pacchetto a "Crea sticker", pacchetto pieno non selezionabile.
 - [ ] Elimina sticker / pacchetto / registrazione. "Elimina anche dalla galleria" compare solo per i video salvati con questa versione in poi.
 - [ ] Dopo aver tolto uno sticker, "Aggiungi a WhatsApp" aggiorna il pacchetto in WhatsApp.

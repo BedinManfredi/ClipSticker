@@ -40,7 +40,7 @@ data class HomeUiState(
     val sendingCrash: Boolean = false
 )
 
-enum class TourStep { RECORD, FRAME_DEMO, STICKERS }
+enum class TourStep { RECORD, FRAME_DEMO, PREVIEW_DEMO, STICKERS, RECORDINGS }
 
 data class RecordingItem(val file: File, val lastModified: Long, val sizeBytes: Long, val durationMs: Long)
 

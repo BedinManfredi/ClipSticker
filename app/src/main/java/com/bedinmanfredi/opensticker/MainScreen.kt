@@ -35,6 +35,7 @@ import com.bedinmanfredi.opensticker.home.HomeViewModel
 import com.bedinmanfredi.opensticker.home.TourStep
 import com.bedinmanfredi.opensticker.onboarding.FrameDemoScreen
 import com.bedinmanfredi.opensticker.onboarding.OnboardingActivity
+import com.bedinmanfredi.opensticker.onboarding.PreviewDemoScreen
 import com.bedinmanfredi.opensticker.packs.PacksScreen
 import com.bedinmanfredi.opensticker.recordings.RecordingsScreen
 import com.bedinmanfredi.opensticker.ui.components.AppDialog
@@ -64,9 +65,16 @@ fun MainScreen(viewModel: HomeViewModel = viewModel()) {
     LaunchedEffect(tab) {
         if (tab == MainTab.RECORD) viewModel.refresh()
     }
-    // The tour points at elements of the Record section.
+    // The tour walks through the sections, and leaves the app on the first one when it ends.
+    var tourRunning by remember { mutableStateOf(false) }
     LaunchedEffect(state.tourStep) {
-        if (state.tourStep != null) tab = MainTab.RECORD
+        when (state.tourStep) {
+            TourStep.STICKERS -> tab = MainTab.STICKERS
+            TourStep.RECORDINGS -> tab = MainTab.RECORDINGS
+            null -> if (tourRunning) tab = MainTab.RECORD
+            else -> tab = MainTab.RECORD
+        }
+        tourRunning = state.tourStep != null
     }
 
     // Bounds of the elements the tour points at, in root coordinates.
@@ -97,7 +105,10 @@ fun MainScreen(viewModel: HomeViewModel = viewModel()) {
                             icon = R.drawable.ic_tab_recordings,
                             label = stringResource(R.string.tab_recordings),
                             selected = tab == MainTab.RECORDINGS,
-                            onClick = { tab = MainTab.RECORDINGS }
+                            onClick = { tab = MainTab.RECORDINGS },
+                            modifier = Modifier.onGloballyPositioned {
+                                tourTargets[TourStep.RECORDINGS] = it.boundsInRoot()
+                            }
                         )
                     )
                 )
@@ -199,10 +210,25 @@ fun MainScreen(viewModel: HomeViewModel = viewModel()) {
                     onNext = viewModel::nextTourStep,
                     onSkip = viewModel::endTour
                 )
+                TourStep.PREVIEW_DEMO -> PreviewDemoScreen(
+                    counter = counter,
+                    onNext = viewModel::nextTourStep,
+                    onSkip = viewModel::endTour
+                )
                 TourStep.STICKERS -> SpotlightOverlay(
                     target = tourTargets[TourStep.STICKERS],
                     title = stringResource(R.string.tour_pack_title),
                     text = stringResource(R.string.tour_pack_text),
+                    counter = counter,
+                    nextLabel = stringResource(R.string.tour_next),
+                    onNext = viewModel::nextTourStep,
+                    skipLabel = stringResource(R.string.tour_skip),
+                    onSkip = viewModel::endTour
+                )
+                TourStep.RECORDINGS -> SpotlightOverlay(
+                    target = tourTargets[TourStep.RECORDINGS],
+                    title = stringResource(R.string.tour_recordings_title),
+                    text = stringResource(R.string.tour_recordings_text),
                     counter = counter,
                     nextLabel = stringResource(R.string.tour_done),
                     onNext = viewModel::nextTourStep

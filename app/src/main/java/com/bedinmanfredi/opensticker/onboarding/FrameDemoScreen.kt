@@ -45,6 +45,55 @@ private val FakeVideo = Color(0xFF2B2B33)
 @Composable
 fun FrameDemoScreen(counter: String, onNext: () -> Unit, onSkip: () -> Unit) {
     val colors = AppTheme.colors
+    DemoStep(
+        counter = counter,
+        title = stringResource(R.string.tour_frame_title),
+        illustration = { FakeCapture() },
+        onNext = onNext,
+        onSkip = onSkip
+    ) {
+        Explanation(
+            icon = { ChipIcon(R.drawable.ic_move) },
+            title = stringResource(R.string.tour_frame_move_title),
+            text = stringResource(R.string.tour_frame_move_text)
+        )
+        Explanation(
+            icon = { ChipIcon(R.drawable.ic_resize) },
+            title = stringResource(R.string.tour_frame_resize_title),
+            text = stringResource(R.string.tour_frame_resize_text)
+        )
+        Explanation(
+            icon = { ChipIcon(R.drawable.ic_auto) },
+            title = stringResource(R.string.tour_frame_auto_title),
+            text = stringResource(R.string.tour_frame_auto_text)
+        )
+        Explanation(
+            icon = { ChipIcon(R.drawable.ic_photo) },
+            title = stringResource(R.string.tour_frame_photo_title),
+            text = stringResource(R.string.tour_frame_photo_text)
+        )
+        Explanation(
+            icon = { Box(Modifier.size(16.dp).background(colors.recording, AppShapes.round)) },
+            title = stringResource(R.string.tour_frame_record_title),
+            text = stringResource(R.string.tour_frame_record_text)
+        )
+    }
+}
+
+/**
+ * Full-screen tour step: a drawing of a part of the app that cannot be shown for real during the
+ * tour, with what each control does listed under it.
+ */
+@Composable
+internal fun DemoStep(
+    counter: String,
+    title: String,
+    illustration: @Composable () -> Unit,
+    onNext: () -> Unit,
+    onSkip: () -> Unit,
+    explanations: @Composable () -> Unit
+) {
+    val colors = AppTheme.colors
     Scaffold(containerColor = colors.background) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(Spacing.l)) {
             Column(
@@ -57,40 +106,10 @@ fun FrameDemoScreen(counter: String, onNext: () -> Unit, onSkip: () -> Unit) {
                         style = AppType.bodySmall.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurfaceVariant
                     )
-                    Text(
-                        stringResource(R.string.tour_frame_title),
-                        style = AppType.headline,
-                        color = colors.onBackground
-                    )
+                    Text(title, style = AppType.headline, color = colors.onBackground)
                 }
-                FakeCapture()
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-                    Explanation(
-                        icon = { ChipIcon(R.drawable.ic_move) },
-                        title = stringResource(R.string.tour_frame_move_title),
-                        text = stringResource(R.string.tour_frame_move_text)
-                    )
-                    Explanation(
-                        icon = { ChipIcon(R.drawable.ic_resize) },
-                        title = stringResource(R.string.tour_frame_resize_title),
-                        text = stringResource(R.string.tour_frame_resize_text)
-                    )
-                    Explanation(
-                        icon = { ChipIcon(R.drawable.ic_auto) },
-                        title = stringResource(R.string.tour_frame_auto_title),
-                        text = stringResource(R.string.tour_frame_auto_text)
-                    )
-                    Explanation(
-                        icon = { ChipIcon(R.drawable.ic_photo) },
-                        title = stringResource(R.string.tour_frame_photo_title),
-                        text = stringResource(R.string.tour_frame_photo_text)
-                    )
-                    Explanation(
-                        icon = { Box(Modifier.size(16.dp).background(colors.recording, AppShapes.round)) },
-                        title = stringResource(R.string.tour_frame_record_title),
-                        text = stringResource(R.string.tour_frame_record_text)
-                    )
-                }
+                illustration()
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) { explanations() }
             }
             Spacer(Modifier.height(Spacing.m))
             Column(
@@ -105,7 +124,7 @@ fun FrameDemoScreen(counter: String, onNext: () -> Unit, onSkip: () -> Unit) {
 }
 
 @Composable
-private fun Explanation(icon: @Composable () -> Unit, title: String, text: String) {
+internal fun Explanation(icon: @Composable () -> Unit, title: String, text: String) {
     ListRow(
         title = title,
         detail = text,
@@ -119,7 +138,7 @@ private fun Explanation(icon: @Composable () -> Unit, title: String, text: Strin
 }
 
 @Composable
-private fun ChipIcon(@DrawableRes icon: Int) {
+internal fun ChipIcon(@DrawableRes icon: Int) {
     Icon(
         painter = painterResource(icon),
         contentDescription = null,

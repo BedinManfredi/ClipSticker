@@ -120,7 +120,18 @@
     <string name="tour_frame_photo_text">Takes the area as it is, without recording. It becomes a still sticker.</string>
     <string name="tour_frame_record_text">The frame turns red and the counter starts. Tap again to stop. The sound of the app is recorded too.</string>
     <string name="tour_pack_title">Your stickers</string>
-    <string name="tour_pack_text">The stickers you create end up here, in packs you name. From 3 stickers on you can add a pack to WhatsApp.</string>
+    <string name="tour_pack_text">The stickers you create end up here, in packs you name. From 3 stickers on you can add a pack to WhatsApp. Animated and still ones go in separate packs.</string>
+    <string name="tour_recordings_title">Your recordings</string>
+    <string name="tour_recordings_text">Here you find the videos and pictures you took. Tap one to make another sticker from it. Long press to select several and delete them together.</string>
+    <string name="tour_preview_title">After recording: the preview</string>
+    <string name="tour_preview_range_title">Choose the section</string>
+    <string name="tour_preview_range_text">Drag the section to move it, pull the blue handles to make it longer or shorter. A sticker lasts 10 seconds at most.</string>
+    <string name="tour_preview_loop_title">One round</string>
+    <string name="tour_preview_loop_text">If the video repeats, the app picks one round by itself, so the sticker does not come out double.</string>
+    <string name="tour_preview_sound_title">Sound</string>
+    <string name="tour_preview_sound_text">If the recording has sound, the speaker decides whether the sticker plays it when tapped in a chat.</string>
+    <string name="tour_preview_actions_title">Create sticker or save</string>
+    <string name="tour_preview_actions_text">\"Create sticker\" puts it in the pack you choose. \"Save video\" saves it to the gallery.</string>
 
     <string name="update_title">A new version is available</string>
     <string name="update_text">OpenSticker %1$s is out. Download it and install it over this one: your stickers and recordings stay.</string>

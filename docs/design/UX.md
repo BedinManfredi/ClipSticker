@@ -60,8 +60,12 @@ I passi rimandati restano segnalati nella home finché non vengono completati.
 ## Tour guidato
 
 - **Solo dentro l'app.** Niente tour disegnato sopra le altre app.
-- Nella sezione Registra: evidenzia il pulsante "Registra un'area" e la voce "Sticker" della barra in basso (con la regola dei 3 sticker per WhatsApp).
-- Per il riquadro di selezione: una **schermata dimostrativa** interna con una cattura finta, che mostra cornice, barra e maniglia con la spiegazione di ciascuno (sposta, ridimensiona, registra/ferma). Opzionale: renderla provabile, trascinando davvero la cornice senza registrare nulla.
+- Cinque passi (deciso il 17/12/2026, tutti saltabili; un sesto sulle impostazioni è stato scartato, e anche un pulsante "?" su ogni sezione):
+  1. **Registra**: evidenzia il pulsante "Registra un'area".
+  2. **La cornice**: schermata dimostrativa con una cattura finta e la barra vera (sposta, Auto, foto, registra, chiudi), con la spiegazione di ciascuno.
+  3. **L'anteprima**: schermata dimostrativa con video, striscia del tratto, traccia audio e "Crea sticker"; spiega tratto, "Un giro", suono, crea/salva. Disegnata nello stile del passo 2, senza un mockup a parte.
+  4. **Sticker**: il tour passa alla sezione ed evidenzia la voce della barra (pacchetti, regola dei 3, animati e fermi separati).
+  5. **Registrazioni**: il tour passa alla sezione ed evidenzia la voce della barra (ritrovare, riaprire, eliminare in blocco). Alla fine si torna su Registra.
 - Breve: 4–5 schede al massimo. Sempre saltabile. **Riapribile dalle impostazioni.**
 - Nel canvas dei mockup i passi 2–4 del tour sono disegnati sopra "un'altra app": quella versione è stata scartata, vale la schermata dimostrativa.
 
