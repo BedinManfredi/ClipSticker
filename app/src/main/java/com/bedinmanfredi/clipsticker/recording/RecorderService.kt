@@ -42,6 +42,7 @@ class RecorderService :
         private const val CHANNEL = "recording"
         private const val NOTIFICATION_ID = 1
         private const val READY_NOTIFICATION_ID = 2
+        private const val CAPTURE_START_DELAY_MS = 300L
         private const val QUICK_REFRESH_MS = 1_000L
         private const val MAX_QUICK_REFRESHES = 3
 
@@ -142,9 +143,9 @@ class RecorderService :
         val ov = OverlayController(this, screenW, screenH, this).also { it.show() }
         overlay = ov
         state = State.SELECTING
-        // Watches the screen so that the "auto" button can offer videos and pictures as ready-made areas.
+        // Lets the "auto" button offer videos and pictures as ready-made areas. It starts capturing
+        // the screen only when that button is used.
         areaDetector = AreaDetector(mp, screenW, screenH, densityDpi, ov.minAreaSide, ov.minPictureSide)
-            .takeIf { it.start() }
         refreshTile()
     }
 
@@ -218,11 +219,14 @@ class RecorderService :
      */
     private fun findAreas(whenStill: Boolean) {
         val detector = areaDetector
-        if (detector == null) {
+        val justStarted = detector != null && !detector.isStarted
+        if (detector == null || (justStarted && !detector.start())) {
+            areaDetector = null
             overlay?.showFoundAreas(emptyList())
             return
         }
-        detector.findNow(whenStill) { areas ->
+        // A capture that has just started needs a moment before its first picture arrives.
+        detector.findNow(whenStill, if (justStarted) CAPTURE_START_DELAY_MS else 0L) { areas ->
             if (state != State.SELECTING) return@findNow
             val covered = overlay?.showFoundAreas(areas) ?: return@findNow
             val shownAt = SystemClock.elapsedRealtime()

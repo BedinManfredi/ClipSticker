@@ -41,6 +41,7 @@ Versione 2:
 - [ ] Dopo aver tolto uno sticker, "Aggiungi a WhatsApp" aggiorna il pacchetto in WhatsApp.
 - [ ] Rinomina: WhatsApp aggiorna il nome? (non si sa)
 - [ ] **Un giro**: registrare una GIF per 2–3 giri → l'anteprima deve passare a "Un giro" con la durata giusta e lo sticker non deve uscire doppio. Su un video normale non deve comparire nulla.
+- [ ] **Timer accanto all'ora**: aprendo la cornice dalla tendina il timer non deve più scorrere finché non si tocca "Auto" o non si registra (resta solo l'icona di sistema, non eliminabile).
 - [ ] **Auto mentre si scorre** (dopo la 0.1.18): con le aree a schermo, scorrendo i commenti le aree devono sparire e ricomparire al posto giusto quando la pagina si ferma (difetto della 0.1.18: restavano dov'erano). Verificare che non lampeggino in continuazione a pagina ferma.
 - [ ] **Modalità Auto, bordi e foto** (dopo la 0.1.16): toccando "Auto" devono comparire sia le GIF/video sia le immagini ferme, ciascuna col bordo giusto (niente testo sopra o sotto). Avatar, emoji e testi non devono essere proposti. Da provare anche su una pagina chiara e su una senza sfondo uniforme (lì ci si aspetta "Niente trovato" o solo i video).
 - [ ] **Registrazione dopo la modifica alla cattura**: il video deve uscire come prima (stessa area, niente schermo nero), sia toccando un'area proposta sia a mano.

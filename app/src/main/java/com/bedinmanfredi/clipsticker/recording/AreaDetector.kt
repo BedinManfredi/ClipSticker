@@ -20,8 +20,10 @@ import kotlin.math.abs
  * ([findNow]): rectangles where the picture keeps changing (a playing video or GIF) and still
  * pictures standing on a flat page background.
  *
- * It owns the screen capture during the selection; when recording starts the same capture is
- * handed over to the recorder ([handOver]), because the system allows one capture per consent.
+ * The screen capture starts only at the first request ([start]): from that moment the system shows
+ * its running timer in the status bar, which must not happen while the user is just placing the
+ * frame. When recording starts the same capture is handed over to the recorder ([handOver]),
+ * because the system allows one capture per consent.
  */
 class AreaDetector(
     private val projection: MediaProjection,
@@ -99,6 +101,9 @@ class AreaDetector(
     private val reader = ImageReader.newInstance(screenW, screenH, PixelFormat.RGBA_8888, 2)
     private var display: VirtualDisplay? = null
 
+    /** True once the screen capture is running. */
+    val isStarted: Boolean get() = display != null
+
     @Volatile
     private var analysing = true
 
@@ -166,9 +171,10 @@ class AreaDetector(
      * With [whenStill] it keeps reading until two readings in a row agree, i.e. until the page
      * underneath has stopped moving.
      */
-    fun findNow(whenStill: Boolean = false, onResult: (List<Rect>) -> Unit) {
+    fun findNow(whenStill: Boolean = false, extraDelayMs: Long = 0L, onResult: (List<Rect>) -> Unit) {
         handler.post {
-            readScreen(null, if (whenStill) STILL_MAX_READINGS else 0, CLEAN_SCREEN_DELAY_MS, onResult)
+            val delayMs = CLEAN_SCREEN_DELAY_MS + extraDelayMs
+            readScreen(null, if (whenStill) STILL_MAX_READINGS else 0, delayMs, onResult)
         }
     }
 
