@@ -12,7 +12,7 @@ _Ultimo aggiornamento: 17/12/2026 — refactor (passo 1) in attesa di build e pr
 
 ## Deciso, non ancora applicato al codice
 
-Il 17/12/2026 sono state fissate tutte le regole del progetto (vedi `docs/design/` e `docs/dev/`): identità minimal con blu cobalto, Manrope, griglia da 8, componenti, primo avvio a passi, tour interno, lessico, architettura MVVM per funzionalità, codice in inglese, interfaccia in italiano e inglese, ktlint. Approvati anche tema scuro, anteprima, impostazioni e schermata dimostrativa del tour. Applicato finora: passo 1 (package per funzionalità, MVVM, codice in inglese, testi nelle risorse in italiano e inglese). Tema, componenti, nuove schermate, overlay, primo avvio e ktlint sono ancora da fare.
+Il 17/12/2026 sono state fissate tutte le regole del progetto (vedi `docs/design/` e `docs/dev/`): identità minimal con blu cobalto, Manrope, griglia da 8, componenti, primo avvio a passi, tour interno, lessico, architettura MVVM per funzionalità, codice in inglese, interfaccia in italiano e inglese, ktlint. Approvati anche tema scuro, anteprima, impostazioni e schermata dimostrativa del tour. Applicato finora: passo 1 (package per funzionalità, MVVM, codice in inglese, testi nelle risorse in italiano e inglese) e passo 2 (token: palette fissa chiara/scura, Manrope, spaziature, forme). Componenti, nuove schermate, selettore del tema, overlay, primo avvio e ktlint sono ancora da fare.
 
 ## Da verificare
 
@@ -22,6 +22,7 @@ Dopo il refactor (l'app deve comportarsi come prima):
 - [ ] Giro completo: tendina → cornice → registra → ferma → anteprima → Salva video e Crea sticker → WhatsApp.
 - [ ] Gli sticker e le registrazioni creati con la build-1 ci sono ancora.
 - [ ] Con il telefono in inglese i testi escono in inglese.
+- [ ] Colori blu cobalto e font Manrope visibili, in chiaro e in scuro (seguendo il tema del telefono).
 
 Già aperti:
 
@@ -39,7 +40,7 @@ Già aperti:
 
 | Priorità | Voce |
 |---|---|
-| Alta | Applicare le regole al codice, in ordine: ~~1) refactor~~ fatto, 2) tema e token, 3) componenti e nuove schermate (home, anteprima, impostazioni), 4) nuovo overlay, 5) primo avvio e tour, 6) ktlint nella CI |
+| Alta | Applicare le regole al codice, in ordine: ~~1) refactor~~ fatto, ~~2) tema e token~~ fatto, 3) componenti e nuove schermate (home, anteprima, impostazioni), 4) nuovo overlay, 5) primo avvio e tour, 6) ktlint nella CI |
 | Media | Sticker con audio: WhatsApp li supporta, ma da capire se un'app esterna può fornirli; oggi non registriamo audio |
 | Media | Ridurre l'APK (~18 MB): minify/R8 e shrink delle risorse |
 | Media | Distribuzione semplice per tutti (pagina di download o Play Store) |

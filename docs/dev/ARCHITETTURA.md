@@ -51,7 +51,7 @@ Radice: `com.bedinmanfredi.clipsticker`
 | `sticker/WhatsApp.kt` | Intent `ENABLE_STICKER_PACK` e lettura dell'esito |
 | `data/RecordingRepository.kt` | MP4 in `filesDir/recordings`, durata, copia in `Movies/ClipSticker` |
 | `ui/UiText.kt` | Messaggio per l'utente come risorsa |
-| `ui/theme/Theme.kt` | Tema (ancora Material dinamico: i token arrivano al passo 2) |
+| `ui/theme/Color.kt`, `Type.kt`, `Dimens.kt`, `Theme.kt` | Token del design system: palette chiara/scura (`ClipTheme.colors`), stili di testo Manrope (`ClipType`), `Spacing`, `ClipShapes`, `Sizes`. Gli stessi valori alimentano anche il tema Material |
 
 Testi: `res/values/strings.xml` (inglese, riserva) e `res/values-it/strings.xml` (italiano).
 
@@ -64,7 +64,7 @@ Testi: `res/values/strings.xml` (inglese, riserva) e `res/values-it/strings.xml`
 
 ## Ancora da creare
 
-`onboarding/` (primo avvio e tour), `settings/` (tema, rivedi il tour, con preferenze in DataStore), `ui/components/` e i token in `ui/theme/`.
+`onboarding/` (primo avvio e tour), `settings/` (tema, rivedi il tour, con preferenze in DataStore), `ui/components/`.
 
 ## Punti delicati
 
