@@ -165,6 +165,26 @@ class OverlayController(
         shown = true
     }
 
+    /** True where the overlay's own windows (frame border, toolbar, handle) cover the screen. */
+    fun covers(x: Int, y: Int): Boolean {
+        val r = rect
+        val onBorder = x >= r.left - border &&
+            x < r.right + border &&
+            y >= r.top - border &&
+            y < r.bottom + border &&
+            !r.contains(x, y)
+        if (onBorder) return true
+        val onToolbar = x >= toolbarParams.x &&
+            x < toolbarParams.x + toolbar.width &&
+            y >= toolbarParams.y &&
+            y < toolbarParams.y + toolbar.height
+        if (onToolbar) return true
+        return x >= handleParams.x &&
+            x < handleParams.x + handleSize &&
+            y >= handleParams.y &&
+            y < handleParams.y + handleSize
+    }
+
     /**
      * Offers the areas found on screen: each one is outlined and numbered, a tap puts the frame on
      * it. The bar explains what they are and lets the user go on by hand.

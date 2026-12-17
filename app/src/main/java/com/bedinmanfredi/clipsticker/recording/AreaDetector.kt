@@ -12,6 +12,7 @@ import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import java.nio.ByteBuffer
 import kotlin.math.abs
 
 /**
@@ -27,6 +28,8 @@ class AreaDetector(
     private val screenH: Int,
     private val densityDpi: Int,
     minSidePx: Int,
+    /** True where the overlay's own windows cover the screen: the picture cannot be read there. */
+    private val coveredByOverlay: (x: Int, y: Int) -> Boolean,
     private val onAreas: (List<Rect>) -> Unit
 ) {
     companion object {
@@ -50,6 +53,15 @@ class AreaDetector(
         private const val MAX_SCREEN_SHARE = 0.6
         private const val MIN_FILL = 0.4
         private const val MAX_AREAS = 4
+
+        /** Step, in pixels, used to grow an area up to the edges of the picture it belongs to. */
+        private const val EDGE_STEP = 2
+
+        /** A line whose colours differ less than this is flat background, not picture. */
+        private const val FLAT_RANGE = 18
+
+        /** Pixels skipped between two readings along a line. */
+        private const val LINE_STRIDE = 4
     }
 
     private val thread = HandlerThread("clip-areas").apply { start() }
@@ -134,7 +146,7 @@ class AreaDetector(
                 if (now - lastSampleMs > MAX_GAP_MS) resetWindow(now)
                 lastSampleMs = now
                 sample(image)
-                if (now - windowStartMs >= WINDOW_MS) closeWindow(now)
+                if (now - windowStartMs >= WINDOW_MS) closeWindow(now, image)
             }
         } catch (e: Exception) {
             Log.w(TAG, "frame", e)
@@ -182,8 +194,8 @@ class AreaDetector(
     }
 
     /** End of a window: areas are offered once two windows in a row agree on them. */
-    private fun closeWindow(now: Long) {
-        val areas = findAreas()
+    private fun closeWindow(now: Long, image: Image) {
+        val areas = findAreas().map { expandToPicture(it, image) }.distinct()
         val stable = areas.isNotEmpty() && sameAreas(areas, lastAreas)
         hits.fill(0)
         windowStartMs = now
@@ -205,6 +217,124 @@ class AreaDetector(
                     abs(first.bottom - second.bottom) <= tolerance
             }
         }
+    }
+
+    /**
+     * A GIF often moves only in one part: grows the moving area until every side touches flat
+     * background, so the whole picture is taken. Falls back to the moving area when the picture
+     * has no clear edges (the result would cover most of the screen).
+     */
+    private fun expandToPicture(area: Rect, image: Image): Rect {
+        val plane = image.planes[0]
+        val lines = LineReader(plane.buffer, plane.rowStride, plane.pixelStride)
+        var left = area.left
+        var top = area.top
+        var right = area.right
+        var bottom = area.bottom
+
+        // The moving area is rounded to whole cells: first pull back sides that ended up on background.
+        var trimmed = 0
+        while (trimmed < CELL && right - left > CELL * 2 && lines.flatColumn(left, top, bottom)) {
+            left += EDGE_STEP
+            trimmed += EDGE_STEP
+        }
+        trimmed = 0
+        while (trimmed < CELL && right - left > CELL * 2 && lines.flatColumn(right - 1, top, bottom)) {
+            right -= EDGE_STEP
+            trimmed += EDGE_STEP
+        }
+        trimmed = 0
+        while (trimmed < CELL && bottom - top > CELL * 2 && lines.flatRow(top, left, right)) {
+            top += EDGE_STEP
+            trimmed += EDGE_STEP
+        }
+        trimmed = 0
+        while (trimmed < CELL && bottom - top > CELL * 2 && lines.flatRow(bottom - 1, left, right)) {
+            bottom -= EDGE_STEP
+            trimmed += EDGE_STEP
+        }
+
+        var grown = true
+        while (grown) {
+            grown = false
+            if (left - EDGE_STEP >= 0 && !lines.flatColumn(left - EDGE_STEP, top, bottom)) {
+                left -= EDGE_STEP
+                grown = true
+            }
+            if (right + EDGE_STEP <= screenW && !lines.flatColumn(right + EDGE_STEP - 1, top, bottom)) {
+                right += EDGE_STEP
+                grown = true
+            }
+            if (top - EDGE_STEP >= 0 && !lines.flatRow(top - EDGE_STEP, left, right)) {
+                top -= EDGE_STEP
+                grown = true
+            }
+            if (bottom + EDGE_STEP <= screenH && !lines.flatRow(bottom + EDGE_STEP - 1, left, right)) {
+                bottom += EDGE_STEP
+                grown = true
+            }
+        }
+        val expanded = Rect(left, top, right, bottom)
+        val tooBig = expanded.width().toLong() * expanded.height() > screenW.toLong() * screenH * MAX_SCREEN_SHARE
+        return if (tooBig) area else expanded
+    }
+
+    /** Tells whether a line of the screen is flat background, reading only its middle part (rounded corners). */
+    private inner class LineReader(
+        private val buffer: ByteBuffer,
+        private val rowStride: Int,
+        private val pixelStride: Int
+    ) {
+        private var minimum = 0
+        private var maximum = 0
+        private var read = 0
+        private var skipped = 0
+
+        fun flatRow(y: Int, from: Int, to: Int): Boolean {
+            start()
+            val inset = (to - from) / 10
+            var x = from + inset
+            while (x < to - inset) {
+                add(x, y)
+                x += LINE_STRIDE
+            }
+            return isFlat()
+        }
+
+        fun flatColumn(x: Int, from: Int, to: Int): Boolean {
+            start()
+            val inset = (to - from) / 10
+            var y = from + inset
+            while (y < to - inset) {
+                add(x, y)
+                y += LINE_STRIDE
+            }
+            return isFlat()
+        }
+
+        private fun start() {
+            minimum = Int.MAX_VALUE
+            maximum = Int.MIN_VALUE
+            read = 0
+            skipped = 0
+        }
+
+        private fun add(x: Int, y: Int) {
+            if (coveredByOverlay(x, y)) {
+                skipped++
+                return
+            }
+            val offset = y * rowStride + x * pixelStride
+            val value = (buffer.get(offset).toInt() and 0xFF) +
+                (buffer.get(offset + 1).toInt() and 0xFF) +
+                (buffer.get(offset + 2).toInt() and 0xFF)
+            if (value < minimum) minimum = value
+            if (value > maximum) maximum = value
+            read++
+        }
+
+        /** A line mostly hidden by the overlay tells nothing: it is not taken as an edge. */
+        private fun isFlat(): Boolean = read > skipped && maximum - minimum <= FLAT_RANGE
     }
 
     /** Groups the moving cells into rectangles and keeps the ones that look like a video. */

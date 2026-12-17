@@ -9,6 +9,7 @@ _Ultimo aggiornamento: 17/12/2026 — Versione 2 compilata, da provare sul telef
 - Registrazione dell'area selezionata: il video corrisponde esattamente al riquadro.
 - Creazione sticker: clip da 8,5 s → 421 KB, 10 fps, salvato nel pacchetto "ClipSticker".
 - Aggiunta del pacchetto a WhatsApp: gli sticker compaiono, animazione e qualità buone, area rispettata.
+- Versione 0.1.12 (Versione 2): provata, funziona. Le aree vengono trovate, ma solo sulla parte in movimento della GIF (corretto dopo).
 - Versione 0.1.9 (regole del progetto applicate: MVVM, token, componenti, overlay nuovo, primo avvio, tour, avviso di versione): provata, funziona tutto. Il primo avvio parte dal passo 3 se i permessi ci sono già: corretto.
 
 ## Versione 2 (compilata, non ancora provata sul telefono)
@@ -38,6 +39,7 @@ Versione 2:
 - [ ] Dopo aver tolto uno sticker, "Aggiungi a WhatsApp" aggiorna il pacchetto in WhatsApp.
 - [ ] Rinomina: WhatsApp aggiorna il nome? (non si sa)
 - [ ] **Un giro**: registrare una GIF per 2–3 giri → l'anteprima deve passare a "Un giro" con la durata giusta e lo sticker non deve uscire doppio. Su un video normale non deve comparire nulla.
+- [ ] **Aree trovate, immagine intera** (dalla 0.1.13): con una GIF che si muove solo in parte la cornice deve prendere tutta la GIF, non solo la parte in movimento (difetto visto sulla 0.1.12 nei commenti di Instagram).
 - [ ] **Aree trovate**: aprire la cornice sopra un video o una GIF in riproduzione → entro 2–4 s devono comparire le aree numerate; toccandone una la cornice ci va sopra (precisione ~12 px). Verificare che scorrendo la pagina non compaiano proposte a caso.
 - [ ] **Registrazione dopo la modifica alla cattura**: il video deve uscire come prima (stessa area, niente schermo nero), sia toccando un'area proposta sia a mano.
 

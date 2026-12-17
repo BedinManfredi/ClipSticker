@@ -137,7 +137,7 @@ class RecorderService :
         overlay = ov
         state = State.SELECTING
         // Looks for playing videos to offer as ready-made areas. Without it the frame works as usual.
-        areaDetector = AreaDetector(mp, screenW, screenH, densityDpi, ov.minAreaSide) { areas ->
+        areaDetector = AreaDetector(mp, screenW, screenH, densityDpi, ov.minAreaSide, ov::covers) { areas ->
             if (state == State.SELECTING) overlay?.showSuggestions(areas)
         }.takeIf { it.start() }
         refreshTile()
