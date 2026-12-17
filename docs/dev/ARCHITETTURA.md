@@ -53,6 +53,7 @@ Radice: `com.bedinmanfredi.opensticker`
 | `recording/PlaybackAudioEncoder.kt` | Audio in riproduzione sul telefono (non il microfono) → AAC, scritto nello stesso MP4 dal recorder |
 | `preview/SoundControls.kt`, `MicRecorder.kt` | Traccia audio dell'anteprima (suono della registrazione, oppure onda ingrandita di un suono portato dall'utente), pannello "Cambia suono", registrazione col microfono |
 | `preview/NewStickerActivity.kt`, `NewStickerScreen.kt` | "Crea da galleria": anteprima ancora vuota; il video o la foto scelti vengono copiati tra le registrazioni (`RecordingRepository.importMedia`) e si apre l'anteprima normale |
+| `sticker/Framing.kt` | Inquadratura dello sticker: ingrandimento e spostamento del video o della foto nel quadrato; usata uguale dall'anteprima (texture del video, immagine) e da `StickerMaker` |
 | `sticker/RecordingAudio.kt` | Legge la traccia audio di una registrazione: onda per l'anteprima, campioni del tratto per lo sticker |
 | `sticker/StickerSound.kt`, `OggOpus.kt` | Suono dello sticker: Opus mono in un file Ogg `.opus` (vedi STICKER_WHATSAPP.md) |
 | `sticker/StickerMaker.kt` | Estrae fotogrammi, adatta a 512×512, prova fps/qualità fino a stare sotto 500 KB. Errori come `StickerException(Reason)` |

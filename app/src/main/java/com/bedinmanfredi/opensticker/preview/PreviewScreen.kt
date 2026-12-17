@@ -434,6 +434,22 @@ private fun PreviewVideo(
 ) {
     var playback by remember { mutableStateOf<VideoPlayback?>(null) }
     val currentAudible by rememberUpdatedState(audible)
+    val currentFraming by rememberUpdatedState(framing)
+    val currentAspect by rememberUpdatedState(aspect)
+
+    // A texture stretches the video over the whole view: bring it back to its shape, then
+    // enlarge and move it as the framing says.
+    fun place(view: TextureView, framing: Framing, aspect: Float) {
+        val matrix = Matrix()
+        matrix.setScale(
+            framing.fittedWidth(aspect) * framing.zoom,
+            framing.fittedHeight(aspect) * framing.zoom,
+            view.width / 2f,
+            view.height / 2f
+        )
+        matrix.postTranslate(framing.dx * view.width, framing.dy * view.height)
+        view.setTransform(matrix)
+    }
     // The preview sounds like the sticker will: silent when its sound is off.
     LaunchedEffect(audible, playback) {
         playback?.setVolume(if (audible) 1f else 0f)
@@ -447,6 +463,7 @@ private fun PreviewVideo(
                     private var player: MediaPlayer? = null
 
                     override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
+                        place(this@apply, currentFraming, currentAspect)
                         val created = MediaPlayer()
                         player = created
                         try {
@@ -467,7 +484,9 @@ private fun PreviewVideo(
                         }
                     }
 
-                    override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) = Unit
+                    override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) {
+                        place(this@apply, currentFraming, currentAspect)
+                    }
 
                     override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
                         playback = null
@@ -481,19 +500,7 @@ private fun PreviewVideo(
                 }
             }
         },
-        update = { view ->
-            // A texture stretches the video over the whole view: bring it back to its shape,
-            // then enlarge and move it as the framing says.
-            val matrix = Matrix()
-            matrix.setScale(
-                framing.fittedWidth(aspect) * framing.zoom,
-                framing.fittedHeight(aspect) * framing.zoom,
-                view.width / 2f,
-                view.height / 2f
-            )
-            matrix.postTranslate(framing.dx * view.width, framing.dy * view.height)
-            view.setTransform(matrix)
-        }
+        update = { view -> place(view, framing, aspect) }
     )
 }
 
