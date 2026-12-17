@@ -45,6 +45,7 @@ Versione 2:
 - [ ] **Un giro**: registrare una GIF per 2–3 giri → l'anteprima deve passare a "Un giro" con la durata giusta e lo sticker non deve uscire doppio. Su un video normale non deve comparire nulla.
 - [ ] **Foto**: il pulsante con la macchina fotografica prende l'area senza cornice e apre l'anteprima con l'immagine; "Crea sticker" propone solo pacchetti vuoti o di sticker fermi; con 3 foto il pacchetto si aggiunge a WhatsApp come pacchetto fermo. Un video non deve poter finire in un pacchetto di foto e viceversa. La foto compare in Registrazioni come "Foto".
 - [ ] **Timer accanto all'ora**: aprendo la cornice dalla tendina il timer non deve più scorrere finché non si tocca "Auto" o non si registra (resta solo l'icona di sistema, non eliminabile).
+- [ ] **Ultima registrazione** (dopo la 0.1.32): eliminando le registrazioni dalla sezione Registrazioni, tornando su Registra la card "Ultima registrazione" deve essere già sparita o aggiornata.
 - [ ] **Cursore di riproduzione** (dopo la 0.1.29): linea blu con bordo chiaro che scorre dentro il tratto, in pari con il video.
 - [ ] **Dopo "Crea sticker"**: l'anteprima si chiude, si apre il pacchetto con lo sticker nuovo e compare "Sticker aggiunto a …"; tornando indietro non si ripassa dall'anteprima.
 - [ ] **Tratto per lo sticker** (dopo la 0.1.25): la striscia mostra i fotogrammi; il tratto si sposta trascinandolo e si allunga/accorcia dalle maniglie blu (tra 0,5 e 10 s); lo sticker creato deve corrispondere al tratto scelto.

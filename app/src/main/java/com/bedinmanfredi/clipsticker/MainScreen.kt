@@ -57,6 +57,11 @@ fun MainScreen(viewModel: HomeViewModel = viewModel()) {
     LaunchedEffect(state.onboardingDone) {
         if (!state.onboardingDone) context.startActivity(Intent(context, OnboardingActivity::class.java))
     }
+    // Coming back to the Record section: what it shows may have changed in the others
+    // (e.g. the last recording was deleted).
+    LaunchedEffect(tab) {
+        if (tab == MainTab.RECORD) viewModel.refresh()
+    }
     // The tour points at elements of the Record section.
     LaunchedEffect(state.tourStep) {
         if (state.tourStep != null) tab = MainTab.RECORD
