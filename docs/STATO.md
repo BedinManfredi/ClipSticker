@@ -37,13 +37,9 @@ Scostamenti dai mockup, da confermare:
 
 L'app si chiamava ClipSticker; ora è **OpenSticker**, ovunque: nome visibile, identificativo (`com.bedinmanfredi.opensticker`), repository, file scaricabile, cartelle in galleria, documenti. Per Android è un'app nuova: la vecchia ClipSticker va disinstallata a mano, e sticker e registrazioni fatti con quella non passano (era solo prova). I pacchetti vanno riaggiunti a WhatsApp. Restano col nome vecchio solo la chiave di firma (`firma/clipsticker-release.jks`, alias `clipsticker`) e il prefisso `Clip` dei componenti del design system nel codice (`ClipTheme`, `ClipCard`…).
 
-## Da fare da Manfredi
-
-- **Sentry**: creare l'account e un progetto Android, copiare il DSN e metterlo nei secret del repository come `SENTRY_DSN`. Fino ad allora l'app offre solo "Copia dettagli".
-
 ## Da verificare
 
-- [ ] **Invia segnalazione** (quando c'è il DSN): dopo un arresto, il pop-up offre "Invia segnalazione"; la segnalazione compare in Sentry con versione e modello del telefono.
+- [ ] **Invia segnalazione**: dopo un arresto, il pop-up offre "Invia segnalazione"; la segnalazione compare in Sentry con versione e modello del telefono.
 
 Versione 2:
 

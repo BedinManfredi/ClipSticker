@@ -43,7 +43,7 @@ Per ora solo GitHub Releases, a scopo di test. Alternative valutate: pagina di d
 
 Dopo un arresto, al riavvio l'app offre "Invia segnalazione": con un tocco manda a Sentry il punto dell'errore, la versione dell'app, la versione di Android e il modello del telefono. Niente contenuti dello schermo, niente dati personali, niente invii automatici.
 
-- L'indirizzo del progetto (DSN) non sta nel codice: arriva alla build dal secret GitHub `SENTRY_DSN` (variabile `OPENSTICKER_SENTRY_DSN`, campo `BuildConfig.SENTRY_DSN`). Senza secret il pulsante di invio non compare e resta solo "Copia dettagli".
+- Progetto Sentry: organizzazione `manfredibedin`, progetto `open-sticker` (regione UE). L'indirizzo del progetto (DSN) sta in `app/build.gradle.kts` e finisce in `BuildConfig.SENTRY_DSN`: non è un segreto, permette solo di inviare segnalazioni ed è fatto per stare dentro le app. Si può sostituire con la variabile `OPENSTICKER_SENTRY_DSN`. Con un DSN vuoto il pulsante di invio non compare e resta solo "Copia dettagli".
 - Non si usa la libreria di Sentry: `CrashRepository.send()` fa una richiesta all'indirizzo `/api/<progetto>/envelope/`. Così l'APK non cresce e non c'è raccolta automatica.
 - Piano gratuito di Sentry: basta e avanza, perché parte una segnalazione solo quando qualcuno tocca il pulsante.
 - Se l'app va su uno store, i crash li raccoglie la console dello store: si può valutare di togliere questo pezzo insieme all'avviso di versione nuova.

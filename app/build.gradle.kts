@@ -17,8 +17,11 @@ android {
         targetSdk = 35
         versionCode = buildNumber
         versionName = "0.1.$buildNumber"
-        // Where crash reports go when the user chooses to send one. Empty: sending is not offered.
-        buildConfigField("String", "SENTRY_DSN", "\"${System.getenv("OPENSTICKER_SENTRY_DSN") ?: ""}\"")
+        // Where crash reports go when the user chooses to send one.
+        // Not a secret: a DSN only allows sending reports to the project, and is meant to ship inside apps.
+        val sentryDsn = System.getenv("OPENSTICKER_SENTRY_DSN")
+            ?: "https://18092165d26315a0b4c0411f9e42db94@o4512618838687744.ingest.de.sentry.io/4512618853761104"
+        buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
     }
 
     signingConfigs {
