@@ -1,0 +1,177 @@
+package com.bedinmanfredi.opensticker.data
+
+import android.content.ContentValues
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.os.Environment
+import android.provider.MediaStore
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Recordings are MP4 files, and photos of an area PNG files, kept in the app's private storage
+ * until the user exports them. Photos live in the same list as the videos.
+ */
+class RecordingRepository(context: Context) {
+
+    private companion object {
+        const val THUMBNAIL_SIZE = 160
+    }
+
+    private val appContext = context.applicationContext
+
+    private fun dir(): File = File(appContext.filesDir, "recordings").apply { mkdirs() }
+
+    fun newFile(): File {
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        return File(dir(), "clip_$stamp.mp4")
+    }
+
+    fun newPhotoFile(): File {
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        return File(dir(), "clip_$stamp.png")
+    }
+
+    fun isPhoto(file: File): Boolean = file.extension == "png"
+
+    fun list(): List<File> = dir().listFiles { f -> f.extension == "mp4" || f.extension == "png" }
+        ?.sortedByDescending { it.lastModified() }
+        ?: emptyList()
+
+    /** True when the recording was saved to the gallery from this installation of the app. */
+    fun hasGalleryCopy(file: File): Boolean = savedCopyMarker(file).exists()
+
+    /**
+     * Deletes the recording from the app. With [alsoFromGallery] it also deletes the copy saved to
+     * the gallery; returns false only when that copy could not be deleted.
+     */
+    fun delete(file: File, alsoFromGallery: Boolean = false): Boolean {
+        val marker = savedCopyMarker(file)
+        var galleryDeleted = true
+        if (alsoFromGallery && marker.exists()) {
+            galleryDeleted = try {
+                appContext.contentResolver.delete(Uri.parse(marker.readText()), null, null)
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+        marker.delete()
+        file.delete()
+        return galleryDeleted
+    }
+
+    private fun savedCopyMarker(file: File): File = File(file.parentFile, file.name + ".saved")
+
+    /** Full picture of a photo, or null when the file can't be read. */
+    fun photo(file: File): Bitmap? = BitmapFactory.decodeFile(file.path)
+
+    /** Length of a recording; 0 for a photo. */
+    fun durationMs(file: File): Long {
+        if (isPhoto(file)) return 0L
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(file.path)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        } catch (_: Exception) {
+            0L
+        } finally {
+            retriever.release()
+        }
+    }
+
+    /** Small first-frame thumbnail, or null when the file can't be read. */
+    fun thumbnail(file: File): Bitmap? {
+        if (isPhoto(file)) return photoThumbnail(file)
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(file.path)
+            retriever.getScaledFrameAtTime(
+                0L,
+                MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                THUMBNAIL_SIZE,
+                THUMBNAIL_SIZE
+            )
+        } catch (_: Exception) {
+            null
+        } finally {
+            retriever.release()
+        }
+    }
+
+    /** [count] small frames spread along the recording, for the strip where the section is chosen. */
+    fun stripFrames(file: File, count: Int): List<Bitmap> {
+        val durationMs = durationMs(file)
+        if (durationMs <= 0L) return emptyList()
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(file.path)
+            (0 until count).mapNotNull { index ->
+                val timeUs = durationMs * 1000L * (2 * index + 1) / (2 * count)
+                retriever.getScaledFrameAtTime(
+                    timeUs,
+                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                    THUMBNAIL_SIZE,
+                    THUMBNAIL_SIZE
+                )
+            }
+        } catch (_: Exception) {
+            emptyList()
+        } finally {
+            retriever.release()
+        }
+    }
+
+    private fun photoThumbnail(file: File): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= THUMBNAIL_SIZE && bounds.outHeight / (sample * 2) >= THUMBNAIL_SIZE) {
+            sample *= 2
+        }
+        return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+    }
+
+    /**
+     * Copies a video to Movies/OpenSticker, or a photo to Pictures/OpenSticker. Returns false if
+     * the copy failed. (The column names are the same for videos and images.)
+     */
+    fun saveToGallery(file: File): Boolean {
+        val photo = isPhoto(file)
+        val resolver = appContext.contentResolver
+        val folder = if (photo) Environment.DIRECTORY_PICTURES else Environment.DIRECTORY_MOVIES
+        val values = ContentValues().apply {
+            put(MediaStore.Video.Media.DISPLAY_NAME, file.name)
+            put(MediaStore.Video.Media.MIME_TYPE, if (photo) "image/png" else "video/mp4")
+            put(MediaStore.Video.Media.RELATIVE_PATH, "$folder/OpenSticker")
+            put(MediaStore.Video.Media.IS_PENDING, 1)
+        }
+        val collection = if (photo) {
+            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        } else {
+            MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        }
+        val uri = resolver.insert(collection, values) ?: return false
+        return try {
+            val out = resolver.openOutputStream(uri)
+            if (out == null) {
+                resolver.delete(uri, null, null)
+                return false
+            }
+            out.use { stream -> file.inputStream().use { it.copyTo(stream) } }
+            values.clear()
+            values.put(MediaStore.Video.Media.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+            savedCopyMarker(file).writeText(uri.toString())
+            true
+        } catch (_: Exception) {
+            resolver.delete(uri, null, null)
+            false
+        }
+    }
+}

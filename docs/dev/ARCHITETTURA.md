@@ -33,7 +33,7 @@ Lo stato scende (ViewModel → Screen), gli eventi salgono (Screen → ViewModel
 
 ## Package e file
 
-Radice: `com.bedinmanfredi.clipsticker`
+Radice: `com.bedinmanfredi.opensticker`
 
 | Percorso | Ruolo |
 |---|---|
@@ -59,8 +59,8 @@ Radice: `com.bedinmanfredi.clipsticker`
 | `settings/SettingsActivity.kt`, `SettingsScreen.kt`, `SettingsViewModel.kt` | Impostazioni: tema Sistema/Chiaro/Scuro, stato di permessi e riquadro nella tendina, rivedi il tour, versione |
 | `onboarding/OnboardingActivity.kt`, `OnboardingScreen.kt`, `OnboardingViewModel.kt` | Primo avvio: un permesso per passo (sopra le altre app, notifiche, riquadro), saltando quelli già soddisfatti. La home lo apre finché non è completato |
 | `onboarding/FrameDemoScreen.kt` | Passo del tour che spiega la cornice su una cattura finta |
-| `data/RecordingRepository.kt` | MP4 in `filesDir/recordings`, durata, miniatura, copia in `Movies/ClipSticker`. Accanto al video salvato in galleria resta un file `<nome>.saved` con l'indirizzo della copia, per poterla eliminare |
-| `ClipStickerApp.kt`, `data/CrashRepository.kt` | Se l'app si chiude per un errore, i dettagli (versione, telefono, traccia) vengono salvati in `filesDir/last_crash.txt` e, come segnalazione per Sentry, in `last_crash.json`; al riavvio un pop-up offre "Invia segnalazione" e "Copia dettagli". Niente parte da solo. L'invio è una richiesta HTTP diretta all'indirizzo del progetto Sentry (nessuna libreria): vedi RELEASE.md. Vale per tutto il processo, servizio di registrazione compreso |
+| `data/RecordingRepository.kt` | MP4 in `filesDir/recordings`, durata, miniatura, copia in `Movies/OpenSticker`. Accanto al video salvato in galleria resta un file `<nome>.saved` con l'indirizzo della copia, per poterla eliminare |
+| `OpenStickerApp.kt`, `data/CrashRepository.kt` | Se l'app si chiude per un errore, i dettagli (versione, telefono, traccia) vengono salvati in `filesDir/last_crash.txt` e, come segnalazione per Sentry, in `last_crash.json`; al riavvio un pop-up offre "Invia segnalazione" e "Copia dettagli". Niente parte da solo. L'invio è una richiesta HTTP diretta all'indirizzo del progetto Sentry (nessuna libreria): vedi RELEASE.md. Vale per tutto il processo, servizio di registrazione compreso |
 | `data/UpdateRepository.kt` | Controllo dell'ultima Release su GitHub (provvisorio, vedi RELEASE.md) |
 | `data/SettingsRepository.kt` | Preferenze in DataStore: tema, primo avvio completato, tour completato, ultimo pacchetto usato |
 | `ui/UiText.kt` | Messaggio per l'utente come risorsa |

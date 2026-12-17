@@ -14,7 +14,7 @@
     </queries>
 
     <application
-        android:name=".ClipStickerApp"
+        android:name=".OpenStickerApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -72,7 +72,7 @@
 
         <provider
             android:name=".sticker.StickerContentProvider"
-            android:authorities="com.bedinmanfredi.clipsticker.stickers"
+            android:authorities="com.bedinmanfredi.opensticker.stickers"
             android:enabled="true"
             android:exported="true"
             android:readPermission="com.whatsapp.sticker.READ" />

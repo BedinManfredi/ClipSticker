@@ -5,10 +5,10 @@
 `.github/workflows/build.yml`:
 
 - **A ogni push su `main`** che non tocchi solo `.md` o `docs/`: compila (`./gradlew assembleRelease`) come controllo. Non pubblica niente.
-- **Avvio manuale** (GitHub → Actions → Build APK → Run workflow): compila e pubblica una Release `build-<numero run>` con `ClipSticker.apk`, marcata come latest.
+- **Avvio manuale** (GitHub → Actions → Build APK → Run workflow): compila e pubblica una Release `build-<numero run>` con `OpenSticker.apk`, marcata come latest.
 
 Link fisso all'ultima versione:
-`https://github.com/BedinManfredi/ClipSticker/releases/latest/download/ClipSticker.apk`
+`https://github.com/BedinManfredi/OpenSticker/releases/latest/download/OpenSticker.apk`
 
 ## Versioni
 
@@ -16,22 +16,22 @@ Link fisso all'ultima versione:
 
 ## Firma
 
-- Chiave: `firma/clipsticker-release.jks`, alias `clipsticker`, password in `firma/keystore.properties`. La cartella è gitignorata e non va mai committata.
+- Chiave: `firma/clipsticker-release.jks`, alias `clipsticker` (nome di prima della rinomina dell'app: file e alias non si cambiano), password in `firma/keystore.properties`. La cartella è gitignorata e non va mai committata.
 - Secret del repo: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
 - Gli aggiornamenti si installano sopra la versione esistente solo se firmati con la stessa chiave: perderla significa far disinstallare l'app a tutti.
-- Senza variabili `CLIPSTICKER_*` la release viene firmata con la chiave debug (utile solo in locale).
+- Senza variabili `OPENSTICKER_*` la release viene firmata con la chiave debug (utile solo in locale).
 
 ## Installazione sul telefono
 
 1. Scaricare l'APK dal link sopra e consentire l'installazione dall'app di origine (browser, file manager).
-2. Il permesso **Mostra sopra altre app** è bloccato per le app installate fuori dal Play Store: Impostazioni → App → ClipSticker → menu ⋮ → **Consenti impostazioni con limitazioni**, poi attivare il permesso.
-3. Riquadro tendina: pulsante nell'app (Android 13+) oppure matita delle Impostazioni rapide → trascinare ClipSticker tra i riquadri attivi.
+2. Il permesso **Mostra sopra altre app** è bloccato per le app installate fuori dal Play Store: Impostazioni → App → OpenSticker → menu ⋮ → **Consenti impostazioni con limitazioni**, poi attivare il permesso.
+3. Riquadro tendina: pulsante nell'app (Android 13+) oppure matita delle Impostazioni rapide → trascinare OpenSticker tra i riquadri attivi.
 
 ## Avviso di versione nuova (provvisorio)
 
 Finché l'app si distribuisce da GitHub non c'è aggiornamento automatico. All'avvio la home chiede a GitHub l'ultima Release (`data/UpdateRepository.kt`): se il numero del tag `build-<N>` è maggiore del `versionCode` installato, mostra un pop-up "C'è una versione nuova" con **Scarica** (apre il link dell'APK nel browser) e **Più tardi** (lo nasconde fino al prossimo avvio). L'installazione resta manuale. Il controllo fallisce in silenzio se non c'è rete.
 
-Vincoli da non rompere: il tag della Release deve restare `build-<N>` con N = `versionCode` (entrambi il numero della run), e il file deve chiamarsi `ClipSticker.apk`.
+Vincoli da non rompere: il tag della Release deve restare `build-<N>` con N = `versionCode` (entrambi il numero della run), e il file deve chiamarsi `OpenSticker.apk`.
 
 **Regola:** questa logica esiste solo finché l'app non è su uno store pubblico. Il giorno della pubblicazione sullo store si rimuovono `UpdateRepository`, il pop-up nella home, le stringhe `update_*` e il permesso `INTERNET` (agli aggiornamenti pensa lo store).
 
@@ -43,7 +43,7 @@ Per ora solo GitHub Releases, a scopo di test. Alternative valutate: pagina di d
 
 Dopo un arresto, al riavvio l'app offre "Invia segnalazione": con un tocco manda a Sentry il punto dell'errore, la versione dell'app, la versione di Android e il modello del telefono. Niente contenuti dello schermo, niente dati personali, niente invii automatici.
 
-- L'indirizzo del progetto (DSN) non sta nel codice: arriva alla build dal secret GitHub `SENTRY_DSN` (variabile `CLIPSTICKER_SENTRY_DSN`, campo `BuildConfig.SENTRY_DSN`). Senza secret il pulsante di invio non compare e resta solo "Copia dettagli".
+- L'indirizzo del progetto (DSN) non sta nel codice: arriva alla build dal secret GitHub `SENTRY_DSN` (variabile `OPENSTICKER_SENTRY_DSN`, campo `BuildConfig.SENTRY_DSN`). Senza secret il pulsante di invio non compare e resta solo "Copia dettagli".
 - Non si usa la libreria di Sentry: `CrashRepository.send()` fa una richiesta all'indirizzo `/api/<progetto>/envelope/`. Così l'APK non cresce e non c'è raccolta automatica.
 - Piano gratuito di Sentry: basta e avanza, perché parte una segnalazione solo quando qualcuno tocca il pulsante.
 - Se l'app va su uno store, i crash li raccoglie la console dello store: si può valutare di togliere questo pezzo insieme all'avviso di versione nuova.

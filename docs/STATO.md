@@ -7,7 +7,7 @@ _Ultimo aggiornamento: 17/12/2026 — Versione 2 compilata, da provare sul telef
 - Installazione da GitHub Release (con sblocco "impostazioni con limitazioni" per il permesso overlay).
 - Riquadro nella tendina aggiunto dalla matita delle Impostazioni rapide.
 - Registrazione dell'area selezionata: il video corrisponde esattamente al riquadro.
-- Creazione sticker: clip da 8,5 s → 421 KB, 10 fps, salvato nel pacchetto "ClipSticker".
+- Creazione sticker: clip da 8,5 s → 421 KB, 10 fps, salvato nel pacchetto "OpenSticker".
 - Aggiunta del pacchetto a WhatsApp: gli sticker compaiono, animazione e qualità buone, area rispettata.
 - Versioni 0.1.29–0.1.37: toccando "Auto" su un'area stretta l'app si chiudeva. Causa trovata con i dettagli dell'errore salvati dall'app: il testo dell'etichetta veniva cambiato dopo averla misurata, quando non era ancora in una finestra (`TextView.checkForRelayout`). Corretto subito dopo.
 - Versione 0.1.29: striscia del tratto con fotogrammi e maniglie vista a schermo, a posto; mancava solo il cursore di riproduzione.
@@ -33,6 +33,10 @@ Scostamenti dai mockup, da confermare:
 - Registrazioni: il cestino è su ogni riga.
 - Il pacchetto che riceve lo sticker non viene più scelto in automatico: va sempre confermato nel foglio.
 
+## Rinomina (17/12/2026)
+
+L'app si chiamava ClipSticker; ora è **OpenSticker**, ovunque: nome visibile, identificativo (`com.bedinmanfredi.opensticker`), repository, file scaricabile, cartelle in galleria, documenti. Per Android è un'app nuova: la vecchia ClipSticker va disinstallata a mano, e sticker e registrazioni fatti con quella non passano (era solo prova). I pacchetti vanno riaggiunti a WhatsApp. Restano col nome vecchio solo la chiave di firma (`firma/clipsticker-release.jks`, alias `clipsticker`) e il prefisso `Clip` dei componenti del design system nel codice (`ClipTheme`, `ClipCard`…).
+
 ## Da fare da Manfredi
 
 - **Sentry**: creare l'account e un progetto Android, copiare il DSN e metterlo nei secret del repository come `SENTRY_DSN`. Fino ad allora l'app offre solo "Copia dettagli".
@@ -43,7 +47,7 @@ Scostamenti dai mockup, da confermare:
 
 Versione 2:
 
-- [ ] Gli sticker già creati ci sono ancora, nel pacchetto "ClipSticker", e WhatsApp li vede come prima.
+- [ ] Gli sticker già creati ci sono ancora, nel pacchetto "OpenSticker", e WhatsApp li vede come prima.
 - [ ] Barra in basso: le tre sezioni; il tour punta alla voce "Sticker" al terzo passo.
 - [ ] Nuovo pacchetto, rinomina, scelta del pacchetto a "Crea sticker", pacchetto pieno non selezionabile.
 - [ ] Elimina sticker / pacchetto / registrazione. "Elimina anche dalla galleria" compare solo per i video salvati con questa versione in poi.
@@ -75,7 +79,7 @@ Già aperti:
 ## Note
 
 - **Privacy:** l'app usa internet solo per chiedere a GitHub qual è l'ultima versione. Non invia dati. Le immagini dello schermo analizzate per trovare le aree restano in memoria e non vengono salvate.
-- **Riquadro nella tendina senza testo (Pixel 8):** non è un difetto dell'app. In "Modifica riquadri" il riquadro ClipSticker entra in formato piccolo (solo icona); allargandolo da lì compare il testo (verificato). Il primo avvio lo spiega.
+- **Riquadro nella tendina senza testo (Pixel 8):** non è un difetto dell'app. In "Modifica riquadri" il riquadro OpenSticker entra in formato piccolo (solo icona); allargandolo da lì compare il testo (verificato). Il primo avvio lo spiega.
 - **Perché minimo 3 sticker:** è un limite di WhatsApp, non dell'app.
 
 ## Backlog

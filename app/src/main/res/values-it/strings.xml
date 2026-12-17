@@ -13,7 +13,7 @@
     <string name="preview_not_found">Registrazione non trovata.</string>
     <string name="preview_save_video">Salva video</string>
     <string name="preview_create_sticker">Crea sticker</string>
-    <string name="preview_video_saved">Video salvato in Movies/ClipSticker.</string>
+    <string name="preview_video_saved">Video salvato in Movies/OpenSticker.</string>
     <string name="preview_video_save_failed">Video non salvato. Riprova.</string>
     <string name="preview_sticker_added">Sticker aggiunto a %1$s</string>
     <string name="preview_error_too_heavy">Sticker troppo pesante. Scegli un tratto più corto o registra un\'area più piccola.</string>
@@ -69,21 +69,21 @@
     <string name="onboarding_later">Più tardi</string>
     <string name="onboarding_next">Avanti</string>
     <string name="onboarding_overlay_title">Mostra la cornice sopra le altre app</string>
-    <string name="onboarding_overlay_text">ClipSticker disegna la cornice sopra Instagram, WhatsApp e le altre app. Per farlo serve il permesso \"Mostra sopra altre app\".</string>
+    <string name="onboarding_overlay_text">OpenSticker disegna la cornice sopra Instagram, WhatsApp e le altre app. Per farlo serve il permesso \"Mostra sopra altre app\".</string>
     <string name="onboarding_overlay_help_title">Se Android blocca l\'interruttore</string>
-    <string name="onboarding_overlay_help_1">1. Apri Impostazioni, poi App, poi ClipSticker.</string>
+    <string name="onboarding_overlay_help_1">1. Apri Impostazioni, poi App, poi OpenSticker.</string>
     <string name="onboarding_overlay_help_2">2. Tocca i tre puntini in alto a destra.</string>
     <string name="onboarding_overlay_help_3">3. Scegli \"Consenti impostazioni con limitazioni\".</string>
     <string name="onboarding_overlay_action">Apri le impostazioni</string>
     <string name="onboarding_notifications_title">Attiva le notifiche</string>
     <string name="onboarding_notifications_text">Mentre registri, una notifica fissa ti mostra il pulsante Stop. Non ricevi nient\'altro.</string>
     <string name="onboarding_notifications_action">Consenti le notifiche</string>
-    <string name="onboarding_tile_title">Aggiungi ClipSticker alla tendina</string>
+    <string name="onboarding_tile_title">Aggiungi OpenSticker alla tendina</string>
     <string name="onboarding_tile_text">Così avvii una registrazione da qualsiasi app con un tocco, senza tornare qui.</string>
     <string name="onboarding_tile_hint">Se nella tendina vedi solo l\'icona, allarga il riquadro da \"Modifica riquadri\".</string>
     <string name="onboarding_tile_action">Aggiungi il riquadro</string>
     <string name="onboarding_done_title">Tutto pronto</string>
-    <string name="onboarding_done_text">Abbassa la tendina e tocca ClipSticker quando vedi qualcosa da catturare. Oppure parti subito da qui.</string>
+    <string name="onboarding_done_text">Abbassa la tendina e tocca OpenSticker quando vedi qualcosa da catturare. Oppure parti subito da qui.</string>
     <string name="onboarding_done_home">Vai alla home</string>
 
     <string name="tour_counter">%1$d di %2$d</string>
@@ -92,7 +92,7 @@
     <string name="tour_next">Avanti</string>
     <string name="tour_done">Fine</string>
     <string name="tour_record_title">Parti da qui</string>
-    <string name="tour_record_text">Tocca per avviare una registrazione. Puoi farlo anche dal riquadro ClipSticker nella tendina, da qualsiasi app.</string>
+    <string name="tour_record_text">Tocca per avviare una registrazione. Puoi farlo anche dal riquadro OpenSticker nella tendina, da qualsiasi app.</string>
     <string name="tour_frame_title">Come funziona la cornice</string>
     <string name="tour_frame_move_title">Sposta</string>
     <string name="tour_frame_move_text">Trascina l\'icona per portare la cornice su quello che vuoi catturare.</string>
@@ -104,7 +104,7 @@
     <string name="tour_pack_text">Gli sticker che crei finiscono qui, in pacchetti a cui dai tu il nome. Da 3 sticker in su aggiungi un pacchetto a WhatsApp.</string>
 
     <string name="update_title">C\'è una versione nuova</string>
-    <string name="update_text">È uscita ClipSticker %1$s. Scaricala e installala sopra questa: sticker e registrazioni restano.</string>
+    <string name="update_text">È uscita OpenSticker %1$s. Scaricala e installala sopra questa: sticker e registrazioni restano.</string>
     <string name="update_download">Scarica</string>
     <string name="update_later">Più tardi</string>
     <string name="update_open_failed">Download non aperto. Riprova dal browser.</string>
@@ -118,7 +118,7 @@
     <string name="tab_stickers">Sticker</string>
     <string name="tab_recordings">Registrazioni</string>
 
-    <string name="home_tile_hint">Oppure abbassa la tendina e tocca ClipSticker, da qualsiasi app.</string>
+    <string name="home_tile_hint">Oppure abbassa la tendina e tocca OpenSticker, da qualsiasi app.</string>
     <string name="home_last_recording">Ultima registrazione</string>
 
     <string name="packs_new">Nuovo pacchetto</string>
@@ -157,7 +157,7 @@
     <string name="preview_loop_hint">Il video si ripete ogni %1$s. Lo sticker usa un giro solo, così non esce doppio. Puoi spostare il tratto o tirare le maniglie blu.</string>
 
     <string name="preview_save_photo">Salva immagine</string>
-    <string name="preview_photo_saved">Immagine salvata in Pictures/ClipSticker.</string>
+    <string name="preview_photo_saved">Immagine salvata in Pictures/OpenSticker.</string>
     <string name="preview_photo_save_failed">Immagine non salvata. Riprova.</string>
     <string name="chooser_none">Nessun pacchetto può ricevere questo sticker: WhatsApp tiene separati gli sticker animati e quelli fermi. Creane uno nuovo.</string>
     <string name="recording_photo">Foto</string>

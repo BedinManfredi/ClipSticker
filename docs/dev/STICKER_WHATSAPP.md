@@ -10,7 +10,7 @@
 | Icona pacchetto | PNG 96×96, ≤ 50 KB |
 | Sticker per pacchetto | da 3 a 30; un pacchetto animato contiene solo sticker animati |
 
-Al 31° sticker `StickerPackRepository` apre `pack2` ("ClipSticker 2"), e così via.
+Al 31° sticker `StickerPackRepository` apre `pack2` ("OpenSticker 2"), e così via.
 
 ## Generazione (`StickerMaker`)
 
@@ -41,7 +41,7 @@ Android non ha un encoder WebP animato. Si comprime ogni fotogramma come WebP st
 
 ## Contratto con WhatsApp
 
-Authority: `com.bedinmanfredi.clipsticker.stickers`, provider esportato con `readPermission="com.whatsapp.sticker.READ"`.
+Authority: `com.bedinmanfredi.opensticker.stickers`, provider esportato con `readPermission="com.whatsapp.sticker.READ"`.
 
 | URI | Contenuto |
 |---|---|

@@ -1,7 +1,7 @@
-# ClipSticker — guida per chi sviluppa (persone e AI)
+# OpenSticker — guida per chi sviluppa (persone e AI)
 
 App Android che registra **solo un'area dello schermo** ed esporta la clip come **video MP4** o come **sticker animato WhatsApp**.
-Progetto personale di Manfredi Bedin. Repo: `BedinManfredi/ClipSticker` (pubblico).
+Progetto personale di Manfredi Bedin. Repo: `BedinManfredi/OpenSticker` (pubblico).
 
 Leggere questo file per intero prima di qualsiasi modifica, poi il documento di `docs/` pertinente.
 
@@ -25,12 +25,12 @@ Leggere questo file per intero prima di qualsiasi modifica, poi il documento di 
 - Kotlin 2.0, Jetpack Compose (Material 3), AGP 8.7, Gradle 8.11 (wrapper)
 - `minSdk 29` (Android 10), `targetSdk/compileSdk 35`
 - Nessuna libreria nativa: registrazione con `MediaProjection` + OpenGL ES 2 + `MediaCodec`, WebP animato assemblato in Kotlin
-- Package / applicationId: `com.bedinmanfredi.clipsticker`
+- Package / applicationId: `com.bedinmanfredi.opensticker`
 
 ## Struttura
 
 ```
-app/src/main/java/com/bedinmanfredi/clipsticker/   codice, un package per funzionalità (vedi ARCHITETTURA.md)
+app/src/main/java/com/bedinmanfredi/opensticker/   codice, un package per funzionalità (vedi ARCHITETTURA.md)
 app/src/main/res/                                  icone vettoriali, stringhe
 .github/workflows/build.yml                        controllo a ogni push su main; Release con avvio manuale
 docs/                                              documentazione (vedi sopra)
@@ -55,5 +55,5 @@ firma/                                             chiave di firma locale — gi
 
 ```
 ./gradlew assembleDebug        build locale (serve Android SDK / Android Studio)
-./gradlew assembleRelease      release: firmata con firma/ se le variabili CLIPSTICKER_* sono impostate, altrimenti con la chiave debug
+./gradlew assembleRelease      release: firmata con firma/ se le variabili OPENSTICKER_* sono impostate, altrimenti con la chiave debug
 ```

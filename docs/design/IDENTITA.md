@@ -1,6 +1,6 @@
 # Identità e principi
 
-ClipSticker è uno strumento: fa una cosa sola e la fa bene. L'identità è **professionale e minimale**, non giocosa.
+OpenSticker è uno strumento: fa una cosa sola e la fa bene. L'identità è **professionale e minimale**, non giocosa.
 
 ## Principi
 

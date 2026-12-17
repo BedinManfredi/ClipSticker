@@ -38,26 +38,26 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "CLIPSTICKER_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "OPENSTICKER_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           fi
 
       - name: Build
         env:
-          CLIPSTICKER_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          CLIPSTICKER_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          CLIPSTICKER_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          CLIPSTICKER_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          OPENSTICKER_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          OPENSTICKER_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          OPENSTICKER_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          OPENSTICKER_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace
-          cp app/build/outputs/apk/release/app-release.apk ClipSticker.apk
+          cp app/build/outputs/apk/release/app-release.apk OpenSticker.apk
 
       - name: Release
         if: github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: ClipSticker 0.1.${{ github.run_number }}
-          body: "Download ClipSticker.apk below to install."
-          files: ClipSticker.apk
+          name: OpenSticker 0.1.${{ github.run_number }}
+          body: "Download OpenSticker.apk below to install."
+          files: OpenSticker.apk
           make_latest: true

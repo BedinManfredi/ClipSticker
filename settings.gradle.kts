@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "ClipSticker"
+rootProject.name = "OpenSticker"
 include(":app")
