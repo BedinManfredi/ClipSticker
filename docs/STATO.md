@@ -1,6 +1,6 @@
 # Stato del progetto
 
-_Ultimo aggiornamento: 17/12/2026 — passi 1-4 compilati, da provare sul telefono_
+_Ultimo aggiornamento: 17/12/2026 — tutti e 6 i passi compilati, da provare sul telefono_
 
 ## Fatto e verificato sul telefono
 
@@ -18,14 +18,16 @@ Il 17/12/2026 sono state fissate tutte le regole del progetto (vedi `docs/design
 2. Token: palette fissa chiara/scura, Manrope, spaziature, forme.
 3. Componenti e nuove schermate: home, anteprima, impostazioni con selettore del tema.
 4. Overlay: barra unica con icone, cornice blu/rossa, contatore dei secondi.
-
-Restano: 5) primo avvio e tour, 6) ktlint nella CI.
+5. Primo avvio a passi e tour guidato dentro l'app (con schermata dimostrativa della cornice).
+6. ktlint nella CI.
 
 Scostamenti dai mockup, da confermare:
 
 - Home: icona impostazioni in alto a destra; card per i permessi mancanti; "Elimina" spostato nell'anteprima (icona cestino).
 - Anteprima: la striscia del tratto è a tinta unita, senza fotogrammi; dopo la creazione il messaggio compare in una card con "Aggiungi / aggiorna in WhatsApp".
-- Impostazioni: il riquadro nella tendina mostra sempre "Aggiungi" (Android non dice se è già aggiunto); manca "Rivedi il tour" finché il tour non esiste.
+- Impostazioni: il riquadro nella tendina mostra sempre "Aggiungi" (Android non dice se è già aggiunto).
+- Primo avvio: nel passo del riquadro c'è in più il suggerimento per allargarlo se si vede solo l'icona.
+- Tour: 3 passi (Registra, cornice, pacchetto); la schermata dimostrativa è un disegno, non è provabile col dito.
 
 ## Da verificare
 
@@ -38,6 +40,8 @@ Dopo il refactor (l'app deve comportarsi come prima):
 - [ ] Home: miniature di sticker e registrazioni.
 - [ ] Anteprima: finestra blu trascinabile su una registrazione più lunga di 10 s; elimina registrazione.
 - [ ] Overlay: barra con icone, cornice blu poi rossa, contatore, maniglia.
+- [ ] Primo avvio: compare al primo lancio dopo l'aggiornamento, salta i permessi già concessi, non ricompare dopo "Tutto pronto".
+- [ ] Tour: parte dopo il primo avvio, anello sul pulsante giusto, scheda leggibile; "Rivedi il tour" dalle impostazioni.
 
 Già aperti:
 
@@ -49,13 +53,12 @@ Già aperti:
 
 ## Note
 
-- **Riquadro nella tendina senza testo (Pixel 8):** non è un difetto dell'app. Nella schermata "Modifica riquadri" il riquadro ClipSticker è in formato piccolo (solo icona), gli altri in formato largo (icona e testo). Si allarga da lì. Da capire se un'app può chiedere il formato largo: per ora lo spieghiamo nel primo avvio.
+- **Riquadro nella tendina senza testo (Pixel 8):** non è un difetto dell'app. In "Modifica riquadri" il riquadro ClipSticker entra in formato piccolo (solo icona); allargandolo da lì compare il testo (verificato). Il primo avvio lo spiega.
 
 ## Backlog
 
 | Priorità | Voce |
 |---|---|
-| Alta | Completare le regole nel codice: 5) primo avvio e tour, 6) ktlint nella CI |
 | Media | Sticker con audio: WhatsApp li supporta, ma da capire se un'app esterna può fornirli; oggi non registriamo audio |
 | Media | Ridurre l'APK (~18 MB): minify/R8 e shrink delle risorse |
 | Media | Distribuzione semplice per tutti (pagina di download o Play Store) |

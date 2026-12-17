@@ -15,9 +15,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import com.bedinmanfredi.clipsticker.ui.theme.ClipShapes
 import com.bedinmanfredi.clipsticker.ui.theme.ClipTheme
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * Thumbnail of a file, decoded off the main thread by [loader]. Shows a tinted box while loading
@@ -29,7 +29,7 @@ fun FileImage(
     loader: (File) -> Bitmap?,
     modifier: Modifier = Modifier,
     shape: Shape = ClipShapes.card,
-    contentScale: ContentScale = ContentScale.Fit,
+    contentScale: ContentScale = ContentScale.Fit
 ) {
     val bitmap by produceState<Bitmap?>(initialValue = null, file) {
         value = if (file == null) null else withContext(Dispatchers.IO) { loader(file) }
@@ -40,7 +40,7 @@ fun FileImage(
                 bitmap = it.asImageBitmap(),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = contentScale,
+                contentScale = contentScale
             )
         }
     }

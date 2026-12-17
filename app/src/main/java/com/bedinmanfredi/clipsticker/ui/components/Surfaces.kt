@@ -28,7 +28,7 @@ fun ClipCard(
     modifier: Modifier = Modifier,
     contentPadding: Dp = Spacing.m,
     onClick: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = ClipTheme.colors
     Surface(
@@ -36,17 +36,16 @@ fun ClipCard(
         shape = ClipShapes.card,
         color = colors.surface,
         contentColor = colors.onBackground,
-        border = BorderStroke(Sizes.border, colors.outline),
+        border = BorderStroke(Sizes.border, colors.outline)
     ) {
         Column(
             modifier = (if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                 .padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            content = content,
+            content = content
         )
     }
 }
-
 
 /** Section or card title, with an optional detail on the right. */
 @Composable
@@ -54,14 +53,14 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, trailing: String
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(title, style = ClipType.title, color = ClipTheme.colors.onBackground)
         if (trailing != null) {
             Text(
                 trailing,
                 style = ClipType.bodySmall.copy(fontWeight = FontWeight.Bold),
-                color = ClipTheme.colors.onSurfaceVariant,
+                color = ClipTheme.colors.onSurfaceVariant
             )
         }
     }
@@ -74,12 +73,12 @@ fun ListRow(
     detail: String,
     modifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         leading?.invoke()
         Column(Modifier.weight(1f)) {

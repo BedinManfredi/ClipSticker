@@ -27,10 +27,9 @@ class RecordingRepository(context: Context) {
         return File(dir(), "clip_$stamp.mp4")
     }
 
-    fun list(): List<File> =
-        dir().listFiles { f -> f.extension == "mp4" }
-            ?.sortedByDescending { it.lastModified() }
-            ?: emptyList()
+    fun list(): List<File> = dir().listFiles { f -> f.extension == "mp4" }
+        ?.sortedByDescending { it.lastModified() }
+        ?: emptyList()
 
     fun delete(file: File) {
         file.delete()
@@ -53,7 +52,12 @@ class RecordingRepository(context: Context) {
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(file.path)
-            retriever.getScaledFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, THUMBNAIL_SIZE, THUMBNAIL_SIZE)
+            retriever.getScaledFrameAtTime(
+                0L,
+                MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                THUMBNAIL_SIZE,
+                THUMBNAIL_SIZE
+            )
         } catch (_: Exception) {
             null
         } finally {

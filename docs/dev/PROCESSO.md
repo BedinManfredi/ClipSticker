@@ -18,7 +18,7 @@ Per l'interfaccia: prima il mockup, poi il codice. Nell'implementazione ci si at
 ## Controlli automatici (CI)
 
 - Build di release a ogni push (solo controllo, nessuna pubblicazione).
-- **ktlint**: se lo stile non è rispettato, la build fallisce. *(Da aggiungere alla Action insieme al refactor.)*
+- **ktlint 1.5.0** (regole in `.editorconfig`: stile Android Studio, righe da 120): se lo stile non è rispettato, la build fallisce. In locale: `ktlint -F "app/src/**/*.kt"` corregge da solo quasi tutto.
 - detekt: non per ora; si valuta più avanti.
 
 ## Debug

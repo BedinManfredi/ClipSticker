@@ -49,11 +49,13 @@ Radice: `com.bedinmanfredi.clipsticker`
 | `sticker/StickerPackRepository.kt` | Pacchetti su disco: `filesDir/stickers/packN/sNNN.webp` + `tray.png` |
 | `sticker/StickerContentProvider.kt` | Contratto WhatsApp per leggere pacchetti e file |
 | `sticker/WhatsApp.kt` | Intent `ENABLE_STICKER_PACK` e lettura dell'esito |
-| `settings/SettingsActivity.kt`, `SettingsScreen.kt`, `SettingsViewModel.kt` | Impostazioni: tema Sistema/Chiaro/Scuro, stato di permessi e riquadro nella tendina, versione |
+| `settings/SettingsActivity.kt`, `SettingsScreen.kt`, `SettingsViewModel.kt` | Impostazioni: tema Sistema/Chiaro/Scuro, stato di permessi e riquadro nella tendina, rivedi il tour, versione |
+| `onboarding/OnboardingActivity.kt`, `OnboardingScreen.kt`, `OnboardingViewModel.kt` | Primo avvio: un permesso per passo (sopra le altre app, notifiche, riquadro), saltando quelli già soddisfatti. La home lo apre finché non è completato |
+| `onboarding/FrameDemoScreen.kt` | Passo del tour che spiega la cornice su una cattura finta |
 | `data/RecordingRepository.kt` | MP4 in `filesDir/recordings`, durata, miniatura, copia in `Movies/ClipSticker` |
-| `data/SettingsRepository.kt` | Preferenze in DataStore (tema) |
+| `data/SettingsRepository.kt` | Preferenze in DataStore: tema, primo avvio completato, tour completato |
 | `ui/UiText.kt` | Messaggio per l'utente come risorsa |
-| `ui/components/` | Componenti riutilizzabili: `Buttons.kt` (primario, secondario, testo, pallino), `Surfaces.kt` (card, intestazione di sezione, riga), `Controls.kt` (icona-azione, intestazione di schermata, selettore a segmenti, avanzamento), `FileImage.kt` (miniature caricate fuori dal thread principale) |
+| `ui/components/` | Componenti riutilizzabili: `Buttons.kt` (primario, secondario, testo, pallino), `Surfaces.kt` (card, intestazione di sezione, riga), `Controls.kt` (icona-azione, intestazione di schermata, selettore a segmenti, avanzamento), `FileImage.kt` (miniature caricate fuori dal thread principale), `Spotlight.kt` (scheda del tour con elemento illuminato) |
 | `ui/theme/Color.kt`, `Type.kt`, `Dimens.kt`, `Theme.kt` | Token del design system: palette chiara/scura (`ClipTheme.colors`), stili di testo Manrope (`ClipType`), `Spacing`, `ClipShapes`, `Sizes`. Gli stessi valori alimentano anche il tema Material. `AppTheme.kt`: `ClipAppTheme`, radice di ogni activity, applica il tema scelto nelle impostazioni |
 
 Testi: `res/values/strings.xml` (inglese, riserva) e `res/values-it/strings.xml` (italiano).
@@ -70,9 +72,9 @@ Testi: `res/values/strings.xml` (inglese, riserva) e `res/values-it/strings.xml`
 - L'overlay non è Compose (sono View in finestre di sistema).
 - Nessuna iniezione delle dipendenze: i repository si creano con il `Context` dove servono.
 
-## Ancora da creare
+## Tour
 
-`onboarding/` (primo avvio e tour, con "Rivedi il tour" nelle impostazioni).
+Parte sulla home quando il primo avvio è completato e il tour no (`HomeViewModel.tourStep`): pulsante Registra → schermata dimostrativa della cornice → card del pacchetto. I bersagli comunicano la propria posizione con `onGloballyPositioned`. "Rivedi il tour" nelle impostazioni azzera il flag.
 
 ## Punti delicati
 

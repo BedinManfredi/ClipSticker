@@ -49,18 +49,18 @@ fun FrameDemoScreen(counter: String, onNext: () -> Unit, onSkip: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(padding).padding(Spacing.l)) {
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.l),
+                verticalArrangement = Arrangement.spacedBy(Spacing.l)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     Text(
                         stringResource(R.string.tour_label, counter),
                         style = ClipType.bodySmall.copy(fontWeight = FontWeight.Bold),
-                        color = colors.onSurfaceVariant,
+                        color = colors.onSurfaceVariant
                     )
                     Text(
                         stringResource(R.string.tour_frame_title),
                         style = ClipType.headline,
-                        color = colors.onBackground,
+                        color = colors.onBackground
                     )
                 }
                 FakeCapture()
@@ -68,24 +68,24 @@ fun FrameDemoScreen(counter: String, onNext: () -> Unit, onSkip: () -> Unit) {
                     Explanation(
                         icon = { ChipIcon(R.drawable.ic_move) },
                         title = stringResource(R.string.tour_frame_move_title),
-                        text = stringResource(R.string.tour_frame_move_text),
+                        text = stringResource(R.string.tour_frame_move_text)
                     )
                     Explanation(
                         icon = { ChipIcon(R.drawable.ic_resize) },
                         title = stringResource(R.string.tour_frame_resize_title),
-                        text = stringResource(R.string.tour_frame_resize_text),
+                        text = stringResource(R.string.tour_frame_resize_text)
                     )
                     Explanation(
                         icon = { Box(Modifier.size(16.dp).background(colors.recording, ClipShapes.round)) },
                         title = stringResource(R.string.tour_frame_record_title),
-                        text = stringResource(R.string.tour_frame_record_text),
+                        text = stringResource(R.string.tour_frame_record_text)
                     )
                 }
             }
             Spacer(Modifier.height(Spacing.m))
             Column(
                 verticalArrangement = Arrangement.spacedBy(Spacing.s),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 PrimaryButton(text = stringResource(R.string.tour_next), onClick = onNext)
                 TextAction(text = stringResource(R.string.tour_skip), onClick = onSkip)
@@ -102,9 +102,9 @@ private fun Explanation(icon: @Composable () -> Unit, title: String, text: Strin
         leading = {
             Box(
                 Modifier.size(40.dp).background(ClipTheme.colors.primaryContainer, ClipShapes.button),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) { icon() }
-        },
+        }
     )
 }
 
@@ -114,7 +114,7 @@ private fun ChipIcon(@DrawableRes icon: Int) {
         painter = painterResource(icon),
         contentDescription = null,
         modifier = Modifier.size(22.dp),
-        tint = ClipTheme.colors.accent,
+        tint = ClipTheme.colors.accent
     )
 }
 
@@ -127,13 +127,13 @@ private fun FakeCapture() {
             .fillMaxWidth()
             .height(280.dp)
             .background(colors.outline, ClipShapes.card),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Box(Modifier.size(width = 260.dp, height = 220.dp)) {
             // Toolbar
             Row(
                 Modifier.background(OverlayBar, ClipShapes.button),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 BarSlot { BarIcon(R.drawable.ic_move) }
                 BarSlot { Box(Modifier.size(16.dp).background(LightClipColors.recording, ClipShapes.round)) }
@@ -145,7 +145,7 @@ private fun FakeCapture() {
                     .offset(y = 52.dp)
                     .size(width = 244.dp, height = 150.dp)
                     .background(FakeVideo)
-                    .border(3.dp, LightClipColors.primary),
+                    .border(3.dp, LightClipColors.primary)
             )
             // Resize handle on the bottom-right corner
             Box(
@@ -154,13 +154,13 @@ private fun FakeCapture() {
                     .size(32.dp)
                     .background(Color.White, ClipShapes.round)
                     .border(1.dp, LightClipColors.outline, ClipShapes.round),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_resize),
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
-                    tint = OverlayBar,
+                    tint = OverlayBar
                 )
             }
         }
@@ -174,5 +174,10 @@ private fun BarSlot(content: @Composable () -> Unit) {
 
 @Composable
 private fun BarIcon(@DrawableRes icon: Int) {
-    Icon(painter = painterResource(icon), contentDescription = null, modifier = Modifier.size(22.dp), tint = Color.White)
+    Icon(
+        painter = painterResource(icon),
+        contentDescription = null,
+        modifier = Modifier.size(22.dp),
+        tint = Color.White
+    )
 }

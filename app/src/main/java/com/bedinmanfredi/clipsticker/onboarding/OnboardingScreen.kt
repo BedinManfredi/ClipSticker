@@ -71,26 +71,26 @@ fun OnboardingScreen(onFinished: (startRecording: Boolean) -> Unit, viewModel: O
             primaryLabel = stringResource(R.string.onboarding_overlay_action),
             onPrimary = {
                 context.startActivity(
-                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")),
+                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
                 )
-            },
+            }
         ) {
             ClipCard {
                 Text(
                     stringResource(R.string.onboarding_overlay_help_title),
                     style = ClipType.bodySmall.copy(fontWeight = FontWeight.ExtraBold),
-                    color = ClipTheme.colors.onBackground,
+                    color = ClipTheme.colors.onBackground
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     listOf(
                         R.string.onboarding_overlay_help_1,
                         R.string.onboarding_overlay_help_2,
-                        R.string.onboarding_overlay_help_3,
+                        R.string.onboarding_overlay_help_3
                     ).forEach { line ->
                         Text(
                             stringResource(line),
                             style = ClipType.bodySmall,
-                            color = ClipTheme.colors.onSurfaceVariant,
+                            color = ClipTheme.colors.onSurfaceVariant
                         )
                     }
                 }
@@ -111,7 +111,7 @@ fun OnboardingScreen(onFinished: (startRecording: Boolean) -> Unit, viewModel: O
                 }
             },
             secondaryLabel = stringResource(R.string.onboarding_later),
-            onSecondary = viewModel::next,
+            onSecondary = viewModel::next
         )
 
         OnboardingStep.TILE -> {
@@ -122,18 +122,18 @@ fun OnboardingScreen(onFinished: (startRecording: Boolean) -> Unit, viewModel: O
                 title = stringResource(R.string.onboarding_tile_title),
                 text = stringResource(R.string.onboarding_tile_text),
                 primaryLabel = stringResource(
-                    if (canRequestTile) R.string.onboarding_tile_action else R.string.onboarding_next,
+                    if (canRequestTile) R.string.onboarding_tile_action else R.string.onboarding_next
                 ),
                 onPrimary = { if (canRequestTile) requestTile(context, viewModel::next) else viewModel.next() },
                 secondaryLabel = if (canRequestTile) stringResource(R.string.onboarding_later) else null,
-                onSecondary = viewModel::next,
+                onSecondary = viewModel::next
             ) {
                 Text(
                     stringResource(
-                        if (canRequestTile) R.string.onboarding_tile_hint else R.string.settings_tile_hint,
+                        if (canRequestTile) R.string.onboarding_tile_hint else R.string.settings_tile_hint
                     ),
                     style = ClipType.bodySmall,
-                    color = ClipTheme.colors.onSurfaceVariant,
+                    color = ClipTheme.colors.onSurfaceVariant
                 )
             }
         }
@@ -147,7 +147,7 @@ fun OnboardingScreen(onFinished: (startRecording: Boolean) -> Unit, viewModel: O
             onPrimary = { viewModel.complete { onFinished(true) } },
             showRecordingDot = true,
             secondaryLabel = stringResource(R.string.onboarding_done_home),
-            onSecondary = { viewModel.complete { onFinished(false) } },
+            onSecondary = { viewModel.complete { onFinished(false) } }
         )
     }
 }
@@ -164,25 +164,25 @@ private fun StepLayout(
     showRecordingDot: Boolean = false,
     secondaryLabel: String? = null,
     onSecondary: () -> Unit = {},
-    extra: @Composable () -> Unit = {},
+    extra: @Composable () -> Unit = {}
 ) {
     val colors = ClipTheme.colors
     Scaffold(containerColor = colors.background) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(Spacing.l)) {
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.l),
+                verticalArrangement = Arrangement.spacedBy(Spacing.l)
             ) {
                 StepProgress(stepNumber)
                 Box(
                     Modifier.fillMaxWidth().height(160.dp).background(colors.primaryContainer, ClipShapes.card),
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         painter = painterResource(icon),
                         contentDescription = null,
                         modifier = Modifier.size(72.dp),
-                        tint = colors.accent,
+                        tint = colors.accent
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -194,7 +194,7 @@ private fun StepLayout(
             Spacer(Modifier.height(Spacing.m))
             Column(
                 verticalArrangement = Arrangement.spacedBy(Spacing.s),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 PrimaryButton(text = primaryLabel, onClick = onPrimary, showRecordingDot = showRecordingDot)
                 if (secondaryLabel != null) TextAction(text = secondaryLabel, onClick = onSecondary)
@@ -214,7 +214,7 @@ private fun StepProgress(stepNumber: Int?) {
                 stringResource(R.string.onboarding_step, stepNumber, SETUP_STEPS)
             },
             style = ClipType.bodySmall.copy(fontWeight = FontWeight.Bold),
-            color = colors.onSurfaceVariant,
+            color = colors.onSurfaceVariant
         )
         if (stepNumber != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -223,7 +223,7 @@ private fun StepProgress(stepNumber: Int?) {
                         Modifier
                             .weight(1f)
                             .height(4.dp)
-                            .background(if (index < stepNumber) colors.primary else colors.outline, ClipShapes.round),
+                            .background(if (index < stepNumber) colors.primary else colors.outline, ClipShapes.round)
                     )
                 }
             }
@@ -241,6 +241,6 @@ private fun requestTile(context: Context, onResult: () -> Unit) {
         ComponentName(context, ClipTileService::class.java),
         context.getString(R.string.app_name),
         PlatformIcon.createWithResource(context, R.drawable.ic_tile),
-        context.mainExecutor,
+        context.mainExecutor
     ) { onResult() }
 }

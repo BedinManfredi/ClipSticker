@@ -12,6 +12,7 @@ import com.bedinmanfredi.clipsticker.data.RecordingRepository
 import com.bedinmanfredi.clipsticker.data.SettingsRepository
 import com.bedinmanfredi.clipsticker.sticker.StickerPack
 import com.bedinmanfredi.clipsticker.sticker.StickerPackRepository
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +21,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 data class HomeUiState(
     val overlayGranted: Boolean = true,
@@ -30,7 +30,7 @@ data class HomeUiState(
     /** False only once the stored flag has been read and the setup was never completed. */
     val onboardingDone: Boolean = true,
     /** Current step of the guided tour, or null when the tour is not running. */
-    val tourStep: TourStep? = null,
+    val tourStep: TourStep? = null
 )
 
 enum class TourStep { RECORD, FRAME_DEMO, PACK }
@@ -40,7 +40,7 @@ data class PackItem(
     val pack: StickerPack,
     val count: Int,
     val latestStickers: List<File>,
-    val canAddToWhatsApp: Boolean,
+    val canAddToWhatsApp: Boolean
 )
 
 data class RecordingItem(val file: File, val lastModified: Long, val sizeBytes: Long, val durationMs: Long)
@@ -61,7 +61,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     _uiState.update {
                         it.copy(
                             onboardingDone = onboardingDone,
-                            tourStep = if (onboardingDone && !tourDone) it.tourStep ?: TourStep.RECORD else null,
+                            tourStep = if (onboardingDone && !tourDone) it.tourStep ?: TourStep.RECORD else null
                         )
                     }
                 }
@@ -87,14 +87,19 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 overlayGranted = Settings.canDrawOverlays(app),
                 notificationsGranted = Build.VERSION.SDK_INT < 33 ||
                     app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
-                    PackageManager.PERMISSION_GRANTED,
+                    PackageManager.PERMISSION_GRANTED
             )
         }
         viewModelScope.launch {
             val (packItems, recordingItems) = withContext(Dispatchers.IO) {
                 val packItems = packs.packs().map { pack ->
                     val stickers = pack.stickers
-                    PackItem(pack, stickers.size, stickers.takeLast(THUMBNAILS_PER_PACK).reversed(), pack.canAddToWhatsApp)
+                    PackItem(
+                        pack,
+                        stickers.size,
+                        stickers.takeLast(THUMBNAILS_PER_PACK).reversed(),
+                        pack.canAddToWhatsApp
+                    )
                 }
                 val recordingItems = recordings.list().map { file ->
                     RecordingItem(file, file.lastModified(), file.length(), recordings.durationMs(file))

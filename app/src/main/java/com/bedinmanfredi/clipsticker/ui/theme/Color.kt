@@ -19,7 +19,7 @@ data class ClipColors(
     val onBackground: Color,
     val onSurfaceVariant: Color,
     /** Recording state only: dot, frame, counter. */
-    val recording: Color,
+    val recording: Color
 )
 
 val LightClipColors = ClipColors(
@@ -32,7 +32,7 @@ val LightClipColors = ClipColors(
     outline = Color(0xFFE4E4DE),
     onBackground = Color(0xFF111111),
     onSurfaceVariant = Color(0xFF45453F),
-    recording = Color(0xFFFF5A5F),
+    recording = Color(0xFFFF5A5F)
 )
 
 val DarkClipColors = ClipColors(
@@ -45,7 +45,7 @@ val DarkClipColors = ClipColors(
     outline = Color(0xFF2A2D36),
     onBackground = Color(0xFFF4F4F1),
     onSurfaceVariant = Color(0xFFA9ABB3),
-    recording = Color(0xFFFF5A5F),
+    recording = Color(0xFFFF5A5F)
 )
 
 val LocalClipColors = staticCompositionLocalOf { LightClipColors }

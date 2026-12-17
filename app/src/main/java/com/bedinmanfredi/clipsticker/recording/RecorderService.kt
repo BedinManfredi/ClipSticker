@@ -26,7 +26,9 @@ import com.bedinmanfredi.clipsticker.data.RecordingRepository
 import com.bedinmanfredi.clipsticker.preview.PreviewActivity
 import java.io.File
 
-class RecorderService : Service(), OverlayController.Listener {
+class RecorderService :
+    Service(),
+    OverlayController.Listener {
 
     enum class State { IDLE, SELECTING, RECORDING, FINISHING }
 
@@ -102,16 +104,18 @@ class RecorderService : Service(), OverlayController.Listener {
         startForeground(
             NOTIFICATION_ID,
             notification(recording = false),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION,
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
         )
         val code = intent.getIntExtra(EXTRA_CODE, 0)
         val data: Intent? = if (Build.VERSION.SDK_INT >= 33) {
             intent.getParcelableExtra(EXTRA_DATA, Intent::class.java)
         } else {
-            @Suppress("DEPRECATION") intent.getParcelableExtra(EXTRA_DATA)
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra(EXTRA_DATA)
         }
         if (data == null) {
-            cleanup(); return
+            cleanup()
+            return
         }
         val mpm = getSystemService(MediaProjectionManager::class.java)
         val mp = try {
@@ -121,7 +125,8 @@ class RecorderService : Service(), OverlayController.Listener {
         }
         if (mp == null) {
             toast(R.string.recording_error_permission)
-            cleanup(); return
+            cleanup()
+            return
         }
         mp.registerCallback(projectionCallback, main)
         projection = mp
@@ -191,7 +196,10 @@ class RecorderService : Service(), OverlayController.Listener {
         state = State.FINISHING
         overlay?.setBusy()
         refreshTile()
-        val rec = recorder ?: run { cleanup(); return }
+        val rec = recorder ?: run {
+            cleanup()
+            return
+        }
         rec.stop { ok ->
             recorder = null
             val file = outFile
@@ -215,8 +223,10 @@ class RecorderService : Service(), OverlayController.Listener {
         }
         // Fallback notification, in case the system blocks the automatic launch.
         val pi = PendingIntent.getActivity(
-            this, file.hashCode(), intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            this,
+            file.hashCode(),
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val n = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_tile)
@@ -234,7 +244,9 @@ class RecorderService : Service(), OverlayController.Listener {
         recorder = null
         projection?.let {
             it.unregisterCallback(projectionCallback)
-            try { it.stop() } catch (_: Exception) {}
+            try {
+                it.stop()
+            } catch (_: Exception) {}
         }
         projection = null
         state = State.IDLE
@@ -260,17 +272,18 @@ class RecorderService : Service(), OverlayController.Listener {
                 NotificationChannel(
                     CHANNEL,
                     getString(R.string.recording_channel_name),
-                    NotificationManager.IMPORTANCE_LOW,
-                ),
+                    NotificationManager.IMPORTANCE_LOW
+                )
             )
         }
     }
 
     private fun notification(recording: Boolean): Notification {
         val stopIntent = PendingIntent.getService(
-            this, 0,
+            this,
+            0,
             Intent(this, RecorderService::class.java).setAction(if (recording) ACTION_STOP else ACTION_CANCEL),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_tile)
@@ -280,8 +293,8 @@ class RecorderService : Service(), OverlayController.Listener {
                         R.string.recording_notification_recording_title
                     } else {
                         R.string.recording_notification_selecting_title
-                    },
-                ),
+                    }
+                )
             )
             .setContentText(
                 getString(
@@ -289,16 +302,16 @@ class RecorderService : Service(), OverlayController.Listener {
                         R.string.recording_notification_recording_text
                     } else {
                         R.string.recording_notification_selecting_text
-                    },
-                ),
+                    }
+                )
             )
             .setOngoing(true)
             .addAction(
                 Notification.Action.Builder(
                     null,
                     getString(if (recording) R.string.recording_action_stop else R.string.recording_action_cancel),
-                    stopIntent,
-                ).build(),
+                    stopIntent
+                ).build()
             )
             .build()
     }

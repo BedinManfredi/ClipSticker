@@ -41,7 +41,7 @@ class ScreenCropRecorder(
     private val outW: Int,
     private val outH: Int,
     private val outFile: File,
-    private val cropProvider: () -> Rect,
+    private val cropProvider: () -> Rect
 ) {
     companion object {
         private const val TAG = "ScreenCropRecorder"
@@ -186,9 +186,14 @@ class ScreenCropRecorder(
         captureSurface = Surface(st)
 
         virtualDisplay = projection.createVirtualDisplay(
-            "ClipSticker", screenW, screenH, densityDpi,
+            "ClipSticker",
+            screenW,
+            screenH,
+            densityDpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-            captureSurface, null, null,
+            captureSurface,
+            null,
+            null
         )
     }
 
@@ -219,7 +224,7 @@ class ScreenCropRecorder(
                 r.left.toFloat() / screenW,
                 1f - r.bottom.toFloat() / screenH,
                 r.width().toFloat() / screenW,
-                r.height().toFloat() / screenH,
+                r.height().toFloat() / screenH
             )
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
             GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texId)
@@ -254,7 +259,8 @@ class ScreenCropRecorder(
                 }
                 index >= 0 -> {
                     val buffer: ByteBuffer = enc.getOutputBuffer(index) ?: run {
-                        enc.releaseOutputBuffer(index, false); return
+                        enc.releaseOutputBuffer(index, false)
+                        return
                     }
                     if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) bufferInfo.size = 0
                     if (bufferInfo.size > 0 && muxerStarted) {
@@ -281,15 +287,18 @@ class ScreenCropRecorder(
             EGL14.EGL_ALPHA_SIZE, 8,
             EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
             EGL_RECORDABLE_ANDROID, 1,
-            EGL14.EGL_NONE,
+            EGL14.EGL_NONE
         )
         val configs = arrayOfNulls<EGLConfig>(1)
         val num = IntArray(1)
         EGL14.eglChooseConfig(eglDisplay, attribs, 0, configs, 0, 1, num, 0)
         check(num[0] > 0) { "No recordable EGL config" }
         eglContext = EGL14.eglCreateContext(
-            eglDisplay, configs[0], EGL14.EGL_NO_CONTEXT,
-            intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0,
+            eglDisplay,
+            configs[0],
+            EGL14.EGL_NO_CONTEXT,
+            intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE),
+            0
         )
         eglSurface = EGL14.eglCreateWindowSurface(eglDisplay, configs[0], window, intArrayOf(EGL14.EGL_NONE), 0)
         check(EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) { "eglMakeCurrent failed" }
@@ -327,14 +336,24 @@ class ScreenCropRecorder(
     }
 
     private fun releaseAll() {
-        try { virtualDisplay?.release() } catch (_: Throwable) {}
+        try {
+            virtualDisplay?.release()
+        } catch (_: Throwable) {}
         virtualDisplay = null
-        try { if (muxerStarted) muxer?.stop() } catch (_: Throwable) {}
+        try {
+            if (muxerStarted) muxer?.stop()
+        } catch (_: Throwable) {}
         muxerStarted = false
-        try { muxer?.release() } catch (_: Throwable) {}
+        try {
+            muxer?.release()
+        } catch (_: Throwable) {}
         muxer = null
-        try { encoder?.stop() } catch (_: Throwable) {}
-        try { encoder?.release() } catch (_: Throwable) {}
+        try {
+            encoder?.stop()
+        } catch (_: Throwable) {}
+        try {
+            encoder?.release()
+        } catch (_: Throwable) {}
         encoder = null
         captureSurface?.release()
         captureSurface = null
@@ -354,6 +373,7 @@ class ScreenCropRecorder(
 
     private fun floatBuffer(vararg values: Float): FloatBuffer =
         ByteBuffer.allocateDirect(values.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply {
-            put(values); position(0)
+            put(values)
+            position(0)
         }
 }

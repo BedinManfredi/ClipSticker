@@ -43,7 +43,7 @@ fun IconAction(painter: Painter, contentDescription: String, onClick: () -> Unit
             painter = painter,
             contentDescription = contentDescription,
             modifier = Modifier.size(Sizes.icon),
-            tint = ClipTheme.colors.onBackground,
+            tint = ClipTheme.colors.onBackground
         )
     }
 }
@@ -54,20 +54,20 @@ fun ScreenHeader(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    actions: @Composable () -> Unit = {},
+    actions: @Composable () -> Unit = {}
 ) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconAction(
             painter = painterResource(R.drawable.ic_back),
             contentDescription = stringResource(R.string.common_back),
-            onClick = onBack,
+            onClick = onBack
         )
         Spacer(Modifier.width(Spacing.xs))
         Text(
             title,
             style = ClipType.headline.copy(fontSize = 24.sp),
             color = ClipTheme.colors.onBackground,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f)
         )
         actions()
     }
@@ -79,7 +79,7 @@ fun <T> SegmentedControl(
     options: List<Pair<T, String>>,
     selected: T,
     onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val colors = ClipTheme.colors
     Row(
@@ -87,7 +87,7 @@ fun <T> SegmentedControl(
             .fillMaxWidth()
             .background(colors.background, ClipShapes.button)
             .padding(Spacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {
         options.forEach { (value, label) ->
             val isSelected = value == selected
@@ -98,12 +98,12 @@ fun <T> SegmentedControl(
                     .clip(RoundedCornerShape(6.dp))
                     .background(if (isSelected) colors.primary else colors.background)
                     .clickable(role = Role.RadioButton) { onSelect(value) },
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     label,
                     style = ClipType.bodySmall.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp),
-                    color = if (isSelected) colors.onPrimary else colors.onBackground,
+                    color = if (isSelected) colors.onPrimary else colors.onBackground
                 )
             }
         }
@@ -117,6 +117,6 @@ fun ProgressBar(progress: Float, modifier: Modifier = Modifier) {
         progress = { progress },
         modifier = modifier.fillMaxWidth().height(4.dp),
         color = ClipTheme.colors.primary,
-        trackColor = ClipTheme.colors.outline,
+        trackColor = ClipTheme.colors.outline
     )
 }

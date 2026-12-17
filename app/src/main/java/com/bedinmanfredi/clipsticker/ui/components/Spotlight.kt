@@ -51,7 +51,7 @@ fun SpotlightOverlay(
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
     skipLabel: String? = null,
-    onSkip: () -> Unit = {},
+    onSkip: () -> Unit = {}
 ) {
     val colors = ClipTheme.colors
     val density = LocalDensity.current
@@ -60,7 +60,7 @@ fun SpotlightOverlay(
         modifier
             .fillMaxSize()
             // Swallow every touch: the screen below is not usable during the tour.
-            .pointerInput(Unit) { detectTapGestures { } },
+            .pointerInput(Unit) { detectTapGestures { } }
     ) {
         val inset = with(density) { 6.dp.toPx() }
         val radius = with(density) { 12.dp.toPx() }
@@ -74,14 +74,14 @@ fun SpotlightOverlay(
                     topLeft = Offset(lit.left, lit.top),
                     size = Size(lit.width, lit.height),
                     cornerRadius = CornerRadius(radius),
-                    blendMode = BlendMode.Clear,
+                    blendMode = BlendMode.Clear
                 )
                 drawRoundRect(
                     color = ringColor,
                     topLeft = Offset(lit.left, lit.top),
                     size = Size(lit.width, lit.height),
                     cornerRadius = CornerRadius(radius),
-                    style = Stroke(ringWidth),
+                    style = Stroke(ringWidth)
                 )
             }
         }
@@ -100,20 +100,20 @@ fun SpotlightOverlay(
             modifier = Modifier
                 .padding(horizontal = Spacing.l)
                 .offset { IntOffset(0, cardTop) }
-                .onSizeChanged { cardHeight = it.height },
+                .onSizeChanged { cardHeight = it.height }
         ) {
             Text(title, style = ClipType.title, color = colors.onBackground)
             Text(text, style = ClipType.bodySmall, color = colors.onSurfaceVariant)
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     counter,
                     style = ClipType.bodySmall.copy(fontWeight = FontWeight.Bold),
                     color = colors.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 )
                 if (skipLabel != null) TextAction(text = skipLabel, onClick = onSkip)
                 PrimaryButton(text = nextLabel, onClick = onNext, compact = true)

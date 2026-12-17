@@ -13,6 +13,8 @@ import com.bedinmanfredi.clipsticker.sticker.StickerPack
 import com.bedinmanfredi.clipsticker.sticker.StickerPackRepository
 import com.bedinmanfredi.clipsticker.sticker.WhatsApp
 import com.bedinmanfredi.clipsticker.ui.UiText
+import java.io.File
+import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,8 +22,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import kotlin.math.min
 
 data class PreviewUiState(
     val durationMs: Long = 0L,
@@ -33,13 +33,10 @@ data class PreviewUiState(
     val progress: Float = 0f,
     val message: UiText? = null,
     /** Pack that received the last sticker, when it can be added to WhatsApp. */
-    val packToAdd: StickerPack? = null,
+    val packToAdd: StickerPack? = null
 )
 
-class PreviewViewModel(
-    application: Application,
-    savedStateHandle: SavedStateHandle,
-) : AndroidViewModel(application) {
+class PreviewViewModel(application: Application, savedStateHandle: SavedStateHandle) : AndroidViewModel(application) {
 
     val file = File(checkNotNull(savedStateHandle.get<String>(PreviewActivity.EXTRA_PATH)))
 
@@ -55,7 +52,7 @@ class PreviewViewModel(
         _uiState.value = PreviewUiState(
             durationMs = durationMs,
             windowMs = windowMs,
-            maxStartMs = (durationMs - windowMs).coerceAtLeast(0L),
+            maxStartMs = (durationMs - windowMs).coerceAtLeast(0L)
         )
     }
 
@@ -94,12 +91,21 @@ class PreviewViewModel(
                 val message = if (missing > 0) {
                     UiText(
                         R.string.preview_sticker_created_missing,
-                        result.bytes / 1024, result.fps, pack.name, count, StickerPackRepository.MAX_PER_PACK, missing,
+                        result.bytes / 1024,
+                        result.fps,
+                        pack.name,
+                        count,
+                        StickerPackRepository.MAX_PER_PACK,
+                        missing
                     )
                 } else {
                     UiText(
                         R.string.preview_sticker_created,
-                        result.bytes / 1024, result.fps, pack.name, count, StickerPackRepository.MAX_PER_PACK,
+                        result.bytes / 1024,
+                        result.fps,
+                        pack.name,
+                        count,
+                        StickerPackRepository.MAX_PER_PACK
                     )
                 }
                 _uiState.update {

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,15 +26,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -111,7 +110,7 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
                         toast(context, context.getString(R.string.common_whatsapp_open_failed))
                     }
                 }
-            },
+            }
         )
 
         val tourStep = state.tourStep
@@ -126,12 +125,12 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
                     nextLabel = stringResource(R.string.tour_next),
                     onNext = viewModel::nextTourStep,
                     skipLabel = stringResource(R.string.tour_skip),
-                    onSkip = viewModel::endTour,
+                    onSkip = viewModel::endTour
                 )
                 TourStep.FRAME_DEMO -> FrameDemoScreen(
                     counter = counter,
                     onNext = viewModel::nextTourStep,
-                    onSkip = viewModel::endTour,
+                    onSkip = viewModel::endTour
                 )
                 TourStep.PACK -> SpotlightOverlay(
                     target = tourTargets[TourStep.PACK],
@@ -139,7 +138,7 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
                     text = stringResource(R.string.tour_pack_text),
                     counter = counter,
                     nextLabel = stringResource(R.string.tour_done),
-                    onNext = viewModel::nextTourStep,
+                    onNext = viewModel::nextTourStep
                 )
             }
         }
@@ -152,7 +151,7 @@ private fun HomeContent(
     viewModel: HomeViewModel,
     tourTargets: MutableMap<TourStep, Rect>,
     onRequestNotifications: () -> Unit,
-    onAddToWhatsApp: (StickerPack) -> Unit,
+    onAddToWhatsApp: (StickerPack) -> Unit
 ) {
     val context = LocalContext.current
     val colors = ClipTheme.colors
@@ -160,7 +159,7 @@ private fun HomeContent(
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(Spacing.l),
-            verticalArrangement = Arrangement.spacedBy(Spacing.l),
+            verticalArrangement = Arrangement.spacedBy(Spacing.l)
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -170,12 +169,12 @@ private fun HomeContent(
                         stringResource(R.string.app_name),
                         style = ClipType.headline.copy(fontSize = 24.sp),
                         color = colors.onBackground,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                     IconAction(
                         painter = painterResource(R.drawable.ic_settings),
                         contentDescription = stringResource(R.string.home_settings),
-                        onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) },
+                        onClick = { context.startActivity(Intent(context, SettingsActivity::class.java)) }
                     )
                 }
             }
@@ -186,12 +185,12 @@ private fun HomeContent(
                         Text(
                             stringResource(R.string.home_headline_first),
                             style = ClipType.display,
-                            color = colors.onBackground,
+                            color = colors.onBackground
                         )
                         Text(
                             stringResource(R.string.home_headline_second),
                             style = ClipType.display,
-                            color = colors.accent,
+                            color = colors.accent
                         )
                     }
                     PrimaryButton(
@@ -199,7 +198,7 @@ private fun HomeContent(
                         onClick = { context.startActivity(Intent(context, ProjectionRequestActivity::class.java)) },
                         modifier = Modifier.onGloballyPositioned { tourTargets[TourStep.RECORD] = it.boundsInRoot() },
                         enabled = state.overlayGranted,
-                        showRecordingDot = state.overlayGranted,
+                        showRecordingDot = state.overlayGranted
                     )
                 }
             }
@@ -208,13 +207,13 @@ private fun HomeContent(
                 item {
                     SetupCard(
                         text = stringResource(R.string.home_overlay_permission_text),
-                        action = stringResource(R.string.common_grant),
+                        action = stringResource(R.string.common_grant)
                     ) {
                         context.startActivity(
                             Intent(
                                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                Uri.parse("package:${context.packageName}"),
-                            ),
+                                Uri.parse("package:${context.packageName}")
+                            )
                         )
                     }
                 }
@@ -224,7 +223,7 @@ private fun HomeContent(
                     SetupCard(
                         text = stringResource(R.string.home_notifications_text),
                         action = stringResource(R.string.common_allow),
-                        onClick = onRequestNotifications,
+                        onClick = onRequestNotifications
                     )
                 }
             }
@@ -232,16 +231,16 @@ private fun HomeContent(
             if (state.packs.isEmpty()) {
                 item {
                     ClipCard(
-                        modifier = Modifier.onGloballyPositioned { tourTargets[TourStep.PACK] = it.boundsInRoot() },
+                        modifier = Modifier.onGloballyPositioned { tourTargets[TourStep.PACK] = it.boundsInRoot() }
                     ) {
                         SectionHeader(
                             title = stringResource(R.string.home_pack_title),
-                            trailing = stringResource(R.string.format_count_of, 0, StickerPackRepository.MAX_PER_PACK),
+                            trailing = stringResource(R.string.format_count_of, 0, StickerPackRepository.MAX_PER_PACK)
                         )
                         Text(
                             stringResource(R.string.home_stickers_empty),
                             style = ClipType.bodySmall,
-                            color = colors.onSurfaceVariant,
+                            color = colors.onSurfaceVariant
                         )
                     }
                 }
@@ -255,7 +254,7 @@ private fun HomeContent(
                     } else {
                         Modifier
                     },
-                    onAddToWhatsApp = { onAddToWhatsApp(packItem.pack) },
+                    onAddToWhatsApp = { onAddToWhatsApp(packItem.pack) }
                 )
             }
 
@@ -266,14 +265,14 @@ private fun HomeContent(
                         Text(
                             stringResource(R.string.home_recordings_empty),
                             style = ClipType.bodySmall,
-                            color = colors.onSurfaceVariant,
+                            color = colors.onSurfaceVariant
                         )
                     }
                     state.recordings.forEach { recording ->
                         RecordingRow(recording, viewModel::recordingThumbnail) {
                             context.startActivity(
                                 Intent(context, PreviewActivity::class.java)
-                                    .putExtra(PreviewActivity.EXTRA_PATH, recording.file.path),
+                                    .putExtra(PreviewActivity.EXTRA_PATH, recording.file.path)
                             )
                         }
                     }
@@ -296,19 +295,19 @@ private fun PackCard(
     item: PackItem,
     loadThumbnail: (File) -> Bitmap?,
     modifier: Modifier = Modifier,
-    onAddToWhatsApp: () -> Unit,
+    onAddToWhatsApp: () -> Unit
 ) {
     ClipCard(modifier = modifier) {
         SectionHeader(
             title = if (item.pack.index == 1) stringResource(R.string.home_pack_title) else item.pack.name,
-            trailing = stringResource(R.string.format_count_of, item.count, StickerPackRepository.MAX_PER_PACK),
+            trailing = stringResource(R.string.format_count_of, item.count, StickerPackRepository.MAX_PER_PACK)
         )
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             repeat(HomeViewModel.THUMBNAILS_PER_PACK) { index ->
                 FileImage(
                     file = item.latestStickers.getOrNull(index),
                     loader = loadThumbnail,
-                    modifier = Modifier.weight(1f).aspectRatio(1f),
+                    modifier = Modifier.weight(1f).aspectRatio(1f)
                 )
             }
         }
@@ -317,33 +316,29 @@ private fun PackCard(
                 stringResource(
                     R.string.home_pack_missing,
                     StickerPackRepository.MIN_PER_PACK,
-                    StickerPackRepository.MIN_PER_PACK - item.count,
+                    StickerPackRepository.MIN_PER_PACK - item.count
                 ),
                 style = ClipType.bodySmall,
-                color = ClipTheme.colors.onSurfaceVariant,
+                color = ClipTheme.colors.onSurfaceVariant
             )
         }
         SecondaryButton(
             text = stringResource(R.string.common_add_to_whatsapp),
             onClick = onAddToWhatsApp,
-            enabled = item.canAddToWhatsApp,
+            enabled = item.canAddToWhatsApp
         )
     }
 }
 
 @Composable
-private fun RecordingRow(
-    recording: RecordingItem,
-    loadThumbnail: (File) -> Bitmap?,
-    onOpen: () -> Unit,
-) {
+private fun RecordingRow(recording: RecordingItem, loadThumbnail: (File) -> Bitmap?, onOpen: () -> Unit) {
     val date = remember(recording.lastModified) {
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(recording.lastModified))
     }
     val detail = stringResource(
         R.string.format_detail_pair,
         stringResource(R.string.format_seconds, recording.durationMs / 1000f),
-        stringResource(R.string.format_megabytes, recording.sizeBytes / 1_048_576f),
+        stringResource(R.string.format_megabytes, recording.sizeBytes / 1_048_576f)
     )
     ClipCard(contentPadding = 12.dp, onClick = onOpen) {
         ListRow(
@@ -355,10 +350,10 @@ private fun RecordingRow(
                     loader = loadThumbnail,
                     modifier = Modifier.size(44.dp),
                     shape = ClipShapes.button,
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Crop
                 )
             },
-            trailing = { TextAction(text = stringResource(R.string.home_recording_open), onClick = onOpen) },
+            trailing = { TextAction(text = stringResource(R.string.home_recording_open), onClick = onOpen) }
         )
     }
 }

@@ -34,11 +34,10 @@ class StickerPackRepository(context: Context) {
 
     private fun root(): File = File(appContext.filesDir, "stickers").apply { mkdirs() }
 
-    fun packs(): List<StickerPack> =
-        root().listFiles { f -> f.isDirectory && f.name.startsWith("pack") }
-            ?.mapNotNull { dir -> dir.name.removePrefix("pack").toIntOrNull()?.let { StickerPack(it, dir) } }
-            ?.sortedBy { it.index }
-            ?: emptyList()
+    fun packs(): List<StickerPack> = root().listFiles { f -> f.isDirectory && f.name.startsWith("pack") }
+        ?.mapNotNull { dir -> dir.name.removePrefix("pack").toIntOrNull()?.let { StickerPack(it, dir) } }
+        ?.sortedBy { it.index }
+        ?: emptyList()
 
     fun find(id: String): StickerPack? = packs().firstOrNull { it.id == id }
 

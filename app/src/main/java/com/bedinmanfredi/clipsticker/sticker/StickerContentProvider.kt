@@ -35,12 +35,12 @@ class StickerContentProvider : ContentProvider() {
             "sticker_pack_license_agreement_website",
             "image_data_version",
             "whatsapp_will_not_cache_stickers",
-            "animated_sticker_pack",
+            "animated_sticker_pack"
         )
         private val STICKER_COLUMNS = arrayOf(
             "sticker_file_name",
             "sticker_emoji",
-            "sticker_accessibility_text",
+            "sticker_accessibility_text"
         )
     }
 
@@ -58,7 +58,7 @@ class StickerContentProvider : ContentProvider() {
         projection: Array<out String>?,
         selection: String?,
         selectionArgs: Array<out String>?,
-        sortOrder: String?,
+        sortOrder: String?
     ): Cursor? {
         val ctx = context ?: return null
         val repository = StickerPackRepository(ctx)
@@ -76,21 +76,20 @@ class StickerContentProvider : ContentProvider() {
         }
     }
 
-    private fun metadataCursor(packs: List<StickerPack>): Cursor =
-        MatrixCursor(METADATA_COLUMNS).apply {
-            packs.forEach { pack ->
-                addRow(
-                    arrayOf<Any>(
-                        pack.id, pack.name, StickerPackRepository.PUBLISHER, StickerPackRepository.TRAY_FILE,
-                        "", "", "", "", "", "",
-                        // Changes whenever a sticker is added, so WhatsApp reloads the pack.
-                        pack.stickers.size.toString(),
-                        0,
-                        1,
-                    ),
+    private fun metadataCursor(packs: List<StickerPack>): Cursor = MatrixCursor(METADATA_COLUMNS).apply {
+        packs.forEach { pack ->
+            addRow(
+                arrayOf<Any>(
+                    pack.id, pack.name, StickerPackRepository.PUBLISHER, StickerPackRepository.TRAY_FILE,
+                    "", "", "", "", "", "",
+                    // Changes whenever a sticker is added, so WhatsApp reloads the pack.
+                    pack.stickers.size.toString(),
+                    0,
+                    1
                 )
-            }
+            )
         }
+    }
 
     override fun getType(uri: Uri): String? = when (matcher.match(uri)) {
         METADATA -> "vnd.android.cursor.dir/vnd.$AUTHORITY.metadata"
@@ -119,10 +118,6 @@ class StickerContentProvider : ContentProvider() {
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int =
         throw UnsupportedOperationException()
 
-    override fun update(
-        uri: Uri,
-        values: ContentValues?,
-        selection: String?,
-        selectionArgs: Array<out String>?,
-    ): Int = throw UnsupportedOperationException()
+    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int =
+        throw UnsupportedOperationException()
 }

@@ -95,7 +95,7 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(Spacing.l),
-            verticalArrangement = Arrangement.spacedBy(Spacing.l),
+            verticalArrangement = Arrangement.spacedBy(Spacing.l)
         ) {
             ScreenHeader(title = stringResource(R.string.preview_title), onBack = onBack) {
                 IconAction(
@@ -104,13 +104,13 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                     onClick = {
                         viewModel.deleteRecording()
                         onBack()
-                    },
+                    }
                 )
             }
 
             Box(
                 Modifier.fillMaxWidth().height(300.dp).clip(ClipShapes.card).background(Color.Black),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 AndroidView(
                     factory = { viewContext ->
@@ -124,44 +124,44 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                             videoView = this
                         }
                     },
-                    onRelease = { it.stopPlayback() },
+                    onRelease = { it.stopPlayback() }
                 )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionHeader(
                     title = stringResource(R.string.preview_range_title),
-                    trailing = stringResource(R.string.preview_range_max, seconds(StickerMaker.MAX_DURATION_MS)),
+                    trailing = stringResource(R.string.preview_range_max, seconds(StickerMaker.MAX_DURATION_MS))
                 )
                 RangeStrip(
                     durationMs = state.durationMs,
                     windowMs = state.windowMs,
                     startMs = state.startMs,
                     enabled = !state.busy && state.maxStartMs > 0,
-                    onStartChange = viewModel::setStart,
+                    onStartChange = viewModel::setStart
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
                         stringResource(
                             R.string.preview_range,
                             seconds(state.startMs),
-                            seconds(state.startMs + state.windowMs),
+                            seconds(state.startMs + state.windowMs)
                         ),
                         style = ClipType.bodySmall,
-                        color = colors.onSurfaceVariant,
+                        color = colors.onSurfaceVariant
                     )
                     Text(
                         stringResource(R.string.preview_recording_length, seconds(state.durationMs)),
                         style = ClipType.bodySmall,
-                        color = colors.onSurfaceVariant,
+                        color = colors.onSurfaceVariant
                     )
                 }
                 Text(
                     stringResource(
-                        if (state.maxStartMs > 0) R.string.preview_range_hint else R.string.preview_range_whole,
+                        if (state.maxStartMs > 0) R.string.preview_range_hint else R.string.preview_range_whole
                     ),
                     style = ClipType.bodySmall,
-                    color = colors.onSurfaceVariant,
+                    color = colors.onSurfaceVariant
                 )
             }
 
@@ -184,7 +184,7 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                                         viewModel.showMessage(UiText(R.string.common_whatsapp_open_failed))
                                     }
                                 }
-                            },
+                            }
                         )
                     }
                 }
@@ -194,12 +194,12 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                 PrimaryButton(
                     text = stringResource(R.string.preview_create_sticker),
                     onClick = viewModel::generateSticker,
-                    enabled = !state.busy,
+                    enabled = !state.busy
                 )
                 SecondaryButton(
                     text = stringResource(R.string.preview_save_video),
                     onClick = viewModel::saveVideo,
-                    enabled = !state.busy,
+                    enabled = !state.busy
                 )
             }
         }
@@ -213,12 +213,12 @@ private fun RangeStrip(
     windowMs: Long,
     startMs: Long,
     enabled: Boolean,
-    onStartChange: (Long) -> Unit,
+    onStartChange: (Long) -> Unit
 ) {
     val colors = ClipTheme.colors
     val currentStart by rememberUpdatedState(startMs)
     BoxWithConstraints(
-        Modifier.fillMaxWidth().height(56.dp).clip(ClipShapes.button).background(colors.outline),
+        Modifier.fillMaxWidth().height(56.dp).clip(ClipShapes.button).background(colors.outline)
     ) {
         if (durationMs <= 0L) return@BoxWithConstraints
         val widthPx = constraints.maxWidth.toFloat()
@@ -231,7 +231,7 @@ private fun RangeStrip(
                 .width(windowWidth)
                 .fillMaxHeight()
                 .background(colors.primary.copy(alpha = 0.18f), ClipShapes.button)
-                .border(3.dp, colors.primary, ClipShapes.button),
+                .border(3.dp, colors.primary, ClipShapes.button)
         )
         if (enabled) {
             Box(
@@ -240,7 +240,7 @@ private fun RangeStrip(
                         change.consume()
                         onStartChange(currentStart + (dragAmount / widthPx * durationMs).toLong())
                     }
-                },
+                }
             )
         }
     }

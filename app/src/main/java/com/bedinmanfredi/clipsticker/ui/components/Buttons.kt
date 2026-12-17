@@ -33,7 +33,7 @@ fun PrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     showRecordingDot: Boolean = false,
-    compact: Boolean = false,
+    compact: Boolean = false
 ) {
     val colors = ClipTheme.colors
     Button(
@@ -49,9 +49,9 @@ fun PrimaryButton(
             containerColor = colors.primary,
             contentColor = colors.onPrimary,
             disabledContainerColor = colors.outline,
-            disabledContentColor = colors.onSurfaceVariant,
+            disabledContentColor = colors.onSurfaceVariant
         ),
-        contentPadding = if (compact) PaddingValues(horizontal = 20.dp, vertical = 10.dp) else PaddingValues(Spacing.m),
+        contentPadding = if (compact) PaddingValues(horizontal = 20.dp, vertical = 10.dp) else PaddingValues(Spacing.m)
     ) {
         if (showRecordingDot) {
             RecordingDot()
@@ -63,12 +63,7 @@ fun PrimaryButton(
 
 /** Alternative actions, outlined. */
 @Composable
-fun SecondaryButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val colors = ClipTheme.colors
     OutlinedButton(
         onClick = onClick,
@@ -78,9 +73,9 @@ fun SecondaryButton(
         border = BorderStroke(Sizes.buttonBorder, if (enabled) colors.accent else colors.outline),
         colors = ButtonDefaults.outlinedButtonColors(
             contentColor = colors.accent,
-            disabledContentColor = colors.onSurfaceVariant,
+            disabledContentColor = colors.onSurfaceVariant
         ),
-        contentPadding = PaddingValues(12.dp),
+        contentPadding = PaddingValues(12.dp)
     ) {
         Text(text, style = ClipType.label.copy(fontSize = 16.sp))
     }
@@ -88,18 +83,13 @@ fun SecondaryButton(
 
 /** Minor actions, text only. */
 @Composable
-fun TextAction(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
+fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     TextButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.defaultMinSize(minHeight = Sizes.minTouchTarget),
         shape = ClipShapes.button,
-        colors = ButtonDefaults.textButtonColors(contentColor = ClipTheme.colors.accent),
+        colors = ButtonDefaults.textButtonColors(contentColor = ClipTheme.colors.accent)
     ) {
         Text(text, style = ClipType.label.copy(fontSize = 15.sp))
     }
@@ -111,7 +101,7 @@ fun RecordingDot(modifier: Modifier = Modifier) {
     val colors = ClipTheme.colors
     Box(
         modifier = modifier.size(18.dp).background(colors.onPrimary, ClipShapes.round),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Box(Modifier.size(12.dp).background(colors.recording, ClipShapes.round))
     }

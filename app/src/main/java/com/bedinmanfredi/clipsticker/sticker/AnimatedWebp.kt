@@ -24,9 +24,10 @@ object AnimatedWebp {
                     frame,
                     ((size - frame.width) / 2).toFloat(),
                     ((size - frame.height) / 2).toFloat(),
-                    null,
+                    null
                 )
                 val still = ByteArrayOutputStream()
+
                 @Suppress("DEPRECATION")
                 val format = if (Build.VERSION.SDK_INT >= 30) {
                     Bitmap.CompressFormat.WEBP_LOSSY
@@ -83,7 +84,7 @@ object AnimatedWebp {
         require(
             webp.size > 12 &&
                 String(webp, 0, 4, Charsets.US_ASCII) == "RIFF" &&
-                String(webp, 8, 4, Charsets.US_ASCII) == "WEBP",
+                String(webp, 8, 4, Charsets.US_ASCII) == "WEBP"
         ) { "Not a WebP file" }
         val out = ByteArrayOutputStream()
         var alpha = false

@@ -19,7 +19,7 @@ data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val overlayGranted: Boolean = true,
     val notificationsGranted: Boolean = true,
-    val versionName: String = "",
+    val versionName: String = ""
 )
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
@@ -43,7 +43,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 overlayGranted = Settings.canDrawOverlays(app),
                 notificationsGranted = Build.VERSION.SDK_INT < 33 ||
                     app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
-                    PackageManager.PERMISSION_GRANTED,
+                    PackageManager.PERMISSION_GRANTED
             )
         }
     }

@@ -39,7 +39,7 @@ class OverlayController(
     private val context: Context,
     private val screenW: Int,
     private val screenH: Int,
-    private val listener: Listener,
+    private val listener: Listener
 ) {
     interface Listener {
         fun onRecordClicked()
@@ -58,8 +58,10 @@ class OverlayController(
     /** Recorded area in screen coordinates. Replaced (never mutated) on change: the recorder thread reads it. */
     @Volatile
     var rect: Rect = Rect(
-        (screenW * 0.15).toInt(), (screenH * 0.3).toInt(),
-        (screenW * 0.85).toInt(), (screenH * 0.6).toInt(),
+        (screenW * 0.15).toInt(),
+        (screenH * 0.3).toInt(),
+        (screenW * 0.85).toInt(),
+        (screenH * 0.6).toInt()
     )
         private set
 
@@ -158,7 +160,9 @@ class OverlayController(
         handler.removeCallbacks(counterTick)
         if (!shown) return
         listOf(frameView, toolbar, handleView).forEach { v ->
-            try { wm.removeView(v) } catch (_: Exception) {}
+            try {
+                wm.removeView(v)
+            } catch (_: Exception) {}
         }
         shown = false
     }
@@ -252,7 +256,9 @@ class OverlayController(
         view.setOnTouchListener { _, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    startX = e.rawX; startY = e.rawY; startRect = Rect(rect)
+                    startX = e.rawX
+                    startY = e.rawY
+                    startRect = Rect(rect)
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -275,7 +281,7 @@ class OverlayController(
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
             (if (touchable) 0 else WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE),
-        PixelFormat.TRANSLUCENT,
+        PixelFormat.TRANSLUCENT
     ).apply {
         gravity = Gravity.TOP or Gravity.START
         layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= 30) {

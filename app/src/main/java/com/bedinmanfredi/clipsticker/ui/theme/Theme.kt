@@ -22,7 +22,7 @@ fun ClipTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable (
             colorScheme = colors.toMaterialScheme(darkTheme),
             typography = MaterialTypography,
             shapes = MaterialShapes,
-            content = content,
+            content = content
         )
     }
 }
@@ -60,6 +60,6 @@ private fun ClipColors.toMaterialScheme(dark: Boolean): ColorScheme {
         outline = outline,
         outlineVariant = outline,
         error = onBackground,
-        onError = background,
+        onError = background
     )
 }

@@ -63,7 +63,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(Spacing.l),
-            verticalArrangement = Arrangement.spacedBy(Spacing.l),
+            verticalArrangement = Arrangement.spacedBy(Spacing.l)
         ) {
             ScreenHeader(title = stringResource(R.string.settings_title), onBack = onBack)
 
@@ -73,10 +73,10 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                     options = listOf(
                         ThemeMode.SYSTEM to stringResource(R.string.settings_theme_system),
                         ThemeMode.LIGHT to stringResource(R.string.settings_theme_light),
-                        ThemeMode.DARK to stringResource(R.string.settings_theme_dark),
+                        ThemeMode.DARK to stringResource(R.string.settings_theme_dark)
                     ),
                     selected = state.themeMode,
-                    onSelect = viewModel::setThemeMode,
+                    onSelect = viewModel::setThemeMode
                 )
             }
 
@@ -86,7 +86,11 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                 ListRow(
                     title = stringResource(R.string.settings_overlay_title),
                     detail = stringResource(
-                        if (state.overlayGranted) R.string.settings_overlay_granted else R.string.settings_overlay_missing,
+                        if (state.overlayGranted) {
+                            R.string.settings_overlay_granted
+                        } else {
+                            R.string.settings_overlay_missing
+                        }
                     ),
                     trailing = {
                         if (state.overlayGranted) {
@@ -96,12 +100,12 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                                 context.startActivity(
                                     Intent(
                                         Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                        Uri.parse("package:${context.packageName}"),
-                                    ),
+                                        Uri.parse("package:${context.packageName}")
+                                    )
                                 )
                             })
                         }
-                    },
+                    }
                 )
                 HorizontalDivider(color = colors.outline)
                 ListRow(
@@ -115,7 +119,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                                 notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                             })
                         }
-                    },
+                    }
                 )
                 HorizontalDivider(color = colors.outline)
                 if (Build.VERSION.SDK_INT >= 33) {
@@ -126,12 +130,12 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                             TextAction(text = stringResource(R.string.settings_tile_add), onClick = {
                                 requestTile(context)
                             })
-                        },
+                        }
                     )
                 } else {
                     ListRow(
                         title = stringResource(R.string.settings_tile_title),
-                        detail = stringResource(R.string.settings_tile_hint),
+                        detail = stringResource(R.string.settings_tile_hint)
                     )
                 }
             }
@@ -146,7 +150,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                         TextAction(text = stringResource(R.string.settings_tour_action), onClick = {
                             viewModel.replayTour(onBack)
                         })
-                    },
+                    }
                 )
             }
 
@@ -155,7 +159,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                 HorizontalDivider(color = colors.outline)
                 ListRow(
                     title = stringResource(R.string.settings_language_title),
-                    detail = stringResource(R.string.settings_language_text),
+                    detail = stringResource(R.string.settings_language_text)
                 )
             }
 
@@ -164,7 +168,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                 style = ClipType.bodySmall,
                 color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
@@ -175,7 +179,7 @@ private fun StatusLabel(text: String) {
     Text(
         text,
         style = ClipType.bodySmall.copy(fontWeight = FontWeight.Bold),
-        color = ClipTheme.colors.onSurfaceVariant,
+        color = ClipTheme.colors.onSurfaceVariant
     )
 }
 
@@ -186,7 +190,7 @@ private fun requestTile(context: Context) {
         ComponentName(context, ClipTileService::class.java),
         context.getString(R.string.app_name),
         Icon.createWithResource(context, R.drawable.ic_tile),
-        context.mainExecutor,
+        context.mainExecutor
     ) { result ->
         val message = when (result) {
             StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> R.string.settings_tile_added

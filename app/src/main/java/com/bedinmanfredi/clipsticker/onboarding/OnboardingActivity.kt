@@ -19,7 +19,7 @@ class OnboardingActivity : ComponentActivity() {
                     onFinished = { startRecording ->
                         if (startRecording) startActivity(Intent(this, ProjectionRequestActivity::class.java))
                         finish()
-                    },
+                    }
                 )
             }
         }

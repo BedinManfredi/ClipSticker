@@ -27,7 +27,13 @@ class StickerMaker(private val packs: StickerPackRepository) {
 
         /** Attempts in order, as (fps, quality): go down until the file fits the size limit. */
         private val ATTEMPTS = listOf(
-            12 to 75, 12 to 55, 10 to 45, 10 to 35, 8 to 30, 6 to 25, 5 to 15,
+            12 to 75,
+            12 to 55,
+            10 to 45,
+            10 to 35,
+            8 to 30,
+            6 to 25,
+            5 to 15
         )
     }
 
@@ -105,7 +111,7 @@ class StickerMaker(private val packs: StickerPackRepository) {
             frame,
             null,
             Rect(left, top, left + width, top + height),
-            Paint(Paint.FILTER_BITMAP_FLAG),
+            Paint(Paint.FILTER_BITMAP_FLAG)
         )
         val out = ByteArrayOutputStream()
         tray.compress(Bitmap.CompressFormat.PNG, 100, out)

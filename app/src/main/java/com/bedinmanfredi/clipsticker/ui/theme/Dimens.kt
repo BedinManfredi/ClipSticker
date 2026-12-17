@@ -37,5 +37,5 @@ internal val MaterialShapes = Shapes(
     small = ClipShapes.button,
     medium = ClipShapes.card,
     large = ClipShapes.card,
-    extraLarge = ClipShapes.card,
+    extraLarge = ClipShapes.card
 )
