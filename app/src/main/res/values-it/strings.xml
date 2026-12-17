@@ -15,7 +15,7 @@
     <string name="preview_create_sticker">Crea sticker</string>
     <string name="preview_video_saved">Video salvato in Movies/ClipSticker.</string>
     <string name="preview_video_save_failed">Video non salvato. Riprova.</string>
-    <string name="preview_sticker_created">Sticker creato (%1$d KB, %2$d fps) in %3$s: %4$d/%5$d.</string>
+    <string name="preview_sticker_added">Sticker aggiunto a %1$s</string>
     <string name="preview_error_too_heavy">Sticker troppo pesante. Scegli un tratto più corto o registra un\'area più piccola.</string>
     <string name="preview_error_no_frames">Registrazione illeggibile. Rifalla.</string>
     <string name="preview_error_generic">Sticker non creato. Riprova.</string>
@@ -160,7 +160,6 @@
     <string name="preview_save_photo">Salva immagine</string>
     <string name="preview_photo_saved">Immagine salvata in Pictures/ClipSticker.</string>
     <string name="preview_photo_save_failed">Immagine non salvata. Riprova.</string>
-    <string name="preview_photo_sticker_created">Sticker creato (%1$d KB) in %2$s: %3$d/%4$d.</string>
     <string name="chooser_none">Nessun pacchetto può ricevere questo sticker: WhatsApp tiene separati gli sticker animati e quelli fermi. Creane uno nuovo.</string>
     <string name="recording_photo">Foto</string>
     <string name="recording_error_photo">Foto non riuscita. Riprova.</string>

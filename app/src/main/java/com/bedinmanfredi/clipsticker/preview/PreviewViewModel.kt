@@ -1,7 +1,6 @@
 package com.bedinmanfredi.clipsticker.preview
 
 import android.app.Application
-import android.content.Intent
 import android.graphics.Bitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -14,7 +13,6 @@ import com.bedinmanfredi.clipsticker.sticker.StickerException
 import com.bedinmanfredi.clipsticker.sticker.StickerMaker
 import com.bedinmanfredi.clipsticker.sticker.StickerPack
 import com.bedinmanfredi.clipsticker.sticker.StickerPackRepository
-import com.bedinmanfredi.clipsticker.sticker.WhatsApp
 import com.bedinmanfredi.clipsticker.ui.UiText
 import java.io.File
 import kotlin.math.min
@@ -52,8 +50,8 @@ data class PreviewUiState(
     val busy: Boolean = false,
     val progress: Float = 0f,
     val message: UiText? = null,
-    /** Pack that received the last sticker, when it can be added to WhatsApp. */
-    val packToAdd: StickerPack? = null,
+    /** Pack that has just received the sticker: the screen moves on to it. */
+    val createdIn: StickerPack? = null,
     /** Packs offered by the "Which pack?" sheet, or null when the sheet is closed. */
     val packChoices: List<PackChoice>? = null,
     val selectedPackId: String? = null,
@@ -221,16 +219,8 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
                 }
                 val pack = result.pack
                 settings.setLastPackId(pack.id)
-                val count = pack.stickers.size
-                val limit = StickerPackRepository.MAX_PER_PACK
-                val message = if (isPhoto) {
-                    UiText(R.string.preview_photo_sticker_created, result.bytes / 1024, pack.name, count, limit)
-                } else {
-                    UiText(R.string.preview_sticker_created, result.bytes / 1024, result.fps, pack.name, count, limit)
-                }
-                _uiState.update {
-                    it.copy(busy = false, message = message, packToAdd = pack.takeIf { p -> p.canAddToWhatsApp })
-                }
+                // Stays busy: the screen is about to leave for the pack.
+                _uiState.update { it.copy(createdIn = pack) }
             } catch (e: StickerException) {
                 val message = when (e.reason) {
                     StickerException.Reason.TOO_HEAVY -> R.string.preview_error_too_heavy
@@ -250,12 +240,6 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
         viewModelScope.launch {
             withContext(Dispatchers.IO) { recordings.delete(file, alsoFromGallery) }
             _uiState.update { it.copy(deleted = true) }
-        }
-    }
-
-    fun onWhatsAppResult(resultCode: Int, data: Intent?) {
-        WhatsApp.validationError(resultCode, data)?.let { reason ->
-            showMessage(UiText(R.string.common_whatsapp_rejected, reason))
         }
     }
 }

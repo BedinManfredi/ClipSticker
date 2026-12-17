@@ -19,6 +19,8 @@ Video in alto; sotto, "Tratto per lo sticker": una striscia con i fotogrammi del
 
 Se il video si ripete compare il selettore "Un giro / Tratto libero", già su "Un giro": lo sticker usa un giro esatto, così non esce doppio.
 
+Appena lo sticker è creato l'anteprima si chiude e si apre il pacchetto che lo contiene, con il messaggio breve "Sticker aggiunto a <nome>": da lì si aggiunge a WhatsApp. (Prima si restava nell'anteprima con "Crea sticker" ancora toccabile.)
+
 "Crea sticker" apre dal basso "In quale pacchetto?": elenco dei pacchetti (preselezionato l'ultimo usato, quelli pieni non selezionabili), "Nuovo pacchetto" e la conferma.
 
 ## Foto

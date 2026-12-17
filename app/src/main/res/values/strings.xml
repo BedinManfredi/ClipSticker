@@ -21,7 +21,7 @@
     <string name="preview_create_sticker">Create sticker</string>
     <string name="preview_video_saved">Video saved in Movies/ClipSticker.</string>
     <string name="preview_video_save_failed">Couldn\'t save the video. Try again.</string>
-    <string name="preview_sticker_created">Sticker created (%1$d KB, %2$d fps) in %3$s: %4$d/%5$d.</string>
+    <string name="preview_sticker_added">Sticker added to %1$s</string>
     <string name="preview_error_too_heavy">Sticker too heavy. Pick a shorter section or record a smaller area.</string>
     <string name="preview_error_no_frames">Couldn\'t read the recording. Record it again.</string>
     <string name="preview_error_generic">Couldn\'t create the sticker. Try again.</string>
@@ -167,7 +167,6 @@
     <string name="preview_save_photo">Save picture</string>
     <string name="preview_photo_saved">Picture saved in Pictures/ClipSticker.</string>
     <string name="preview_photo_save_failed">Picture not saved. Try again.</string>
-    <string name="preview_photo_sticker_created">Sticker created (%1$d KB) in %2$s: %3$d/%4$d.</string>
     <string name="chooser_none">No pack can take this sticker: WhatsApp keeps animated and still stickers in separate packs. Create a new one.</string>
     <string name="recording_photo">Photo</string>
     <string name="recording_error_photo">Photo not taken. Try again.</string>

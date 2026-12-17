@@ -1,9 +1,9 @@
 package com.bedinmanfredi.clipsticker.preview
 
+import android.content.Intent
 import android.graphics.Bitmap
+import android.widget.Toast
 import android.widget.VideoView
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,11 +53,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bedinmanfredi.clipsticker.R
+import com.bedinmanfredi.clipsticker.packs.PackActivity
 import com.bedinmanfredi.clipsticker.recordings.DeleteRecordingDialog
 import com.bedinmanfredi.clipsticker.sticker.StickerMaker
 import com.bedinmanfredi.clipsticker.sticker.StickerPackRepository
-import com.bedinmanfredi.clipsticker.sticker.WhatsApp
-import com.bedinmanfredi.clipsticker.ui.UiText
 import com.bedinmanfredi.clipsticker.ui.components.ClipCard
 import com.bedinmanfredi.clipsticker.ui.components.FileImage
 import com.bedinmanfredi.clipsticker.ui.components.IconAction
@@ -92,10 +91,13 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
         if (state.deleted) onBack()
     }
 
-    val whatsAppLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            viewModel.onWhatsAppResult(result.resultCode, result.data)
-        }
+    // Once the sticker exists there is nothing left to do here: on to the pack that holds it.
+    LaunchedEffect(state.createdIn) {
+        val pack = state.createdIn ?: return@LaunchedEffect
+        Toast.makeText(context, context.getString(R.string.preview_sticker_added, pack.name), Toast.LENGTH_LONG).show()
+        context.startActivity(Intent(context, PackActivity::class.java).putExtra(PackActivity.EXTRA_PACK_ID, pack.id))
+        onBack()
+    }
 
     // Playback loops over the section chosen for the sticker.
     LaunchedEffect(state.startMs, state.windowMs, videoView) {
@@ -144,26 +146,7 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
             if (state.busy) ProgressBar(progress = state.progress)
 
             state.message?.let { message ->
-                ClipCard {
-                    Text(message.resolve(), style = ClipType.bodySmall, color = colors.onBackground)
-                    state.packToAdd?.let { pack ->
-                        TextAction(
-                            text = stringResource(R.string.common_add_to_whatsapp),
-                            onClick = {
-                                val intent = WhatsApp.addPackIntent(context, pack)
-                                if (intent == null) {
-                                    viewModel.showMessage(UiText(R.string.common_whatsapp_not_installed))
-                                } else {
-                                    try {
-                                        whatsAppLauncher.launch(intent)
-                                    } catch (_: Exception) {
-                                        viewModel.showMessage(UiText(R.string.common_whatsapp_open_failed))
-                                    }
-                                }
-                            }
-                        )
-                    }
-                }
+                ClipCard { Text(message.resolve(), style = ClipType.bodySmall, color = colors.onBackground) }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
