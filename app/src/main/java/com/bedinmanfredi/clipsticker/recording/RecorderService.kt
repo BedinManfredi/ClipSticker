@@ -47,6 +47,7 @@ class RecorderService :
         private const val CAPTURE_START_DELAY_MS = 300L
         private const val QUICK_REFRESH_MS = 1_000L
         private const val MAX_QUICK_REFRESHES = 3
+        private const val REFRESH_BACKOFF_MS = 1_200L
 
         @Volatile
         var state: State = State.IDLE
@@ -272,13 +273,18 @@ class RecorderService :
             overlay?.showFoundAreas(emptyList())
             return
         }
-        // A capture that has just started needs a moment before its first picture arrives.
-        detector.findNow(whenStill, if (justStarted) CAPTURE_START_DELAY_MS else 0L) { areas ->
+        // A capture that has just started needs a moment before its first picture arrives. Areas
+        // that keep being refreshed right after they appear (a long fling, or something that never
+        // stops moving) are shown less often, but the page is always kept under watch.
+        val extraDelayMs = when {
+            justStarted -> CAPTURE_START_DELAY_MS
+            quickRefreshes >= MAX_QUICK_REFRESHES -> REFRESH_BACKOFF_MS
+            else -> 0L
+        }
+        detector.findNow(whenStill, extraDelayMs) { areas ->
             if (state != State.SELECTING) return@findNow
             val covered = overlay?.showFoundAreas(areas) ?: return@findNow
             val shownAt = SystemClock.elapsedRealtime()
-            // Something that never stops moving outside the areas would refresh them forever: give up.
-            if (quickRefreshes >= MAX_QUICK_REFRESHES) return@findNow
             detector.watchPage(covered) {
                 quickRefreshes =
                     if (SystemClock.elapsedRealtime() - shownAt < QUICK_REFRESH_MS) quickRefreshes + 1 else 0

@@ -74,6 +74,9 @@ class AreaDetector(
         private const val STILL_INTERVAL_MS = 250L
         private const val STILL_MAX_READINGS = 10
 
+        /** Two readings this many pixels apart still count as a page that has stopped. */
+        private const val STILL_TOLERANCE = 4
+
         /**
          * Share of the screen that must change at once, away from the areas on show, to say that
          * the page underneath moved (a scroll), not just that something small is animating.
@@ -192,7 +195,7 @@ class AreaDetector(
             // No new screen since the last reading means nothing moved.
             val seen = findCandidate
             val result = seen ?: previous ?: emptyList()
-            val still = previous != null && (seen == null || sameAreas(result, previous))
+            val still = previous != null && (seen == null || sameAreas(result, previous, STILL_TOLERANCE))
             if (readingsLeft <= 0 || still) {
                 findPending = false
                 findCandidate = null
@@ -406,9 +409,8 @@ class AreaDetector(
         lastAreas = areas
     }
 
-    private fun sameAreas(a: List<Rect>, b: List<Rect>): Boolean {
+    private fun sameAreas(a: List<Rect>, b: List<Rect>, tolerance: Int = CELL * 2): Boolean {
         if (a.size != b.size) return false
-        val tolerance = CELL * 2
         return a.all { first ->
             b.any { second ->
                 abs(first.left - second.left) <= tolerance &&
