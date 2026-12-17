@@ -62,6 +62,8 @@
     <string name="new_sticker_loading">Preparing the file…</string>
     <string name="new_sticker_hint">Choose the video or the picture first. With a video the strip to choose the section appears; with a picture it does not. Then you can add the sound.</string>
     <string name="new_sticker_failed">I can\'t use this file. Try another video or picture.</string>
+    <string name="preview_framing_cut">What falls outside the square is cut.</string>
+    <string name="preview_framing_reset">Reset</string>
     <string name="pack_sticker_has_sound">With sound</string>
     <string name="preview_error_too_heavy">Sticker too heavy. Pick a shorter section or record a smaller area.</string>
     <string name="preview_error_no_frames">Couldn\'t read the recording. Record it again.</string>

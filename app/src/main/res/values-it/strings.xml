@@ -56,6 +56,8 @@
     <string name="new_sticker_loading">Preparo il file…</string>
     <string name="new_sticker_hint">Prima scegli il video o la foto. Con un video compare la striscia per scegliere il tratto; con una foto no. Poi puoi aggiungere il suono.</string>
     <string name="new_sticker_failed">Non riesco a usare questo file. Prova con un altro video o un\'altra foto.</string>
+    <string name="preview_framing_cut">Quello che esce dal riquadro viene tagliato.</string>
+    <string name="preview_framing_reset">Ripristina</string>
     <string name="pack_sticker_has_sound">Con suono</string>
     <string name="preview_error_too_heavy">Sticker troppo pesante. Scegli un tratto più corto o registra un\'area più piccola.</string>
     <string name="preview_error_no_frames">Registrazione illeggibile. Rifalla.</string>

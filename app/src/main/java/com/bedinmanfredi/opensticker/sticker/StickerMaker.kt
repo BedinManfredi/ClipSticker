@@ -31,6 +31,7 @@ class StickerMaker(private val packs: StickerPackRepository) {
         /** WebP qualities tried in order for a still sticker, until the file fits the size limit. */
         private val STILL_QUALITIES = listOf(90, 80, 70, 60, 50, 40, 30, 20)
         private const val SIZE = 512
+        private const val MAX_READ_SIZE = 1536
         private const val TRAY_SIZE = 96
         private const val EXTRACT_FPS = 12
 
@@ -56,6 +57,7 @@ class StickerMaker(private val packs: StickerPackRepository) {
         endMs: Long,
         packId: String,
         soundClip: StickerSound.Clip?,
+        framing: Framing = Framing(),
         progress: (Float) -> Unit
     ): Result {
         val durationMs = (endMs - startMs).coerceIn(200L, MAX_DURATION_MS)
@@ -67,9 +69,16 @@ class StickerMaker(private val packs: StickerPackRepository) {
             val count = max(2, (durationMs * EXTRACT_FPS / 1000).toInt())
             for (i in 0 until count) {
                 val timeUs = (startMs + i * 1000L / EXTRACT_FPS) * 1000L
-                val source = retriever.getScaledFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST, SIZE, SIZE)
+                // An enlarged sticker shows only a part of the frame: read it bigger, to keep it sharp.
+                val readSize = (SIZE * framing.zoom).toInt().coerceIn(SIZE, MAX_READ_SIZE)
+                val source = retriever.getScaledFrameAtTime(
+                    timeUs,
+                    MediaMetadataRetriever.OPTION_CLOSEST,
+                    readSize,
+                    readSize
+                )
                 if (source != null) {
-                    frames += fitRgb565(source)
+                    frames += fitRgb565(source, framing)
                     source.recycle()
                 }
                 progress(0.7f * (i + 1) / count)
@@ -98,20 +107,21 @@ class StickerMaker(private val packs: StickerPackRepository) {
 
     /** Still sticker from a photo: the picture fitted and centred on a transparent 512x512 canvas. */
     @Throws(StickerException::class)
-    fun makeStill(image: File, packId: String, soundClip: StickerSound.Clip? = null): Result {
+    fun makeStill(
+        image: File,
+        packId: String,
+        soundClip: StickerSound.Clip? = null,
+        framing: Framing = Framing()
+    ): Result {
         val sound = soundClip?.let { StickerSound.make(it) }
         val source = BitmapFactory.decodeFile(image.path) ?: throw StickerException(StickerException.Reason.NO_FRAMES)
         val canvasBitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
         try {
-            val scale = min(SIZE.toFloat() / source.width, SIZE.toFloat() / source.height)
-            val width = max(1, (source.width * scale).roundToInt())
-            val height = max(1, (source.height * scale).roundToInt())
-            val left = (SIZE - width) / 2
-            val top = (SIZE - height) / 2
+            // What falls outside the square is cut by the canvas itself.
             Canvas(canvasBitmap).drawBitmap(
                 source,
                 null,
-                Rect(left, top, left + width, top + height),
+                framing.mediaRect(source.width.toFloat() / source.height, SIZE),
                 Paint(Paint.FILTER_BITMAP_FLAG)
             )
             @Suppress("DEPRECATION")
@@ -150,13 +160,21 @@ class StickerMaker(private val packs: StickerPackRepository) {
         return if (out.size >= 2) out else frames.take(2)
     }
 
-    /** Scales the frame to fit 512x512 keeping its aspect ratio (RGB_565 to save memory). */
-    private fun fitRgb565(source: Bitmap): Bitmap {
-        val scale = min(SIZE.toFloat() / source.width, SIZE.toFloat() / source.height)
-        val width = max(1, (source.width * scale).roundToInt())
-        val height = max(1, (source.height * scale).roundToInt())
+    /**
+     * The part of the frame that shows in the 512x512 square with that [framing], keeping its
+     * aspect ratio (RGB_565 to save memory). Smaller than the square where the frame does not
+     * reach its sides: the encoder centres it, and the framing keeps it centred on those sides.
+     */
+    private fun fitRgb565(source: Bitmap, framing: Framing): Bitmap {
+        val placed = framing.mediaRect(source.width.toFloat() / source.height, SIZE)
+        val left = max(0f, placed.left)
+        val top = max(0f, placed.top)
+        val width = max(1, (min(SIZE.toFloat(), placed.right) - left).roundToInt())
+        val height = max(1, (min(SIZE.toFloat(), placed.bottom) - top).roundToInt())
         val out = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
-        Canvas(out).drawBitmap(source, null, Rect(0, 0, width, height), Paint(Paint.FILTER_BITMAP_FLAG))
+        val canvas = Canvas(out)
+        canvas.translate(-left, -top)
+        canvas.drawBitmap(source, null, placed, Paint(Paint.FILTER_BITMAP_FLAG))
         return out
     }
 

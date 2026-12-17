@@ -122,6 +122,33 @@ class RecordingRepository(context: Context) {
     /** Full picture of a photo, or null when the file can't be read. */
     fun photo(file: File): Bitmap? = BitmapFactory.decodeFile(file.path)
 
+    /** Width over height of a recording as it is shown (a video filmed upright counts as upright); 1 if unknown. */
+    fun aspect(file: File): Float {
+        var width = 0
+        var height = 0
+        if (isPhoto(file)) {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.path, bounds)
+            width = bounds.outWidth
+            height = bounds.outHeight
+        } else {
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(file.path)
+                fun read(key: Int): Int = retriever.extractMetadata(key)?.toIntOrNull() ?: 0
+                width = read(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+                height = read(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+                val turned = read(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION) % 180 != 0
+                if (turned) width = height.also { height = width }
+            } catch (_: Exception) {
+                // Unknown size: treated as square below.
+            } finally {
+                retriever.release()
+            }
+        }
+        return if (width > 0 && height > 0) width.toFloat() / height else 1f
+    }
+
     /** Length of a recording; 0 for a photo. */
     fun durationMs(file: File): Long {
         if (isPhoto(file)) return 0L

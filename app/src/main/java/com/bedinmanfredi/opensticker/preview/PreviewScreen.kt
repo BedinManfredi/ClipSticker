@@ -2,19 +2,27 @@ package com.bedinmanfredi.opensticker.preview
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Matrix
+import android.graphics.SurfaceTexture
 import android.media.MediaPlayer
+import android.view.Surface
+import android.view.TextureView
 import android.widget.Toast
-import android.widget.VideoView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +32,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -43,9 +52,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -58,6 +69,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bedinmanfredi.opensticker.R
 import com.bedinmanfredi.opensticker.packs.PackActivity
 import com.bedinmanfredi.opensticker.recordings.DeleteRecordingDialog
+import com.bedinmanfredi.opensticker.sticker.Framing
 import com.bedinmanfredi.opensticker.sticker.StickerMaker
 import com.bedinmanfredi.opensticker.sticker.StickerPackRepository
 import com.bedinmanfredi.opensticker.ui.components.AppCard
@@ -86,7 +98,7 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
     val context = LocalContext.current
     val colors = AppTheme.colors
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var videoView by remember { mutableStateOf<VideoView?>(null) }
+    var videoView by remember { mutableStateOf<VideoPlayback?>(null) }
 
     // Where the playback is, for the cursor on the strip.
     var positionMs by remember { mutableLongStateOf(0L) }
@@ -223,14 +235,47 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                 )
             }
 
-            if (state.isPhoto) {
-                FileImage(
-                    file = viewModel.file,
-                    loader = viewModel::photo,
-                    modifier = Modifier.fillMaxWidth().height(300.dp)
-                )
-            } else {
-                PreviewVideo(viewModel.file.path, audible = videoAudible) { videoView = it }
+            MediaFrame(
+                framing = state.framing,
+                enabled = !state.busy,
+                onTransform = viewModel::transformFraming,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) {
+                if (state.isPhoto) {
+                    FileImage(
+                        file = viewModel.file,
+                        loader = viewModel::photo,
+                        modifier = Modifier.fillMaxSize().graphicsLayer {
+                            scaleX = state.framing.zoom
+                            scaleY = state.framing.zoom
+                            translationX = state.framing.dx * size.width
+                            translationY = state.framing.dy * size.height
+                        },
+                        shape = RectangleShape
+                    )
+                } else {
+                    PreviewVideo(
+                        path = viewModel.file.path,
+                        audible = videoAudible,
+                        framing = state.framing,
+                        aspect = state.mediaAspect
+                    ) { videoView = it }
+                }
+            }
+            if (!state.framing.isDefault) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.preview_framing_cut),
+                        style = AppType.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextAction(
+                        text = stringResource(R.string.preview_framing_reset),
+                        onClick = viewModel::resetFraming,
+                        enabled = !state.busy
+                    )
+                }
             }
 
             if (!state.isPhoto) {
@@ -300,42 +345,156 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
     }
 }
 
+/**
+ * The square of the sticker, with the video or picture inside as it will come out. Two fingers
+ * enlarge it; once enlarged, one finger moves it (before that, a finger scrolls the page as usual).
+ */
 @Composable
-private fun PreviewVideo(path: String, audible: Boolean, onReady: (VideoView) -> Unit) {
-    var player by remember { mutableStateOf<MediaPlayer?>(null) }
-    val currentAudible by rememberUpdatedState(audible)
-    // The preview sounds like the sticker will: silent when its sound is off.
-    LaunchedEffect(audible, player) {
-        try {
-            player?.setVolume(if (audible) 1f else 0f, if (audible) 1f else 0f)
-        } catch (_: IllegalStateException) {
-            // The player was released in the meantime.
-        }
-    }
+private fun MediaFrame(
+    framing: Framing,
+    enabled: Boolean,
+    onTransform: (zoomChange: Float, moveX: Float, moveY: Float) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val enlarged by rememberUpdatedState(framing.zoom > 1f)
     Box(
-        Modifier.fillMaxWidth().height(300.dp).clip(AppShapes.card).background(Color.Black),
-        contentAlignment = Alignment.Center
-    ) {
-        AndroidView(
-            factory = { viewContext ->
-                VideoView(viewContext).apply {
-                    setVideoPath(path)
-                    setOnPreparedListener { prepared ->
-                        prepared.isLooping = true
-                        val volume = if (currentAudible) 1f else 0f
-                        prepared.setVolume(volume, volume)
-                        player = prepared
-                        start()
-                    }
-                    onReady(this)
+        modifier
+            .widthIn(max = 300.dp)
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .clip(AppShapes.card)
+            .background(AppTheme.colors.primaryContainer)
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    do {
+                        val event = awaitPointerEvent()
+                        val fingers = event.changes.count { it.pressed }
+                        if (fingers >= 2 || enlarged) {
+                            val pan = event.calculatePan()
+                            onTransform(event.calculateZoom(), pan.x / size.width, pan.y / size.height)
+                            event.changes.forEach { if (it.positionChanged()) it.consume() }
+                        }
+                    } while (event.changes.any { it.pressed })
                 }
             },
-            onRelease = {
-                player = null
-                it.stopPlayback()
-            }
-        )
+        contentAlignment = Alignment.Center
+    ) {
+        content()
     }
+}
+
+/** What the screen needs from the video being played. Calls made after it is gone do nothing. */
+private class VideoPlayback(private val player: MediaPlayer) {
+    val currentPosition: Int
+        get() = try {
+            player.currentPosition
+        } catch (_: IllegalStateException) {
+            0
+        }
+
+    fun seekTo(ms: Int) {
+        try {
+            player.seekTo(ms)
+        } catch (_: IllegalStateException) {
+            // Released in the meantime.
+        }
+    }
+
+    fun start() {
+        try {
+            player.start()
+        } catch (_: IllegalStateException) {
+            // Released in the meantime.
+        }
+    }
+
+    fun setVolume(volume: Float) {
+        try {
+            player.setVolume(volume, volume)
+        } catch (_: IllegalStateException) {
+            // Released in the meantime.
+        }
+    }
+}
+
+/**
+ * The video, drawn on a texture so it can be enlarged, moved and cut by the square around it
+ * (a plain video view cannot). It fills the square as the sticker will: whole by default.
+ */
+@Composable
+private fun PreviewVideo(
+    path: String,
+    audible: Boolean,
+    framing: Framing,
+    aspect: Float,
+    onReady: (VideoPlayback?) -> Unit
+) {
+    var playback by remember { mutableStateOf<VideoPlayback?>(null) }
+    val currentAudible by rememberUpdatedState(audible)
+    // The preview sounds like the sticker will: silent when its sound is off.
+    LaunchedEffect(audible, playback) {
+        playback?.setVolume(if (audible) 1f else 0f)
+    }
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = { viewContext ->
+            TextureView(viewContext).apply {
+                isOpaque = false
+                surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                    private var player: MediaPlayer? = null
+
+                    override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
+                        val created = MediaPlayer()
+                        player = created
+                        try {
+                            created.setDataSource(path)
+                            created.setSurface(Surface(texture))
+                            created.isLooping = true
+                            created.setOnPreparedListener { prepared ->
+                                val ready = VideoPlayback(prepared)
+                                ready.setVolume(if (currentAudible) 1f else 0f)
+                                ready.start()
+                                playback = ready
+                                onReady(ready)
+                            }
+                            created.prepareAsync()
+                        } catch (_: Exception) {
+                            created.release()
+                            player = null
+                        }
+                    }
+
+                    override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) = Unit
+
+                    override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
+                        playback = null
+                        onReady(null)
+                        player?.release()
+                        player = null
+                        return true
+                    }
+
+                    override fun onSurfaceTextureUpdated(texture: SurfaceTexture) = Unit
+                }
+            }
+        },
+        update = { view ->
+            // A texture stretches the video over the whole view: bring it back to its shape,
+            // then enlarge and move it as the framing says.
+            val matrix = Matrix()
+            matrix.setScale(
+                framing.fittedWidth(aspect) * framing.zoom,
+                framing.fittedHeight(aspect) * framing.zoom,
+                view.width / 2f,
+                view.height / 2f
+            )
+            matrix.postTranslate(framing.dx * view.width, framing.dy * view.height)
+            view.setTransform(matrix)
+        }
+    )
 }
 
 /** The section of the recording used for the sticker: mode, strip and explanations. */

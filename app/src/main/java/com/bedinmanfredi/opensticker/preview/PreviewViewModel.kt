@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.bedinmanfredi.opensticker.R
 import com.bedinmanfredi.opensticker.data.RecordingRepository
 import com.bedinmanfredi.opensticker.data.SettingsRepository
+import com.bedinmanfredi.opensticker.sticker.Framing
 import com.bedinmanfredi.opensticker.sticker.LoopDetector
 import com.bedinmanfredi.opensticker.sticker.RecordingAudio
 import com.bedinmanfredi.opensticker.sticker.StickerException
@@ -51,6 +52,10 @@ data class PreviewUiState(
     /** Small frames of the recording, drawn along the strip. */
     val stripFrames: List<Bitmap> = emptyList(),
     val startMs: Long = 0L,
+    /** How the video or picture is placed in the square of the sticker. */
+    val framing: Framing = Framing(),
+    /** Width over height of the video or picture. */
+    val mediaAspect: Float = 1f,
     /** Loudness along the recording, for the sound track; null when the recording has no sound. */
     val waveform: List<Float>? = null,
     /** Whether the sticker takes the sound of its section. Only matters when there is a [waveform]. */
@@ -141,6 +146,10 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
             windowMs = windowMs,
             maxStartMs = (durationMs - windowMs).coerceAtLeast(0L)
         )
+        viewModelScope.launch {
+            val aspect = withContext(Dispatchers.IO) { recordings.aspect(file) }
+            _uiState.update { it.copy(mediaAspect = aspect) }
+        }
         if (!isPhoto) {
             detectLoop(durationMs)
             viewModelScope.launch {
@@ -217,6 +226,19 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
         const val PICKED_SOUND_FILE = "sound_picked"
         const val MIC_SOUND_FILE = "sound_mic.wav"
         const val MIN_SECTION_MS = 500L
+    }
+
+    /** Enlarges and moves the video or picture in the square of the sticker, following the fingers. */
+    fun transformFraming(zoomChange: Float, moveX: Float, moveY: Float) {
+        _uiState.update {
+            if (it.busy) return@update it
+            val framing = Framing(it.framing.zoom * zoomChange, it.framing.dx + moveX, it.framing.dy + moveY)
+            it.copy(framing = framing.clamped(it.mediaAspect))
+        }
+    }
+
+    fun resetFraming() {
+        _uiState.update { if (it.busy) it else it.copy(framing = Framing()) }
     }
 
     /** Uses a sound file picked from the phone instead of the sound of the recording. */
@@ -429,8 +451,8 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
                         current.waveform != null -> StickerSound.Clip(file, current.startMs, endMs)
                         else -> null
                     }
-                    if (isPhoto) return@withContext stickerMaker.makeStill(file, packId, soundClip)
-                    stickerMaker.make(file, current.startMs, endMs, packId, soundClip) { progress ->
+                    if (isPhoto) return@withContext stickerMaker.makeStill(file, packId, soundClip, current.framing)
+                    stickerMaker.make(file, current.startMs, endMs, packId, soundClip, current.framing) { progress ->
                         _uiState.update { it.copy(progress = progress) }
                     }
                 }
