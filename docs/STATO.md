@@ -91,7 +91,7 @@ Già aperti:
 
 ## Backlog
 
-- Sticker con suono: unire un audio e un video presi separatamente (idea di Manfredi, da progettare); suono anche per gli sticker fermi, scegliendo un file audio.
+- Sticker con suono da un audio a parte (idea di Manfredi, da progettare con mockup): si carica un file audio separato e lo si mette sotto un video o una foto. Nella traccia audio una finestra trascinabile sceglie quale pezzo dell'audio usare. Con il video comanda il video: la finestra è lunga quanto il tratto scelto. Con la foto comanda l'audio: la finestra si allarga e si stringe e decide la durata.
 - Sticker con suono: il permesso audio è chiesto dal solo dialogo di sistema, senza un passo di spiegazione nel primo avvio; non c'è modo di richiederlo dall'app dopo un rifiuto (solo dalle impostazioni di Android).
 
 | Priorità | Voce |
