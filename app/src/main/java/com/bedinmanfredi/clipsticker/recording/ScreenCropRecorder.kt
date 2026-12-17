@@ -41,6 +41,8 @@ class ScreenCropRecorder(
     private val outW: Int,
     private val outH: Int,
     private val outFile: File,
+    /** Screen capture already running (started while choosing the area), or null to start one. */
+    private val existingDisplay: VirtualDisplay?,
     private val cropProvider: () -> Rect
 ) {
     companion object {
@@ -125,6 +127,7 @@ class ScreenCropRecorder(
                 setup()
             } catch (t: Throwable) {
                 Log.e(TAG, "setup", t)
+                if (virtualDisplay == null) existingDisplay?.release()
                 releaseAll()
                 outFile.delete()
                 thread.quitSafely()
@@ -185,7 +188,8 @@ class ScreenCropRecorder(
         surfaceTexture = st
         captureSurface = Surface(st)
 
-        virtualDisplay = projection.createVirtualDisplay(
+        // Only one capture per consent: when the selection already started it, point it here.
+        virtualDisplay = existingDisplay?.also { it.surface = captureSurface } ?: projection.createVirtualDisplay(
             "ClipSticker",
             screenW,
             screenH,

@@ -45,6 +45,9 @@ class OverlayController(
         fun onRecordClicked()
         fun onStopClicked()
         fun onCloseClicked()
+
+        /** The user chose the area by hand (moved the frame, picked a suggestion or dismissed them). */
+        fun onManualSelection()
     }
 
     private val wm = context.getSystemService(WindowManager::class.java)
@@ -54,6 +57,9 @@ class OverlayController(
     private val border = dp(3)
     private val minSize = dp(48)
     private val handleSize = dp(36)
+
+    /** Smallest side of an area worth suggesting, in pixels. */
+    val minAreaSide: Int get() = minSize
 
     /** Recorded area in screen coordinates. Replaced (never mutated) on change: the recorder thread reads it. */
     @Volatile
@@ -104,6 +110,9 @@ class OverlayController(
         addView(counterView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, buttonSize))
         addView(closeButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
     }
+
+    /** Windows of the suggested areas and of their bar, while they are on screen. */
+    private val suggestionViews = ArrayList<View>()
 
     private val handler = Handler(Looper.getMainLooper())
     private var recordingStartMs = 0L
@@ -156,8 +165,119 @@ class OverlayController(
         shown = true
     }
 
+    /**
+     * Offers the areas found on screen: each one is outlined and numbered, a tap puts the frame on
+     * it. The bar explains what they are and lets the user go on by hand.
+     */
+    fun showSuggestions(areas: List<Rect>) {
+        if (!shown || recording || areas.isEmpty()) return
+        hideSuggestions()
+        areas.forEachIndexed { index, area ->
+            val view = AreaView(context, index + 1)
+            view.contentDescription = context.getString(R.string.overlay_area_number, index + 1)
+            view.setOnClickListener {
+                hideSuggestions()
+                setRect(clampMove(Rect(area)))
+                listener.onManualSelection()
+            }
+            val areaParams = params(touchable = true).apply {
+                x = area.left
+                y = area.top
+                width = area.width()
+                height = area.height()
+            }
+            addSuggestionWindow(view, areaParams)
+        }
+
+        val bar = suggestionBar(areas.size)
+        val margin = dp(16)
+        bar.measure(
+            View.MeasureSpec.makeMeasureSpec(screenW - margin * 2, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.UNSPECIFIED
+        )
+        val barParams = params(touchable = true).apply {
+            width = bar.measuredWidth
+            height = WindowManager.LayoutParams.WRAP_CONTENT
+            x = (screenW - bar.measuredWidth) / 2
+            y = screenH - bar.measuredHeight - dp(96)
+        }
+        addSuggestionWindow(bar, barParams)
+    }
+
+    private fun addSuggestionWindow(view: View, layoutParams: WindowManager.LayoutParams) {
+        try {
+            wm.addView(view, layoutParams)
+            suggestionViews += view
+        } catch (_: Exception) {}
+    }
+
+    private fun hideSuggestions() {
+        suggestionViews.forEach { view ->
+            try {
+                wm.removeView(view)
+            } catch (_: Exception) {}
+        }
+        suggestionViews.clear()
+    }
+
+    private fun suggestionBar(count: Int): View {
+        val bold = ResourcesCompat.getFont(context, R.font.manrope_bold)
+        val title = TextView(context).apply {
+            text = context.resources.getQuantityString(R.plurals.overlay_areas_found, count, count)
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            typeface = bold
+        }
+        val hint = TextView(context).apply {
+            text = context.getString(R.string.overlay_areas_hint)
+            setTextColor(0xFFC8C8C0.toInt())
+            textSize = 13f
+            typeface = ResourcesCompat.getFont(context, R.font.manrope_medium)
+        }
+        val texts = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(title)
+            addView(hint)
+        }
+        val manual = TextView(context).apply {
+            text = context.getString(R.string.overlay_areas_manual)
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            typeface = bold
+            gravity = Gravity.CENTER
+            minHeight = buttonSize
+            setPadding(dp(16), 0, dp(16), 0)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(2), Color.WHITE)
+            }
+            setOnClickListener {
+                hideSuggestions()
+                listener.onManualSelection()
+            }
+        }
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(12), dp(12), dp(12))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(8).toFloat()
+                setColor(toolbarColor)
+            }
+            addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(
+                manual,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = dp(12) }
+            )
+        }
+    }
+
     fun dismiss() {
         handler.removeCallbacks(counterTick)
+        hideSuggestions()
         if (!shown) return
         listOf(frameView, toolbar, handleView).forEach { v ->
             try {
@@ -175,6 +295,7 @@ class OverlayController(
 
     fun setRecording(value: Boolean) {
         recording = value
+        if (value) hideSuggestions()
         recButton.setImageDrawable(if (value) stopDrawable() else recordDrawable())
         recButton.contentDescription = context.getString(if (value) R.string.overlay_stop else R.string.overlay_record)
         closeButton.visibility = if (value) View.GONE else View.VISIBLE
@@ -259,6 +380,11 @@ class OverlayController(
                     startX = e.rawX
                     startY = e.rawY
                     startRect = Rect(rect)
+                    // Moving the frame by hand means the suggestions are not wanted.
+                    if (!recording) {
+                        hideSuggestions()
+                        listener.onManualSelection()
+                    }
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -310,6 +436,36 @@ class OverlayController(
         cornerRadius = dp(3).toFloat()
         setColor(recordingColor)
         setSize(dp(16), dp(16))
+    }
+
+    /** A suggested area: tinted, outlined and numbered. */
+    private inner class AreaView(context: Context, private val number: Int) : View(context) {
+        private val fill = Paint().apply {
+            color = selectingColor
+            alpha = 40
+        }
+        private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            color = selectingColor
+            strokeWidth = border.toFloat()
+        }
+        private val badge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = selectingColor }
+        private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textAlign = Paint.Align.CENTER
+            textSize = dp(15).toFloat()
+            typeface = ResourcesCompat.getFont(context, R.font.manrope_bold)
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            val half = border / 2f
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
+            canvas.drawRect(half, half, width - half, height - half, stroke)
+            val radius = dp(14).toFloat()
+            val center = border + dp(6) + radius
+            canvas.drawCircle(center, center, radius, badge)
+            canvas.drawText(number.toString(), center, center - (label.ascent() + label.descent()) / 2, label)
+        }
     }
 
     private inner class FrameView(context: Context) : View(context) {

@@ -153,6 +153,10 @@
     <string name="chooser_full">Pieno</string>
     <string name="preview_error_pack">Pacchetto pieno o non più esistente. Scegline un altro.</string>
 
+    <string name="preview_mode_loop">Un giro</string>
+    <string name="preview_mode_free">Tratto libero</string>
+    <string name="preview_loop_hint">Il video si ripete ogni %1$s. Lo sticker usa un giro solo, così non esce doppio.</string>
+
     <string name="recording_channel_name">Registrazione</string>
     <string name="recording_notification_selecting_title">Seleziona l\'area</string>
     <string name="recording_notification_selecting_text">Sposta la cornice, poi tocca registra</string>
@@ -174,6 +178,13 @@
     <string name="overlay_stop">Ferma</string>
     <string name="overlay_close">Chiudi</string>
 
+    <plurals name="overlay_areas_found">
+        <item quantity="one">Trovato %1$d video</item>
+        <item quantity="other">Trovati %1$d video</item>
+    </plurals>
+    <string name="overlay_areas_hint">Tocca un\'area per metterci la cornice</string>
+    <string name="overlay_areas_manual">A mano</string>
+    <string name="overlay_area_number">Area %1$d</string>
     <string name="tile_subtitle_idle">Registra area</string>
     <string name="tile_subtitle_cancel">Annulla</string>
     <string name="tile_subtitle_stop">Stop</string>

@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.bedinmanfredi.clipsticker.R
 import com.bedinmanfredi.clipsticker.data.RecordingRepository
 import com.bedinmanfredi.clipsticker.data.SettingsRepository
+import com.bedinmanfredi.clipsticker.sticker.LoopDetector
 import com.bedinmanfredi.clipsticker.sticker.StickerException
 import com.bedinmanfredi.clipsticker.sticker.StickerMaker
 import com.bedinmanfredi.clipsticker.sticker.StickerPack
@@ -25,10 +26,22 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** How the section used for the sticker is chosen. */
+enum class RangeMode {
+    /** Exactly one round of a recording that repeats itself. */
+    ONE_LOOP,
+
+    /** As long as possible, placed by hand. */
+    FREE
+}
+
 data class PreviewUiState(
     val durationMs: Long = 0L,
-    /** Length of the sticker section: the whole recording, capped at the WhatsApp limit. */
+    /** Length of the sticker section: one round in [RangeMode.ONE_LOOP], otherwise up to the WhatsApp limit. */
     val windowMs: Long = 0L,
+    /** Length of one round when the recording repeats itself, or null. */
+    val loopMs: Long? = null,
+    val mode: RangeMode = RangeMode.FREE,
     val maxStartMs: Long = 0L,
     val startMs: Long = 0L,
     val busy: Boolean = false,
@@ -65,6 +78,40 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
             windowMs = windowMs,
             maxStartMs = (durationMs - windowMs).coerceAtLeast(0L)
         )
+        detectLoop(durationMs)
+    }
+
+    /** Looks for a repetition in the background; when there is one, the section becomes one round. */
+    private fun detectLoop(durationMs: Long) {
+        viewModelScope.launch {
+            val loopMs = withContext(Dispatchers.Default) {
+                LoopDetector.findPeriodMs(file, StickerMaker.MAX_DURATION_MS)
+            } ?: return@launch
+            if (loopMs >= durationMs) return@launch
+            _uiState.update { it.copy(loopMs = loopMs) }
+            // Do not move the section under the user's finger or during a creation.
+            val current = _uiState.value
+            if (!current.busy && current.startMs == 0L) setMode(RangeMode.ONE_LOOP)
+        }
+    }
+
+    fun setMode(mode: RangeMode) {
+        _uiState.update {
+            val loopMs = it.loopMs
+            if (it.busy || (mode == RangeMode.ONE_LOOP && loopMs == null)) return@update it
+            val windowMs = if (mode == RangeMode.ONE_LOOP && loopMs != null) {
+                loopMs
+            } else {
+                min(it.durationMs, StickerMaker.MAX_DURATION_MS)
+            }
+            val maxStartMs = (it.durationMs - windowMs).coerceAtLeast(0L)
+            it.copy(
+                mode = mode,
+                windowMs = windowMs,
+                maxStartMs = maxStartMs,
+                startMs = it.startMs.coerceIn(0L, maxStartMs)
+            )
+        }
     }
 
     fun setStart(startMs: Long) {

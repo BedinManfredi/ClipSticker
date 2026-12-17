@@ -61,6 +61,7 @@ import com.bedinmanfredi.clipsticker.ui.components.ProgressBar
 import com.bedinmanfredi.clipsticker.ui.components.ScreenHeader
 import com.bedinmanfredi.clipsticker.ui.components.SecondaryButton
 import com.bedinmanfredi.clipsticker.ui.components.SectionHeader
+import com.bedinmanfredi.clipsticker.ui.components.SegmentedControl
 import com.bedinmanfredi.clipsticker.ui.components.TextAction
 import com.bedinmanfredi.clipsticker.ui.components.TextFieldDialog
 import com.bedinmanfredi.clipsticker.ui.theme.ClipShapes
@@ -145,6 +146,17 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                     title = stringResource(R.string.preview_range_title),
                     trailing = stringResource(R.string.preview_range_max, seconds(StickerMaker.MAX_DURATION_MS))
                 )
+                val loopMs = state.loopMs
+                if (loopMs != null) {
+                    SegmentedControl(
+                        options = listOf(
+                            RangeMode.ONE_LOOP to stringResource(R.string.preview_mode_loop),
+                            RangeMode.FREE to stringResource(R.string.preview_mode_free)
+                        ),
+                        selected = state.mode,
+                        onSelect = viewModel::setMode
+                    )
+                }
                 RangeStrip(
                     durationMs = state.durationMs,
                     windowMs = state.windowMs,
@@ -169,9 +181,13 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                     )
                 }
                 Text(
-                    stringResource(
-                        if (state.maxStartMs > 0) R.string.preview_range_hint else R.string.preview_range_whole
-                    ),
+                    if (loopMs != null && state.mode == RangeMode.ONE_LOOP) {
+                        stringResource(R.string.preview_loop_hint, seconds(loopMs))
+                    } else {
+                        stringResource(
+                            if (state.maxStartMs > 0) R.string.preview_range_hint else R.string.preview_range_whole
+                        )
+                    },
                     style = ClipType.bodySmall,
                     color = colors.onSurfaceVariant
                 )

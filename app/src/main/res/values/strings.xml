@@ -160,6 +160,10 @@
     <string name="chooser_full">Full</string>
     <string name="preview_error_pack">This pack is full or no longer exists. Pick another one.</string>
 
+    <string name="preview_mode_loop">One round</string>
+    <string name="preview_mode_free">Free section</string>
+    <string name="preview_loop_hint">The video repeats every %1$s. The sticker uses one round only, so it does not come out double.</string>
+
     <string name="recording_channel_name">Recording</string>
     <string name="recording_notification_selecting_title">Select the area</string>
     <string name="recording_notification_selecting_text">Move the frame, then tap record</string>
@@ -181,6 +185,13 @@
     <string name="overlay_stop">Stop</string>
     <string name="overlay_close">Close</string>
 
+    <plurals name="overlay_areas_found">
+        <item quantity="one">Found %1$d video</item>
+        <item quantity="other">Found %1$d videos</item>
+    </plurals>
+    <string name="overlay_areas_hint">Tap an area to put the frame on it</string>
+    <string name="overlay_areas_manual">By hand</string>
+    <string name="overlay_area_number">Area %1$d</string>
     <string name="tile_subtitle_idle">Record area</string>
     <string name="tile_subtitle_cancel">Cancel</string>
     <string name="tile_subtitle_stop">Stop</string>

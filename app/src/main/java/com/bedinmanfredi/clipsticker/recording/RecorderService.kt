@@ -66,6 +66,7 @@ class RecorderService :
     private var projection: MediaProjection? = null
     private var overlay: OverlayController? = null
     private var recorder: ScreenCropRecorder? = null
+    private var areaDetector: AreaDetector? = null
     private var outFile: File? = null
     private var screenW = 0
     private var screenH = 0
@@ -132,8 +133,13 @@ class RecorderService :
         projection = mp
 
         readScreen()
-        overlay = OverlayController(this, screenW, screenH, this).also { it.show() }
+        val ov = OverlayController(this, screenW, screenH, this).also { it.show() }
+        overlay = ov
         state = State.SELECTING
+        // Looks for playing videos to offer as ready-made areas. Without it the frame works as usual.
+        areaDetector = AreaDetector(mp, screenW, screenH, densityDpi, ov.minAreaSide) { areas ->
+            if (state == State.SELECTING) overlay?.showSuggestions(areas)
+        }.takeIf { it.start() }
         refreshTile()
     }
 
@@ -168,7 +174,9 @@ class RecorderService :
 
         val file = RecordingRepository(this).newFile()
         outFile = file
-        val rec = ScreenCropRecorder(mp, screenW, screenH, densityDpi, outW, outH, file) { ov.rect }
+        val capture = areaDetector?.handOver()
+        areaDetector = null
+        val rec = ScreenCropRecorder(mp, screenW, screenH, densityDpi, outW, outH, file, capture) { ov.rect }
         recorder = rec
         state = State.RECORDING
         ov.setRecording(true)
@@ -187,6 +195,10 @@ class RecorderService :
 
     override fun onCloseClicked() {
         if (state == State.SELECTING) cleanup()
+    }
+
+    override fun onManualSelection() {
+        areaDetector?.stopAnalysis()
     }
 
     // ---
@@ -242,6 +254,8 @@ class RecorderService :
         overlay?.dismiss()
         overlay = null
         recorder = null
+        areaDetector?.release()
+        areaDetector = null
         projection?.let {
             it.unregisterCallback(projectionCallback)
             try {
@@ -258,6 +272,8 @@ class RecorderService :
     override fun onDestroy() {
         if (state != State.IDLE) {
             overlay?.dismiss()
+            areaDetector?.release()
+            areaDetector = null
             projection?.stop()
             state = State.IDLE
             refreshTile()
