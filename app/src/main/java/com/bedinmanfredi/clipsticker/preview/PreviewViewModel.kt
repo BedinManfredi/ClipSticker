@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.bedinmanfredi.clipsticker.R
 import com.bedinmanfredi.clipsticker.data.RecordingRepository
+import com.bedinmanfredi.clipsticker.data.SettingsRepository
 import com.bedinmanfredi.clipsticker.sticker.StickerException
 import com.bedinmanfredi.clipsticker.sticker.StickerMaker
 import com.bedinmanfredi.clipsticker.sticker.StickerPack
@@ -19,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -33,15 +35,24 @@ data class PreviewUiState(
     val progress: Float = 0f,
     val message: UiText? = null,
     /** Pack that received the last sticker, when it can be added to WhatsApp. */
-    val packToAdd: StickerPack? = null
+    val packToAdd: StickerPack? = null,
+    /** Packs offered by the "Which pack?" sheet, or null when the sheet is closed. */
+    val packChoices: List<PackChoice>? = null,
+    val selectedPackId: String? = null,
+    /** True once the recording has been deleted: the screen should close. */
+    val deleted: Boolean = false
 )
+
+data class PackChoice(val pack: StickerPack, val count: Int, val full: Boolean)
 
 class PreviewViewModel(application: Application, savedStateHandle: SavedStateHandle) : AndroidViewModel(application) {
 
     val file = File(checkNotNull(savedStateHandle.get<String>(PreviewActivity.EXTRA_PATH)))
 
     private val recordings = RecordingRepository(application)
-    private val stickerMaker = StickerMaker(StickerPackRepository(application))
+    private val settings = SettingsRepository(application)
+    private val packs = StickerPackRepository(application)
+    private val stickerMaker = StickerMaker(packs)
 
     private val _uiState = MutableStateFlow(PreviewUiState())
     val uiState: StateFlow<PreviewUiState> = _uiState.asStateFlow()
@@ -74,40 +85,60 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
         }
     }
 
+    /** Opens the "Which pack?" sheet, preselecting the pack used last time when it still has room. */
+    fun choosePack() {
+        if (_uiState.value.busy) return
+        viewModelScope.launch { loadChoices(preferredId = settings.lastPackId.first()) }
+    }
+
+    fun selectPack(id: String) {
+        _uiState.update { it.copy(selectedPackId = id) }
+    }
+
+    fun dismissPackChoice() {
+        _uiState.update { it.copy(packChoices = null) }
+    }
+
+    /** Creates a pack from the sheet and selects it. */
+    fun createPack(name: String) {
+        viewModelScope.launch {
+            val created = withContext(Dispatchers.IO) { packs.create(name) }
+            loadChoices(preferredId = created.id)
+        }
+    }
+
+    private suspend fun loadChoices(preferredId: String?) {
+        val choices = withContext(Dispatchers.IO) {
+            packs.packs().map { PackChoice(it, it.stickers.size, it.isFull) }
+        }
+        val selected = choices.firstOrNull { it.pack.id == preferredId && !it.full }
+            ?: choices.firstOrNull { !it.full }
+        _uiState.update { it.copy(packChoices = choices, selectedPackId = selected?.pack?.id) }
+    }
+
+    /** Creates the sticker in the pack selected in the sheet. */
     fun generateSticker() {
         val current = _uiState.value
-        if (current.busy) return
+        val packId = current.selectedPackId
+        if (current.busy || packId == null) return
         viewModelScope.launch {
-            _uiState.update { it.copy(busy = true, progress = 0f, message = null) }
+            _uiState.update { it.copy(busy = true, progress = 0f, message = null, packChoices = null) }
             try {
                 val result = withContext(Dispatchers.Default) {
-                    stickerMaker.make(file, current.startMs, current.startMs + current.windowMs) { progress ->
+                    stickerMaker.make(file, current.startMs, current.startMs + current.windowMs, packId) { progress ->
                         _uiState.update { it.copy(progress = progress) }
                     }
                 }
                 val pack = result.pack
-                val count = pack.stickers.size
-                val missing = StickerPackRepository.MIN_PER_PACK - count
-                val message = if (missing > 0) {
-                    UiText(
-                        R.string.preview_sticker_created_missing,
-                        result.bytes / 1024,
-                        result.fps,
-                        pack.name,
-                        count,
-                        StickerPackRepository.MAX_PER_PACK,
-                        missing
-                    )
-                } else {
-                    UiText(
-                        R.string.preview_sticker_created,
-                        result.bytes / 1024,
-                        result.fps,
-                        pack.name,
-                        count,
-                        StickerPackRepository.MAX_PER_PACK
-                    )
-                }
+                settings.setLastPackId(pack.id)
+                val message = UiText(
+                    R.string.preview_sticker_created,
+                    result.bytes / 1024,
+                    result.fps,
+                    pack.name,
+                    pack.stickers.size,
+                    StickerPackRepository.MAX_PER_PACK
+                )
                 _uiState.update {
                     it.copy(busy = false, message = message, packToAdd = pack.takeIf { p -> p.canAddToWhatsApp })
                 }
@@ -115,6 +146,7 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
                 val message = when (e.reason) {
                     StickerException.Reason.TOO_HEAVY -> R.string.preview_error_too_heavy
                     StickerException.Reason.NO_FRAMES -> R.string.preview_error_no_frames
+                    StickerException.Reason.PACK_UNAVAILABLE -> R.string.preview_error_pack
                 }
                 _uiState.update { it.copy(busy = false, message = UiText(message)) }
             } catch (e: Exception) {
@@ -123,8 +155,13 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
         }
     }
 
-    fun deleteRecording() {
-        recordings.delete(file)
+    fun hasGalleryCopy(): Boolean = recordings.hasGalleryCopy(file)
+
+    fun deleteRecording(alsoFromGallery: Boolean) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { recordings.delete(file, alsoFromGallery) }
+            _uiState.update { it.copy(deleted = true) }
+        }
     }
 
     fun onWhatsAppResult(resultCode: Int, data: Intent?) {

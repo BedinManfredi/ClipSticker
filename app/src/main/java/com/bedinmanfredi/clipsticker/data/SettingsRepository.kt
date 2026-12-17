@@ -39,9 +39,17 @@ class SettingsRepository(context: Context) {
         dataStore.edit { it[TOUR_DONE] = done }
     }
 
+    /** Pack that received the last sticker: preselected the next time. */
+    val lastPackId: Flow<String?> = dataStore.data.map { it[LAST_PACK_ID] }
+
+    suspend fun setLastPackId(id: String) {
+        dataStore.edit { it[LAST_PACK_ID] = id }
+    }
+
     private companion object {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val TOUR_DONE = booleanPreferencesKey("tour_done")
+        val LAST_PACK_ID = stringPreferencesKey("last_pack_id")
     }
 }

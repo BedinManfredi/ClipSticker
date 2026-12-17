@@ -46,6 +46,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".packs.PackActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".onboarding.OnboardingActivity"
             android:exported="false" />
 

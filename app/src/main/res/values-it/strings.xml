@@ -7,9 +7,6 @@
 
     <string name="home_overlay_permission_text">Serve il permesso \"Mostra sopra altre app\" per mostrare la cornice.</string>
     <string name="home_notifications_text">Consenti le notifiche per vedere il pulsante Stop durante la registrazione.</string>
-    <string name="home_stickers_empty">Nessuno sticker. Fai una registrazione e tocca \"Crea sticker\".</string>
-    <string name="home_pack_missing">WhatsApp accetta pacchetti da almeno %1$d sticker: ne mancano %2$d.</string>
-    <string name="home_recordings_title">Registrazioni</string>
     <string name="home_recordings_empty">Ancora nessuna registrazione.</string>
 
     <string name="preview_title">Anteprima</string>
@@ -19,7 +16,6 @@
     <string name="preview_video_saved">Video salvato in Movies/ClipSticker.</string>
     <string name="preview_video_save_failed">Video non salvato. Riprova.</string>
     <string name="preview_sticker_created">Sticker creato (%1$d KB, %2$d fps) in %3$s: %4$d/%5$d.</string>
-    <string name="preview_sticker_created_missing">Sticker creato (%1$d KB, %2$d fps) in %3$s: %4$d/%5$d. Ne servono ancora %6$d per aggiungere il pacchetto a WhatsApp.</string>
     <string name="preview_error_too_heavy">Sticker troppo pesante. Scegli un tratto più corto o registra un\'area più piccola.</string>
     <string name="preview_error_no_frames">Registrazione illeggibile. Rifalla.</string>
     <string name="preview_error_generic">Sticker non creato. Riprova.</string>
@@ -32,8 +28,6 @@
     <string name="home_headline_second">Fanne uno sticker.</string>
     <string name="home_record_area">Registra un\'area</string>
     <string name="home_settings">Impostazioni</string>
-    <string name="home_pack_title">Pacchetto</string>
-    <string name="home_recording_open">Apri</string>
 
     <string name="preview_delete">Elimina registrazione</string>
     <string name="preview_range_title">Tratto per lo sticker</string>
@@ -67,7 +61,7 @@
 
     <string name="settings_help">Aiuto</string>
     <string name="settings_tour_title">Rivedi il tour</string>
-    <string name="settings_tour_text">Come funzionano cornice e pacchetto</string>
+    <string name="settings_tour_text">Come funzionano cornice e pacchetti</string>
     <string name="settings_tour_action">Apri</string>
 
     <string name="onboarding_step">Passo %1$d di %2$d</string>
@@ -106,14 +100,58 @@
     <string name="tour_frame_resize_text">Trascina l\'angolo: viene registrato solo quello che sta dentro.</string>
     <string name="tour_frame_record_title">Registra e ferma</string>
     <string name="tour_frame_record_text">La cornice diventa rossa e parte il contatore. Tocca di nuovo per fermare.</string>
-    <string name="tour_pack_title">Il tuo pacchetto</string>
-    <string name="tour_pack_text">Gli sticker che crei finiscono qui. Da 3 in su puoi aggiungere il pacchetto a WhatsApp, poi si aggiorna da solo.</string>
+    <string name="tour_pack_title">I tuoi sticker</string>
+    <string name="tour_pack_text">Gli sticker che crei finiscono qui, in pacchetti a cui dai tu il nome. Da 3 sticker in su aggiungi un pacchetto a WhatsApp.</string>
 
     <string name="update_title">C\'è una versione nuova</string>
     <string name="update_text">È uscita ClipSticker %1$s. Scaricala e installala sopra questa: sticker e registrazioni restano.</string>
     <string name="update_download">Scarica</string>
     <string name="update_later">Più tardi</string>
     <string name="update_open_failed">Download non aperto. Riprova dal browser.</string>
+
+    <string name="common_open">Apri</string>
+    <string name="common_cancel">Annulla</string>
+    <string name="common_delete">Elimina</string>
+    <string name="common_save">Salva</string>
+
+    <string name="tab_record">Registra</string>
+    <string name="tab_stickers">Sticker</string>
+    <string name="tab_recordings">Registrazioni</string>
+
+    <string name="home_tile_hint">Oppure abbassa la tendina e tocca ClipSticker, da qualsiasi app.</string>
+    <string name="home_last_recording">Ultima registrazione</string>
+
+    <string name="packs_new">Nuovo pacchetto</string>
+    <string name="packs_name_hint">Nome del pacchetto</string>
+    <string name="packs_create">Crea</string>
+    <plurals name="packs_missing">
+        <item quantity="one">Ne manca %1$d per aggiungerlo a WhatsApp.</item>
+        <item quantity="other">Ne mancano %1$d per aggiungerlo a WhatsApp.</item>
+    </plurals>
+    <plurals name="pack_sticker_count">
+        <item quantity="one">%1$d sticker</item>
+        <item quantity="other">%1$d sticker</item>
+    </plurals>
+    <string name="pack_max">max %1$d</string>
+    <string name="pack_rename">Rinomina pacchetto</string>
+    <string name="pack_delete">Elimina pacchetto</string>
+    <string name="pack_delete_title">Eliminare questo pacchetto?</string>
+    <string name="pack_delete_text">I suoi sticker vengono eliminati dal telefono. Se il pacchetto è in WhatsApp, toglilo anche da lì.</string>
+    <string name="pack_sticker_delete_title">Eliminare questo sticker?</string>
+    <string name="pack_sticker_delete_text">Viene eliminato dal telefono e tolto dal pacchetto.</string>
+    <string name="pack_long_press_hint">Tieni premuto uno sticker per eliminarlo.</string>
+    <string name="pack_empty">Ancora nessuno sticker in questo pacchetto. Fai una registrazione e tocca \"Crea sticker\".</string>
+
+    <string name="recordings_hint">Le registrazioni restano nell\'app finché non le elimini. Aprine una per creare un altro sticker o salvare il video.</string>
+    <string name="recording_delete_title">Eliminare questa registrazione?</string>
+    <string name="recording_delete_text">Viene eliminata dal telefono. Gli sticker che ne hai ricavato restano.</string>
+    <string name="recording_delete_gallery">Elimina anche dalla galleria</string>
+    <string name="recording_gallery_failed">Eliminata qui, ma non dalla galleria. Elimina quella copia dall\'app della galleria.</string>
+
+    <string name="chooser_title">In quale pacchetto?</string>
+    <string name="chooser_count">%1$d di %2$d sticker</string>
+    <string name="chooser_full">Pieno</string>
+    <string name="preview_error_pack">Pacchetto pieno o non più esistente. Scegline un altro.</string>
 
     <string name="recording_channel_name">Registrazione</string>
     <string name="recording_notification_selecting_title">Seleziona l\'area</string>

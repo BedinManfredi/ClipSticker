@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,11 +16,16 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,7 +49,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bedinmanfredi.clipsticker.R
+import com.bedinmanfredi.clipsticker.recordings.DeleteRecordingDialog
 import com.bedinmanfredi.clipsticker.sticker.StickerMaker
+import com.bedinmanfredi.clipsticker.sticker.StickerPackRepository
 import com.bedinmanfredi.clipsticker.sticker.WhatsApp
 import com.bedinmanfredi.clipsticker.ui.UiText
 import com.bedinmanfredi.clipsticker.ui.components.ClipCard
@@ -54,6 +62,7 @@ import com.bedinmanfredi.clipsticker.ui.components.ScreenHeader
 import com.bedinmanfredi.clipsticker.ui.components.SecondaryButton
 import com.bedinmanfredi.clipsticker.ui.components.SectionHeader
 import com.bedinmanfredi.clipsticker.ui.components.TextAction
+import com.bedinmanfredi.clipsticker.ui.components.TextFieldDialog
 import com.bedinmanfredi.clipsticker.ui.theme.ClipShapes
 import com.bedinmanfredi.clipsticker.ui.theme.ClipTheme
 import com.bedinmanfredi.clipsticker.ui.theme.ClipType
@@ -69,6 +78,12 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
     val colors = ClipTheme.colors
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var videoView by remember { mutableStateOf<VideoView?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var namingPack by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state.deleted) {
+        if (state.deleted) onBack()
+    }
 
     val whatsAppLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -101,10 +116,7 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                 IconAction(
                     painter = painterResource(R.drawable.ic_delete),
                     contentDescription = stringResource(R.string.preview_delete),
-                    onClick = {
-                        viewModel.deleteRecording()
-                        onBack()
-                    }
+                    onClick = { confirmDelete = true }
                 )
             }
 
@@ -193,7 +205,7 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 PrimaryButton(
                     text = stringResource(R.string.preview_create_sticker),
-                    onClick = viewModel::generateSticker,
+                    onClick = viewModel::choosePack,
                     enabled = !state.busy
                 )
                 SecondaryButton(
@@ -202,6 +214,123 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                     enabled = !state.busy
                 )
             }
+        }
+    }
+
+    if (confirmDelete) {
+        DeleteRecordingDialog(
+            hasGalleryCopy = remember { viewModel.hasGalleryCopy() },
+            onDelete = { alsoFromGallery ->
+                confirmDelete = false
+                viewModel.deleteRecording(alsoFromGallery)
+            },
+            onDismiss = { confirmDelete = false }
+        )
+    }
+
+    val choices = state.packChoices
+    if (choices != null && !namingPack) {
+        PackChooserSheet(
+            choices = choices,
+            selectedId = state.selectedPackId,
+            onSelect = viewModel::selectPack,
+            onNewPack = { namingPack = true },
+            onConfirm = viewModel::generateSticker,
+            onDismiss = viewModel::dismissPackChoice
+        )
+    }
+    if (namingPack) {
+        TextFieldDialog(
+            title = stringResource(R.string.packs_new),
+            initialValue = "",
+            placeholder = stringResource(R.string.packs_name_hint),
+            maxLength = StickerPackRepository.MAX_NAME_LENGTH,
+            confirmLabel = stringResource(R.string.packs_create),
+            onConfirm = { name ->
+                viewModel.createPack(name)
+                namingPack = false
+            },
+            dismissLabel = stringResource(R.string.common_cancel),
+            onDismiss = { namingPack = false }
+        )
+    }
+}
+
+/** Bottom sheet asking which pack receives the new sticker. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PackChooserSheet(
+    choices: List<PackChoice>,
+    selectedId: String?,
+    onSelect: (String) -> Unit,
+    onNewPack: () -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = ClipTheme.colors
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        shape = ClipShapes.card,
+        containerColor = colors.surface,
+        contentColor = colors.onBackground,
+        tonalElevation = 0.dp,
+        dragHandle = null
+    ) {
+        Column(
+            Modifier
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(Spacing.l),
+            verticalArrangement = Arrangement.spacedBy(Spacing.s)
+        ) {
+            SectionHeader(title = stringResource(R.string.chooser_title))
+            choices.forEach { choice ->
+                val selected = choice.pack.id == selectedId
+                val border = if (selected) colors.accent else colors.outline
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(ClipShapes.button)
+                        .border(if (selected) 2.dp else 1.dp, border, ClipShapes.button)
+                        .clickable(enabled = !choice.full) { onSelect(choice.pack.id) }
+                        .padding(Spacing.m),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            choice.pack.name,
+                            style = ClipType.title,
+                            color = if (choice.full) colors.onSurfaceVariant else colors.onBackground
+                        )
+                        Text(
+                            if (choice.full) {
+                                stringResource(R.string.chooser_full)
+                            } else {
+                                stringResource(
+                                    R.string.chooser_count,
+                                    choice.count,
+                                    StickerPackRepository.MAX_PER_PACK
+                                )
+                            },
+                            style = ClipType.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+                    Box(
+                        Modifier.size(20.dp).border(2.dp, border, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (selected) Box(Modifier.size(10.dp).background(colors.accent, CircleShape))
+                    }
+                }
+            }
+            TextAction(text = stringResource(R.string.packs_new), onClick = onNewPack)
+            PrimaryButton(
+                text = stringResource(R.string.preview_create_sticker),
+                onClick = onConfirm,
+                enabled = selectedId != null
+            )
         }
     }
 }

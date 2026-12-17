@@ -12,8 +12,6 @@ import com.bedinmanfredi.clipsticker.data.AvailableUpdate
 import com.bedinmanfredi.clipsticker.data.RecordingRepository
 import com.bedinmanfredi.clipsticker.data.SettingsRepository
 import com.bedinmanfredi.clipsticker.data.UpdateRepository
-import com.bedinmanfredi.clipsticker.sticker.StickerPack
-import com.bedinmanfredi.clipsticker.sticker.StickerPackRepository
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,8 +25,7 @@ import kotlinx.coroutines.withContext
 data class HomeUiState(
     val overlayGranted: Boolean = true,
     val notificationsGranted: Boolean = true,
-    val packs: List<PackItem> = emptyList(),
-    val recordings: List<RecordingItem> = emptyList(),
+    val lastRecording: RecordingItem? = null,
     /** False only once the stored flag has been read and the setup was never completed. */
     val onboardingDone: Boolean = true,
     /** Current step of the guided tour, or null when the tour is not running. */
@@ -37,22 +34,14 @@ data class HomeUiState(
     val availableUpdate: AvailableUpdate? = null
 )
 
-enum class TourStep { RECORD, FRAME_DEMO, PACK }
-
-/** A pack as shown on the home: its latest stickers first. */
-data class PackItem(
-    val pack: StickerPack,
-    val count: Int,
-    val latestStickers: List<File>,
-    val canAddToWhatsApp: Boolean
-)
+enum class TourStep { RECORD, FRAME_DEMO, STICKERS }
 
 data class RecordingItem(val file: File, val lastModified: Long, val sizeBytes: Long, val durationMs: Long)
 
+/** State shared by the main screen: permissions, setup, tour, update notice and the last recording. */
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val recordings = RecordingRepository(application)
-    private val packs = StickerPackRepository(application)
     private val settings = SettingsRepository(application)
     private val updates = UpdateRepository(application)
 
@@ -97,7 +86,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { settings.setTourDone(true) }
     }
 
-    /** Re-reads permissions and files: called whenever the screen comes back to the foreground. */
+    /** Re-reads permissions and the last recording: called whenever the screen comes back to the foreground. */
     fun refresh() {
         val app = getApplication<Application>()
         _uiState.update {
@@ -109,30 +98,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         viewModelScope.launch {
-            val (packItems, recordingItems) = withContext(Dispatchers.IO) {
-                val packItems = packs.packs().map { pack ->
-                    val stickers = pack.stickers
-                    PackItem(
-                        pack,
-                        stickers.size,
-                        stickers.takeLast(THUMBNAILS_PER_PACK).reversed(),
-                        pack.canAddToWhatsApp
-                    )
-                }
-                val recordingItems = recordings.list().map { file ->
+            val last = withContext(Dispatchers.IO) {
+                recordings.list().firstOrNull()?.let { file ->
                     RecordingItem(file, file.lastModified(), file.length(), recordings.durationMs(file))
                 }
-                packItems to recordingItems
             }
-            _uiState.update { it.copy(packs = packItems, recordings = recordingItems) }
+            _uiState.update { it.copy(lastRecording = last) }
         }
     }
 
-    fun stickerThumbnail(file: File): Bitmap? = packs.thumbnail(file)
-
     fun recordingThumbnail(file: File): Bitmap? = recordings.thumbnail(file)
-
-    companion object {
-        const val THUMBNAILS_PER_PACK = 3
-    }
 }

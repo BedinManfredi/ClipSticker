@@ -12,7 +12,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 class StickerException(val reason: Reason) : Exception(reason.name) {
-    enum class Reason { NO_FRAMES, TOO_HEAVY }
+    enum class Reason { NO_FRAMES, TOO_HEAVY, PACK_UNAVAILABLE }
 }
 
 /** Turns a section of a recording into an animated WhatsApp sticker (512x512, max 500 KB, max 10 s). */
@@ -40,7 +40,7 @@ class StickerMaker(private val packs: StickerPackRepository) {
     class Result(val pack: StickerPack, val bytes: Int, val fps: Int)
 
     @Throws(StickerException::class)
-    fun make(video: File, startMs: Long, endMs: Long, progress: (Float) -> Unit): Result {
+    fun make(video: File, startMs: Long, endMs: Long, packId: String, progress: (Float) -> Unit): Result {
         val durationMs = (endMs - startMs).coerceIn(200L, MAX_DURATION_MS)
         val frames = ArrayList<Bitmap>()
         val retriever = MediaMetadataRetriever()
@@ -65,7 +65,8 @@ class StickerMaker(private val packs: StickerPackRepository) {
                 val webp = AnimatedWebp.encode(selected, SIZE, quality, frameMs)
                 progress(0.7f + 0.3f * (attemptIndex + 1) / ATTEMPTS.size)
                 if (webp.size <= MAX_BYTES) {
-                    val pack = packs.addSticker(webp, trayPng(frames.first()))
+                    val pack = packs.addSticker(packId, webp, trayPng(frames.first()))
+                        ?: throw StickerException(StickerException.Reason.PACK_UNAVAILABLE)
                     progress(1f)
                     return Result(pack, webp.size, fps)
                 }

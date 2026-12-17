@@ -82,8 +82,8 @@ class StickerContentProvider : ContentProvider() {
                 arrayOf<Any>(
                     pack.id, pack.name, StickerPackRepository.PUBLISHER, StickerPackRepository.TRAY_FILE,
                     "", "", "", "", "", "",
-                    // Changes whenever a sticker is added, so WhatsApp reloads the pack.
-                    pack.stickers.size.toString(),
+                    // Grows on every change (add, delete, rename), so WhatsApp reloads the pack.
+                    pack.version.toString(),
                     0,
                     1
                 )

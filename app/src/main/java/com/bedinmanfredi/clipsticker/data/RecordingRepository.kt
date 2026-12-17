@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
+import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import java.io.File
@@ -31,9 +32,30 @@ class RecordingRepository(context: Context) {
         ?.sortedByDescending { it.lastModified() }
         ?: emptyList()
 
-    fun delete(file: File) {
+    /** True when the recording was saved to the gallery from this installation of the app. */
+    fun hasGalleryCopy(file: File): Boolean = savedCopyMarker(file).exists()
+
+    /**
+     * Deletes the recording from the app. With [alsoFromGallery] it also deletes the copy saved to
+     * the gallery; returns false only when that copy could not be deleted.
+     */
+    fun delete(file: File, alsoFromGallery: Boolean = false): Boolean {
+        val marker = savedCopyMarker(file)
+        var galleryDeleted = true
+        if (alsoFromGallery && marker.exists()) {
+            galleryDeleted = try {
+                appContext.contentResolver.delete(Uri.parse(marker.readText()), null, null)
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+        marker.delete()
         file.delete()
+        return galleryDeleted
     }
+
+    private fun savedCopyMarker(file: File): File = File(file.parentFile, file.name + ".saved")
 
     fun durationMs(file: File): Long {
         val retriever = MediaMetadataRetriever()
@@ -86,6 +108,7 @@ class RecordingRepository(context: Context) {
             values.clear()
             values.put(MediaStore.Video.Media.IS_PENDING, 0)
             resolver.update(uri, values, null, null)
+            savedCopyMarker(file).writeText(uri.toString())
             true
         } catch (_: Exception) {
             resolver.delete(uri, null, null)
