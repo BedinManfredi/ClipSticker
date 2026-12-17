@@ -37,11 +37,11 @@ import com.bedinmanfredi.opensticker.onboarding.FrameDemoScreen
 import com.bedinmanfredi.opensticker.onboarding.OnboardingActivity
 import com.bedinmanfredi.opensticker.packs.PacksScreen
 import com.bedinmanfredi.opensticker.recordings.RecordingsScreen
+import com.bedinmanfredi.opensticker.ui.components.AppDialog
 import com.bedinmanfredi.opensticker.ui.components.BottomBar
 import com.bedinmanfredi.opensticker.ui.components.BottomBarItem
-import com.bedinmanfredi.opensticker.ui.components.ClipDialog
 import com.bedinmanfredi.opensticker.ui.components.SpotlightOverlay
-import com.bedinmanfredi.opensticker.ui.theme.ClipTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
 
 enum class MainTab { RECORD, STICKERS, RECORDINGS }
 
@@ -74,7 +74,7 @@ fun MainScreen(viewModel: HomeViewModel = viewModel()) {
 
     Box(Modifier.fillMaxSize()) {
         Scaffold(
-            containerColor = ClipTheme.colors.background,
+            containerColor = AppTheme.colors.background,
             bottomBar = {
                 BottomBar(
                     listOf(
@@ -131,7 +131,7 @@ fun MainScreen(viewModel: HomeViewModel = viewModel()) {
                 viewModel.dismissCrash()
             }
             if (state.canSendCrash) {
-                ClipDialog(
+                AppDialog(
                     title = stringResource(R.string.crash_title),
                     text = stringResource(R.string.crash_text_send),
                     confirmLabel = stringResource(
@@ -149,7 +149,7 @@ fun MainScreen(viewModel: HomeViewModel = viewModel()) {
                     onSecondary = copy
                 )
             } else {
-                ClipDialog(
+                AppDialog(
                     title = stringResource(R.string.crash_title),
                     text = stringResource(R.string.crash_text),
                     confirmLabel = stringResource(R.string.crash_copy),
@@ -163,7 +163,7 @@ fun MainScreen(viewModel: HomeViewModel = viewModel()) {
         // The update pop-up waits for setup and tour to be out of the way.
         val update = state.availableUpdate
         if (update != null && crashReport == null && state.onboardingDone && state.tourStep == null) {
-            ClipDialog(
+            AppDialog(
                 title = stringResource(R.string.update_title),
                 text = stringResource(R.string.update_text, update.versionName),
                 confirmLabel = stringResource(R.string.update_download),

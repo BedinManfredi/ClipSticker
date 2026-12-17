@@ -16,7 +16,7 @@ val Manrope = FontFamily(
 )
 
 /** The six text styles of the app (see docs/design/DESIGN_TOKENS.md). */
-object ClipType {
+object AppType {
     val display = TextStyle(
         fontFamily = Manrope,
         fontWeight = FontWeight.ExtraBold,
@@ -59,19 +59,19 @@ object ClipType {
 
 /** Maps the app styles onto Material slots, so Material components use Manrope too. */
 internal val MaterialTypography = Typography(
-    displayLarge = ClipType.display,
-    displayMedium = ClipType.display,
-    displaySmall = ClipType.display,
-    headlineLarge = ClipType.headline,
-    headlineMedium = ClipType.headline,
-    headlineSmall = ClipType.headline,
-    titleLarge = ClipType.headline.copy(fontSize = 22.sp, lineHeight = 28.sp),
-    titleMedium = ClipType.title,
-    titleSmall = ClipType.title.copy(fontSize = 16.sp),
-    bodyLarge = ClipType.body,
-    bodyMedium = ClipType.bodySmall,
-    bodySmall = ClipType.bodySmall,
-    labelLarge = ClipType.label.copy(fontSize = 16.sp),
-    labelMedium = ClipType.bodySmall.copy(fontWeight = FontWeight.Bold),
-    labelSmall = ClipType.bodySmall.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 16.sp)
+    displayLarge = AppType.display,
+    displayMedium = AppType.display,
+    displaySmall = AppType.display,
+    headlineLarge = AppType.headline,
+    headlineMedium = AppType.headline,
+    headlineSmall = AppType.headline,
+    titleLarge = AppType.headline.copy(fontSize = 22.sp, lineHeight = 28.sp),
+    titleMedium = AppType.title,
+    titleSmall = AppType.title.copy(fontSize = 16.sp),
+    bodyLarge = AppType.body,
+    bodyMedium = AppType.bodySmall,
+    bodySmall = AppType.bodySmall,
+    labelLarge = AppType.label.copy(fontSize = 16.sp),
+    labelMedium = AppType.bodySmall.copy(fontWeight = FontWeight.Bold),
+    labelSmall = AppType.bodySmall.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp, lineHeight = 16.sp)
 )

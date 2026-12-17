@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.bedinmanfredi.opensticker.ui.theme.ClipAppTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
 
 /** One pack: its stickers, with rename and delete. */
 class PackActivity : ComponentActivity() {
@@ -21,6 +21,6 @@ class PackActivity : ComponentActivity() {
             return
         }
         // PackViewModel reads EXTRA_PACK_ID from its SavedStateHandle (filled from the intent extras).
-        setContent { ClipAppTheme { PackScreen(onBack = ::finish) } }
+        setContent { AppTheme { PackScreen(onBack = ::finish) } }
     }
 }

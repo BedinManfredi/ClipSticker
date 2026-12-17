@@ -58,7 +58,7 @@ import com.bedinmanfredi.opensticker.packs.PackActivity
 import com.bedinmanfredi.opensticker.recordings.DeleteRecordingDialog
 import com.bedinmanfredi.opensticker.sticker.StickerMaker
 import com.bedinmanfredi.opensticker.sticker.StickerPackRepository
-import com.bedinmanfredi.opensticker.ui.components.ClipCard
+import com.bedinmanfredi.opensticker.ui.components.AppCard
 import com.bedinmanfredi.opensticker.ui.components.FileImage
 import com.bedinmanfredi.opensticker.ui.components.IconAction
 import com.bedinmanfredi.opensticker.ui.components.PrimaryButton
@@ -69,9 +69,9 @@ import com.bedinmanfredi.opensticker.ui.components.SectionHeader
 import com.bedinmanfredi.opensticker.ui.components.SegmentedControl
 import com.bedinmanfredi.opensticker.ui.components.TextAction
 import com.bedinmanfredi.opensticker.ui.components.TextFieldDialog
-import com.bedinmanfredi.opensticker.ui.theme.ClipShapes
-import com.bedinmanfredi.opensticker.ui.theme.ClipTheme
-import com.bedinmanfredi.opensticker.ui.theme.ClipType
+import com.bedinmanfredi.opensticker.ui.theme.AppShapes
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppType
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
 import kotlin.math.abs
 import kotlinx.coroutines.delay
@@ -82,7 +82,7 @@ private fun seconds(ms: Long): String = stringResource(R.string.format_seconds, 
 @Composable
 fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel()) {
     val context = LocalContext.current
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var videoView by remember { mutableStateOf<VideoView?>(null) }
 
@@ -151,7 +151,7 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
             if (state.busy) ProgressBar(progress = state.progress)
 
             state.message?.let { message ->
-                ClipCard { Text(message.resolve(), style = ClipType.bodySmall, color = colors.onBackground) }
+                AppCard { Text(message.resolve(), style = AppType.bodySmall, color = colors.onBackground) }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -213,7 +213,7 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
 @Composable
 private fun PreviewVideo(path: String, onReady: (VideoView) -> Unit) {
     Box(
-        Modifier.fillMaxWidth().height(300.dp).clip(ClipShapes.card).background(Color.Black),
+        Modifier.fillMaxWidth().height(300.dp).clip(AppShapes.card).background(Color.Black),
         contentAlignment = Alignment.Center
     ) {
         AndroidView(
@@ -236,7 +236,7 @@ private fun PreviewVideo(path: String, onReady: (VideoView) -> Unit) {
 /** The section of the recording used for the sticker: mode, strip and explanations. */
 @Composable
 private fun SectionRange(state: PreviewUiState, viewModel: PreviewViewModel, positionMs: Long) {
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(
             title = stringResource(R.string.preview_range_title),
@@ -269,12 +269,12 @@ private fun SectionRange(state: PreviewUiState, viewModel: PreviewViewModel, pos
                     seconds(state.startMs),
                     seconds(state.startMs + state.windowMs)
                 ),
-                style = ClipType.bodySmall,
+                style = AppType.bodySmall,
                 color = colors.onSurfaceVariant
             )
             Text(
                 stringResource(R.string.preview_recording_length, seconds(state.durationMs)),
-                style = ClipType.bodySmall,
+                style = AppType.bodySmall,
                 color = colors.onSurfaceVariant
             )
         }
@@ -286,7 +286,7 @@ private fun SectionRange(state: PreviewUiState, viewModel: PreviewViewModel, pos
                     if (state.maxStartMs > 0) R.string.preview_range_hint else R.string.preview_range_whole
                 )
             },
-            style = ClipType.bodySmall,
+            style = AppType.bodySmall,
             color = colors.onSurfaceVariant
         )
     }
@@ -303,10 +303,10 @@ private fun PackChooserSheet(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        shape = ClipShapes.card,
+        shape = AppShapes.card,
         containerColor = colors.surface,
         contentColor = colors.onBackground,
         tonalElevation = 0.dp,
@@ -323,7 +323,7 @@ private fun PackChooserSheet(
             if (choices.none { !it.full }) {
                 Text(
                     stringResource(R.string.chooser_none),
-                    style = ClipType.bodySmall,
+                    style = AppType.bodySmall,
                     color = colors.onSurfaceVariant
                 )
             }
@@ -333,8 +333,8 @@ private fun PackChooserSheet(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clip(ClipShapes.button)
-                        .border(if (selected) 2.dp else 1.dp, border, ClipShapes.button)
+                        .clip(AppShapes.button)
+                        .border(if (selected) 2.dp else 1.dp, border, AppShapes.button)
                         .clickable(enabled = !choice.full) { onSelect(choice.pack.id) }
                         .padding(Spacing.m),
                     verticalAlignment = Alignment.CenterVertically,
@@ -343,7 +343,7 @@ private fun PackChooserSheet(
                     Column(Modifier.weight(1f)) {
                         Text(
                             choice.pack.name,
-                            style = ClipType.title,
+                            style = AppType.title,
                             color = if (choice.full) colors.onSurfaceVariant else colors.onBackground
                         )
                         Text(
@@ -356,7 +356,7 @@ private fun PackChooserSheet(
                                     StickerPackRepository.MAX_PER_PACK
                                 )
                             },
-                            style = ClipType.bodySmall,
+                            style = AppType.bodySmall,
                             color = colors.onSurfaceVariant
                         )
                     }
@@ -393,12 +393,12 @@ private fun RangeStrip(
     enabled: Boolean,
     onRangeChange: (startMs: Long, endMs: Long) -> Unit
 ) {
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     val currentStart by rememberUpdatedState(startMs)
     val currentWindow by rememberUpdatedState(windowMs)
     val handleWidth = 16.dp
     BoxWithConstraints(
-        Modifier.fillMaxWidth().height(64.dp).clip(ClipShapes.button).background(colors.outline)
+        Modifier.fillMaxWidth().height(64.dp).clip(AppShapes.button).background(colors.outline)
     ) {
         if (durationMs <= 0L) return@BoxWithConstraints
         val widthPx = constraints.maxWidth.toFloat()
@@ -430,7 +430,7 @@ private fun RangeStrip(
                 .offset(x = windowOffset)
                 .width(windowWidth)
                 .fillMaxHeight()
-                .border(3.dp, colors.primary, ClipShapes.button)
+                .border(3.dp, colors.primary, AppShapes.button)
         ) {
             if (enabled) {
                 RangeHandle(Modifier.align(Alignment.CenterStart).width(handleWidth))
@@ -492,8 +492,8 @@ private enum class RangeGrab { START, END, MOVE }
 /** Side handle of the section: a filled bar with a grip line, to show it can be pulled. */
 @Composable
 private fun RangeHandle(modifier: Modifier = Modifier) {
-    val colors = ClipTheme.colors
-    Box(modifier.fillMaxHeight().background(colors.primary, ClipShapes.button), contentAlignment = Alignment.Center) {
-        Box(Modifier.width(3.dp).height(20.dp).background(colors.onPrimary, ClipShapes.button))
+    val colors = AppTheme.colors
+    Box(modifier.fillMaxHeight().background(colors.primary, AppShapes.button), contentAlignment = Alignment.Center) {
+        Box(Modifier.width(3.dp).height(20.dp).background(colors.onPrimary, AppShapes.button))
     }
 }

@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 import com.bedinmanfredi.opensticker.R
 import com.bedinmanfredi.opensticker.ui.components.FileImage
 import com.bedinmanfredi.opensticker.ui.components.ListRow
-import com.bedinmanfredi.opensticker.ui.theme.ClipShapes
+import com.bedinmanfredi.opensticker.ui.theme.AppShapes
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
@@ -45,7 +45,7 @@ fun RecordingRow(
                 file = recording.file,
                 loader = loadThumbnail,
                 modifier = Modifier.size(44.dp),
-                shape = ClipShapes.button,
+                shape = AppShapes.button,
                 contentScale = ContentScale.Crop
             )
         },

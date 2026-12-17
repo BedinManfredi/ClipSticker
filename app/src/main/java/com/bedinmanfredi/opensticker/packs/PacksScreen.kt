@@ -39,13 +39,13 @@ import com.bedinmanfredi.opensticker.R
 import com.bedinmanfredi.opensticker.sticker.StickerPack
 import com.bedinmanfredi.opensticker.sticker.StickerPackRepository
 import com.bedinmanfredi.opensticker.sticker.WhatsApp
-import com.bedinmanfredi.opensticker.ui.components.ClipCard
+import com.bedinmanfredi.opensticker.ui.components.AppCard
 import com.bedinmanfredi.opensticker.ui.components.FileImage
 import com.bedinmanfredi.opensticker.ui.components.SecondaryButton
 import com.bedinmanfredi.opensticker.ui.components.TextAction
 import com.bedinmanfredi.opensticker.ui.components.TextFieldDialog
-import com.bedinmanfredi.opensticker.ui.theme.ClipTheme
-import com.bedinmanfredi.opensticker.ui.theme.ClipType
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppType
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
 import java.io.File
 
@@ -53,7 +53,7 @@ import java.io.File
 @Composable
 fun PacksScreen(viewModel: PacksViewModel = viewModel()) {
     val context = LocalContext.current
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showNewPack by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
@@ -74,7 +74,7 @@ fun PacksScreen(viewModel: PacksViewModel = viewModel()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.tab_stickers),
-                    style = ClipType.headline.copy(fontSize = 24.sp),
+                    style = AppType.headline.copy(fontSize = 24.sp),
                     color = colors.onBackground,
                     modifier = Modifier.weight(1f)
                 )
@@ -121,13 +121,13 @@ private fun PackCard(
     onOpen: () -> Unit,
     onAddToWhatsApp: () -> Unit
 ) {
-    val colors = ClipTheme.colors
-    ClipCard(onClick = onOpen) {
+    val colors = AppTheme.colors
+    AppCard(onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            Text(item.pack.name, style = ClipType.title, color = colors.onBackground, modifier = Modifier.weight(1f))
+            Text(item.pack.name, style = AppType.title, color = colors.onBackground, modifier = Modifier.weight(1f))
             Text(
                 stringResource(R.string.format_count_of, item.count, StickerPackRepository.MAX_PER_PACK),
-                style = ClipType.bodySmall.copy(fontWeight = FontWeight.Bold),
+                style = AppType.bodySmall.copy(fontWeight = FontWeight.Bold),
                 color = colors.onSurfaceVariant
             )
             Icon(
@@ -152,7 +152,7 @@ private fun PackCard(
             val missing = StickerPackRepository.MIN_PER_PACK - item.count
             Text(
                 pluralStringResource(R.plurals.packs_missing, missing, missing),
-                style = ClipType.bodySmall,
+                style = AppType.bodySmall,
                 color = colors.onSurfaceVariant
             )
         }

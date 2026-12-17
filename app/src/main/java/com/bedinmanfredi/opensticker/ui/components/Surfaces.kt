@@ -16,24 +16,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.bedinmanfredi.opensticker.ui.theme.ClipShapes
-import com.bedinmanfredi.opensticker.ui.theme.ClipTheme
-import com.bedinmanfredi.opensticker.ui.theme.ClipType
+import com.bedinmanfredi.opensticker.ui.theme.AppShapes
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppType
 import com.bedinmanfredi.opensticker.ui.theme.Sizes
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
 
 /** Card: surface colour, thin border, no shadow. */
 @Composable
-fun ClipCard(
+fun AppCard(
     modifier: Modifier = Modifier,
     contentPadding: Dp = Spacing.m,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = ClipShapes.card,
+        shape = AppShapes.card,
         color = colors.surface,
         contentColor = colors.onBackground,
         border = BorderStroke(Sizes.border, colors.outline)
@@ -55,12 +55,12 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, trailing: String
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, style = ClipType.title, color = ClipTheme.colors.onBackground)
+        Text(title, style = AppType.title, color = AppTheme.colors.onBackground)
         if (trailing != null) {
             Text(
                 trailing,
-                style = ClipType.bodySmall.copy(fontWeight = FontWeight.Bold),
-                color = ClipTheme.colors.onSurfaceVariant
+                style = AppType.bodySmall.copy(fontWeight = FontWeight.Bold),
+                color = AppTheme.colors.onSurfaceVariant
             )
         }
     }
@@ -82,8 +82,8 @@ fun ListRow(
     ) {
         leading?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(title, style = ClipType.body.copy(fontWeight = FontWeight.Bold), color = ClipTheme.colors.onBackground)
-            Text(detail, style = ClipType.bodySmall, color = ClipTheme.colors.onSurfaceVariant)
+            Text(title, style = AppType.body.copy(fontWeight = FontWeight.Bold), color = AppTheme.colors.onBackground)
+            Text(detail, style = AppType.bodySmall, color = AppTheme.colors.onSurfaceVariant)
         }
         trailing?.invoke()
     }

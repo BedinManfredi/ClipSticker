@@ -3,7 +3,7 @@
 ## Flusso principale
 
 ```
-Riquadro tendina (ClipTileService) ─┐
+Riquadro tendina (RecordTileService) ─┐
 Pulsante in "Registra" ─────────────┴─> ProjectionRequestActivity (trasparente)
                                           │ consenso MediaProjection (Android 14+: schermo intero forzato)
                                           v
@@ -43,7 +43,7 @@ Radice: `com.bedinmanfredi.opensticker`
 | `packs/PackActivity.kt`, `PackScreen.kt`, `PackViewModel.kt` | Un pacchetto: griglia degli sticker, rinomina, elimina sticker (pressione lunga), elimina pacchetto. L'id arriva dal `SavedStateHandle` |
 | `recordings/RecordingsScreen.kt`, `RecordingsViewModel.kt` | Sezione Registrazioni: elenco, apri in anteprima, elimina (anche la copia in galleria) |
 | `preview/PreviewActivity.kt`, `PreviewScreen.kt`, `PreviewViewModel.kt` | Anteprima: striscia con finestra trascinabile per il tratto (max 10 s), "Un giro / Tratto libero" se il video si ripete, Crea sticker con scelta del pacchetto, Salva video, elimina registrazione. Il ViewModel riceve il percorso dal `SavedStateHandle` (extra dell'intent) |
-| `recording/ClipTileService.kt` | Riquadro nella tendina: avvia, oppure Stop/Annulla se una sessione è attiva |
+| `recording/RecordTileService.kt` | Riquadro nella tendina: avvia, oppure Stop/Annulla se una sessione è attiva |
 | `recording/ProjectionRequestActivity.kt` | Chiede il consenso alla cattura e avvia `RecorderService` |
 | `recording/RecorderService.kt` | Macchina a stati `IDLE → SELECTING → RECORDING → FINISHING → IDLE`; notifica fissa; apre l'anteprima |
 | `recording/OverlayController.kt` | Due modalità (a mano / Auto, vedi UX.md). A mano, tre finestre overlay: cornice (non toccabile, alpha 0.8; blu in selezione, rossa in registrazione), barra unica con icone e contatore dei secondi, maniglia. Colori fissi presi dai token chiari |
@@ -65,7 +65,7 @@ Radice: `com.bedinmanfredi.opensticker`
 | `data/SettingsRepository.kt` | Preferenze in DataStore: tema, primo avvio completato, tour completato, ultimo pacchetto usato |
 | `ui/UiText.kt` | Messaggio per l'utente come risorsa |
 | `ui/components/` | Componenti riutilizzabili: `Buttons.kt` (primario, secondario, testo, pallino), `Surfaces.kt` (card, intestazione di sezione, riga), `Controls.kt` (icona-azione, intestazione di schermata, selettore a segmenti, avanzamento), `FileImage.kt` (miniature caricate fuori dal thread principale), `Spotlight.kt` (scheda del tour con elemento illuminato), `Dialog.kt` (pop-up, anche con campo di testo), `BottomBar.kt` (barra delle sezioni) |
-| `ui/theme/Color.kt`, `Type.kt`, `Dimens.kt`, `Theme.kt` | Token del design system: palette chiara/scura (`ClipTheme.colors`), stili di testo Manrope (`ClipType`), `Spacing`, `ClipShapes`, `Sizes`. Gli stessi valori alimentano anche il tema Material. `AppTheme.kt`: `ClipAppTheme`, radice di ogni activity, applica il tema scelto nelle impostazioni |
+| `ui/theme/Color.kt`, `Type.kt`, `Dimens.kt`, `Theme.kt` | Token del design system: palette chiara/scura (`AppTheme.colors`), stili di testo Manrope (`AppType`), `Spacing`, `AppShapes`, `Sizes`. Gli stessi valori alimentano anche il tema Material. `AppTheme.kt`: `AppTheme`, radice di ogni activity, applica il tema scelto nelle impostazioni |
 
 Testi: `res/values/strings.xml` (inglese, riserva) e `res/values-it/strings.xml` (italiano).
 

@@ -6,7 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.bedinmanfredi.opensticker.recording.ProjectionRequestActivity
-import com.bedinmanfredi.opensticker.ui.theme.ClipAppTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
 
 /** First-run setup: one permission per step. Shown by the home until it has been completed. */
 class OnboardingActivity : ComponentActivity() {
@@ -14,7 +14,7 @@ class OnboardingActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            ClipAppTheme {
+            AppTheme {
                 OnboardingScreen(
                     onFinished = { startRecording ->
                         if (startRecording) startActivity(Intent(this, ProjectionRequestActivity::class.java))

@@ -11,13 +11,13 @@ import androidx.compose.runtime.ReadOnlyComposable
 
 /**
  * App theme: fixed palette (no Android dynamic colours), light and dark.
- * Screens read colours from [ClipTheme.colors]; Material components get the same palette
+ * Screens read colours from [AppTheme.colors]; Material components get the same palette
  * through the Material colour scheme.
  */
 @Composable
-fun ClipTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val colors = if (darkTheme) DarkClipColors else LightClipColors
-    CompositionLocalProvider(LocalClipColors provides colors) {
+internal fun PaletteTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    val colors = if (darkTheme) DarkColors else LightColors
+    CompositionLocalProvider(LocalAppColors provides colors) {
         MaterialTheme(
             colorScheme = colors.toMaterialScheme(darkTheme),
             typography = MaterialTypography,
@@ -27,14 +27,14 @@ fun ClipTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable (
     }
 }
 
-object ClipTheme {
-    val colors: ClipColors
+object AppTheme {
+    val colors: AppColors
         @Composable
         @ReadOnlyComposable
-        get() = LocalClipColors.current
+        get() = LocalAppColors.current
 }
 
-private fun ClipColors.toMaterialScheme(dark: Boolean): ColorScheme {
+private fun AppColors.toMaterialScheme(dark: Boolean): ColorScheme {
     val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
         primary = primary,

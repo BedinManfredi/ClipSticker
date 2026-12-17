@@ -32,8 +32,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.bedinmanfredi.opensticker.ui.theme.ClipTheme
-import com.bedinmanfredi.opensticker.ui.theme.ClipType
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppType
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
 
 /**
@@ -53,7 +53,7 @@ fun SpotlightOverlay(
     skipLabel: String? = null,
     onSkip: () -> Unit = {}
 ) {
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     val density = LocalDensity.current
     val ringColor = colors.accent
     BoxWithConstraints(
@@ -96,14 +96,14 @@ fun SpotlightOverlay(
             else -> target.top.toInt() - gap - cardHeight
         }.coerceIn(margin, (screenHeight - cardHeight - margin).coerceAtLeast(margin))
 
-        ClipCard(
+        AppCard(
             modifier = Modifier
                 .padding(horizontal = Spacing.l)
                 .offset { IntOffset(0, cardTop) }
                 .onSizeChanged { cardHeight = it.height }
         ) {
-            Text(title, style = ClipType.title, color = colors.onBackground)
-            Text(text, style = ClipType.bodySmall, color = colors.onSurfaceVariant)
+            Text(title, style = AppType.title, color = colors.onBackground)
+            Text(text, style = AppType.bodySmall, color = colors.onSurfaceVariant)
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s),
@@ -111,7 +111,7 @@ fun SpotlightOverlay(
             ) {
                 Text(
                     counter,
-                    style = ClipType.bodySmall.copy(fontWeight = FontWeight.Bold),
+                    style = AppType.bodySmall.copy(fontWeight = FontWeight.Bold),
                     color = colors.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )

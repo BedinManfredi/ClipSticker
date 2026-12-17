@@ -24,7 +24,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.res.ResourcesCompat
 import com.bedinmanfredi.opensticker.R
-import com.bedinmanfredi.opensticker.ui.theme.LightClipColors
+import com.bedinmanfredi.opensticker.ui.theme.LightColors
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
@@ -95,8 +95,8 @@ class OverlayController(
     private var shown = false
 
     // Fixed colours: the overlay sits on other apps, so it does not follow the app theme.
-    private val selectingColor = LightClipColors.primary.toArgb()
-    private val recordingColor = LightClipColors.recording.toArgb()
+    private val selectingColor = LightColors.primary.toArgb()
+    private val recordingColor = LightColors.recording.toArgb()
     private val toolbarColor = 0xFF111111.toInt()
 
     private val frameView = FrameView(context)

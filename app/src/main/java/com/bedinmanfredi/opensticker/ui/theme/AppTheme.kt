@@ -18,7 +18,7 @@ import com.bedinmanfredi.opensticker.data.ThemeMode
  * and keeps the system bar icons readable on the app background.
  */
 @Composable
-fun ClipAppTheme(content: @Composable () -> Unit) {
+fun AppTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val settings = remember { SettingsRepository(context) }
     val mode by settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
@@ -39,5 +39,5 @@ fun ClipAppTheme(content: @Composable () -> Unit) {
         }
     }
 
-    ClipTheme(darkTheme = dark, content = content)
+    PaletteTheme(darkTheme = dark, content = content)
 }

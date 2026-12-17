@@ -14,7 +14,7 @@ object Spacing {
     val xl = 32.dp
 }
 
-object ClipShapes {
+object AppShapes {
     /** Cards, sheets, illustrations. */
     val card = RoundedCornerShape(12.dp)
 
@@ -33,9 +33,9 @@ object Sizes {
 }
 
 internal val MaterialShapes = Shapes(
-    extraSmall = ClipShapes.button,
-    small = ClipShapes.button,
-    medium = ClipShapes.card,
-    large = ClipShapes.card,
-    extraLarge = ClipShapes.card
+    extraSmall = AppShapes.button,
+    small = AppShapes.button,
+    medium = AppShapes.card,
+    large = AppShapes.card,
+    extraLarge = AppShapes.card
 )

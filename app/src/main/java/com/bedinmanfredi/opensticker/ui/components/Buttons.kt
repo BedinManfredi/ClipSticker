@@ -19,9 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.bedinmanfredi.opensticker.ui.theme.ClipShapes
-import com.bedinmanfredi.opensticker.ui.theme.ClipTheme
-import com.bedinmanfredi.opensticker.ui.theme.ClipType
+import com.bedinmanfredi.opensticker.ui.theme.AppShapes
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppType
 import com.bedinmanfredi.opensticker.ui.theme.Sizes
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
 
@@ -35,7 +35,7 @@ fun PrimaryButton(
     showRecordingDot: Boolean = false,
     compact: Boolean = false
 ) {
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     Button(
         onClick = onClick,
         enabled = enabled,
@@ -44,7 +44,7 @@ fun PrimaryButton(
         } else {
             modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp)
         },
-        shape = ClipShapes.button,
+        shape = AppShapes.button,
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.primary,
             contentColor = colors.onPrimary,
@@ -57,19 +57,19 @@ fun PrimaryButton(
             RecordingDot()
             Spacer(Modifier.width(10.dp))
         }
-        Text(text, style = if (compact) ClipType.label.copy(fontSize = 15.sp) else ClipType.label)
+        Text(text, style = if (compact) AppType.label.copy(fontSize = 15.sp) else AppType.label)
     }
 }
 
 /** Alternative actions, outlined. */
 @Composable
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = Sizes.minTouchTarget),
-        shape = ClipShapes.button,
+        shape = AppShapes.button,
         border = BorderStroke(Sizes.buttonBorder, if (enabled) colors.accent else colors.outline),
         colors = ButtonDefaults.outlinedButtonColors(
             contentColor = colors.accent,
@@ -77,7 +77,7 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
         ),
         contentPadding = PaddingValues(12.dp)
     ) {
-        Text(text, style = ClipType.label.copy(fontSize = 16.sp))
+        Text(text, style = AppType.label.copy(fontSize = 16.sp))
     }
 }
 
@@ -88,21 +88,21 @@ fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.defaultMinSize(minHeight = Sizes.minTouchTarget),
-        shape = ClipShapes.button,
-        colors = ButtonDefaults.textButtonColors(contentColor = ClipTheme.colors.accent)
+        shape = AppShapes.button,
+        colors = ButtonDefaults.textButtonColors(contentColor = AppTheme.colors.accent)
     ) {
-        Text(text, style = ClipType.label.copy(fontSize = 15.sp))
+        Text(text, style = AppType.label.copy(fontSize = 15.sp))
     }
 }
 
 /** Red dot with a white ring: marks the action that starts a recording. */
 @Composable
 fun RecordingDot(modifier: Modifier = Modifier) {
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     Box(
-        modifier = modifier.size(18.dp).background(colors.onPrimary, ClipShapes.round),
+        modifier = modifier.size(18.dp).background(colors.onPrimary, AppShapes.round),
         contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.size(12.dp).background(colors.recording, ClipShapes.round))
+        Box(Modifier.size(12.dp).background(colors.recording, AppShapes.round))
     }
 }

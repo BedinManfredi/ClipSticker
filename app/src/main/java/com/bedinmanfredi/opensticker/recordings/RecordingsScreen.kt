@@ -34,14 +34,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bedinmanfredi.opensticker.R
 import com.bedinmanfredi.opensticker.home.RecordingRow
 import com.bedinmanfredi.opensticker.preview.PreviewActivity
-import com.bedinmanfredi.opensticker.ui.components.ClipCard
-import com.bedinmanfredi.opensticker.ui.components.ClipDialog
+import com.bedinmanfredi.opensticker.ui.components.AppCard
+import com.bedinmanfredi.opensticker.ui.components.AppDialog
 import com.bedinmanfredi.opensticker.ui.components.IconAction
 import com.bedinmanfredi.opensticker.ui.components.SelectionMark
 import com.bedinmanfredi.opensticker.ui.components.TextAction
-import com.bedinmanfredi.opensticker.ui.theme.ClipShapes
-import com.bedinmanfredi.opensticker.ui.theme.ClipTheme
-import com.bedinmanfredi.opensticker.ui.theme.ClipType
+import com.bedinmanfredi.opensticker.ui.theme.AppShapes
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppType
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
 import java.io.File
 
@@ -50,7 +50,7 @@ import java.io.File
 @Composable
 fun RecordingsScreen(viewModel: RecordingsViewModel = viewModel()) {
     val context = LocalContext.current
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     // Recordings waiting for the confirmation to be deleted.
@@ -74,7 +74,7 @@ fun RecordingsScreen(viewModel: RecordingsViewModel = viewModel()) {
                     } else {
                         pluralStringResource(R.plurals.selection_count, selected.size, selected.size)
                     },
-                    style = ClipType.headline.copy(fontSize = 24.sp),
+                    style = AppType.headline.copy(fontSize = 24.sp),
                     color = colors.onBackground,
                     modifier = Modifier.weight(1f)
                 )
@@ -89,7 +89,7 @@ fun RecordingsScreen(viewModel: RecordingsViewModel = viewModel()) {
             }
         }
         state.message?.let { message ->
-            item { ClipCard { Text(message.resolve(), style = ClipType.bodySmall, color = colors.onBackground) } }
+            item { AppCard { Text(message.resolve(), style = AppType.bodySmall, color = colors.onBackground) } }
         }
         items(state.recordings, key = { it.file.path }) { recording ->
             val file = recording.file
@@ -100,9 +100,9 @@ fun RecordingsScreen(viewModel: RecordingsViewModel = viewModel()) {
                     Intent(context, PreviewActivity::class.java).putExtra(PreviewActivity.EXTRA_PATH, file.path)
                 )
             }
-            ClipCard(
+            AppCard(
                 modifier = Modifier
-                    .clip(ClipShapes.card)
+                    .clip(AppShapes.card)
                     .combinedClickable(
                         onClick = { if (selected.isNotEmpty()) toggle() else open() },
                         onLongClick = toggle
@@ -127,7 +127,7 @@ fun RecordingsScreen(viewModel: RecordingsViewModel = viewModel()) {
                 stringResource(
                     if (state.recordings.isEmpty()) R.string.home_recordings_empty else R.string.recordings_hint
                 ),
-                style = ClipType.bodySmall,
+                style = AppType.bodySmall,
                 color = colors.onSurfaceVariant
             )
         }
@@ -156,7 +156,7 @@ fun DeleteRecordingDialog(
     onDismiss: () -> Unit,
     count: Int = 1
 ) {
-    ClipDialog(
+    AppDialog(
         title = if (count == 1) {
             stringResource(R.string.recording_delete_title)
         } else {

@@ -34,7 +34,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bedinmanfredi.opensticker.R
 import com.bedinmanfredi.opensticker.sticker.StickerPackRepository
 import com.bedinmanfredi.opensticker.sticker.WhatsApp
-import com.bedinmanfredi.opensticker.ui.components.ClipDialog
+import com.bedinmanfredi.opensticker.ui.components.AppDialog
 import com.bedinmanfredi.opensticker.ui.components.FileImage
 import com.bedinmanfredi.opensticker.ui.components.IconAction
 import com.bedinmanfredi.opensticker.ui.components.PrimaryButton
@@ -43,9 +43,9 @@ import com.bedinmanfredi.opensticker.ui.components.SectionHeader
 import com.bedinmanfredi.opensticker.ui.components.SelectionMark
 import com.bedinmanfredi.opensticker.ui.components.TextAction
 import com.bedinmanfredi.opensticker.ui.components.TextFieldDialog
-import com.bedinmanfredi.opensticker.ui.theme.ClipShapes
-import com.bedinmanfredi.opensticker.ui.theme.ClipTheme
-import com.bedinmanfredi.opensticker.ui.theme.ClipType
+import com.bedinmanfredi.opensticker.ui.theme.AppShapes
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppType
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
 import java.io.File
 
@@ -53,7 +53,7 @@ import java.io.File
 @Composable
 fun PackScreen(onBack: () -> Unit, viewModel: PackViewModel = viewModel()) {
     val context = LocalContext.current
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var renaming by remember { mutableStateOf(false) }
     var deletingPack by remember { mutableStateOf(false) }
@@ -115,7 +115,7 @@ fun PackScreen(onBack: () -> Unit, viewModel: PackViewModel = viewModel()) {
                     Box(
                         Modifier
                             .aspectRatio(1f)
-                            .clip(ClipShapes.card)
+                            .clip(AppShapes.card)
                             .combinedClickable(
                                 onClick = { if (selected.isNotEmpty()) toggle() },
                                 onLongClick = toggle
@@ -130,7 +130,7 @@ fun PackScreen(onBack: () -> Unit, viewModel: PackViewModel = viewModel()) {
             }
             Text(
                 stringResource(if (state.stickers.isEmpty()) R.string.pack_empty else R.string.pack_long_press_hint),
-                style = ClipType.bodySmall,
+                style = AppType.bodySmall,
                 color = colors.onSurfaceVariant
             )
             Column(
@@ -165,7 +165,7 @@ fun PackScreen(onBack: () -> Unit, viewModel: PackViewModel = viewModel()) {
         )
     }
     if (deletingStickers) {
-        ClipDialog(
+        AppDialog(
             title = pluralStringResource(R.plurals.pack_stickers_delete_title, selected.size, selected.size),
             text = stringResource(R.string.pack_sticker_delete_text),
             confirmLabel = stringResource(R.string.common_delete),
@@ -179,7 +179,7 @@ fun PackScreen(onBack: () -> Unit, viewModel: PackViewModel = viewModel()) {
         )
     }
     if (deletingPack) {
-        ClipDialog(
+        AppDialog(
             title = stringResource(R.string.pack_delete_title),
             text = stringResource(R.string.pack_delete_text),
             confirmLabel = stringResource(R.string.common_delete),

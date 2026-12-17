@@ -21,8 +21,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.bedinmanfredi.opensticker.ui.theme.ClipTheme
-import com.bedinmanfredi.opensticker.ui.theme.ClipType
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppType
 import com.bedinmanfredi.opensticker.ui.theme.Sizes
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
 
@@ -38,7 +38,7 @@ class BottomBarItem(
 /** Bottom bar that switches between the main sections of the app. */
 @Composable
 fun BottomBar(items: List<BottomBarItem>, modifier: Modifier = Modifier) {
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     Column(modifier.fillMaxWidth().background(colors.surface)) {
         HorizontalDivider(color = colors.outline)
         Row(Modifier.fillMaxWidth().navigationBarsPadding()) {
@@ -60,7 +60,7 @@ fun BottomBar(items: List<BottomBarItem>, modifier: Modifier = Modifier) {
                     )
                     Text(
                         item.label,
-                        style = ClipType.bodySmall.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp),
+                        style = AppType.bodySmall.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp),
                         color = tint
                     )
                 }

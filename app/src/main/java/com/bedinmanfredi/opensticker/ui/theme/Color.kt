@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
 
 /** App palette. Values come from docs/design/DESIGN_TOKENS.md: never hard-code colours in screens. */
 @Immutable
-data class ClipColors(
+data class AppColors(
     /** Fill of the main button and of solid elements. */
     val primary: Color,
     val onPrimary: Color,
@@ -22,7 +22,7 @@ data class ClipColors(
     val recording: Color
 )
 
-val LightClipColors = ClipColors(
+val LightColors = AppColors(
     primary = Color(0xFF2347FF),
     onPrimary = Color(0xFFFFFFFF),
     accent = Color(0xFF2347FF),
@@ -35,7 +35,7 @@ val LightClipColors = ClipColors(
     recording = Color(0xFFFF5A5F)
 )
 
-val DarkClipColors = ClipColors(
+val DarkColors = AppColors(
     primary = Color(0xFF3D5CFF),
     onPrimary = Color(0xFFFFFFFF),
     accent = Color(0xFF8FA3FF),
@@ -48,4 +48,4 @@ val DarkClipColors = ClipColors(
     recording = Color(0xFFFF5A5F)
 )
 
-val LocalClipColors = staticCompositionLocalOf { LightClipColors }
+val LocalAppColors = staticCompositionLocalOf { LightColors }

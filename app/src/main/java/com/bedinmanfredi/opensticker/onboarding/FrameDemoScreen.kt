@@ -31,10 +31,10 @@ import com.bedinmanfredi.opensticker.R
 import com.bedinmanfredi.opensticker.ui.components.ListRow
 import com.bedinmanfredi.opensticker.ui.components.PrimaryButton
 import com.bedinmanfredi.opensticker.ui.components.TextAction
-import com.bedinmanfredi.opensticker.ui.theme.ClipShapes
-import com.bedinmanfredi.opensticker.ui.theme.ClipTheme
-import com.bedinmanfredi.opensticker.ui.theme.ClipType
-import com.bedinmanfredi.opensticker.ui.theme.LightClipColors
+import com.bedinmanfredi.opensticker.ui.theme.AppShapes
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppType
+import com.bedinmanfredi.opensticker.ui.theme.LightColors
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
 
 // The illustration mimics the real overlay, which always uses the light palette.
@@ -44,7 +44,7 @@ private val FakeVideo = Color(0xFF2B2B33)
 /** Tour step that explains the selection frame on a fake capture, inside the app. */
 @Composable
 fun FrameDemoScreen(counter: String, onNext: () -> Unit, onSkip: () -> Unit) {
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     Scaffold(containerColor = colors.background) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(Spacing.l)) {
             Column(
@@ -54,12 +54,12 @@ fun FrameDemoScreen(counter: String, onNext: () -> Unit, onSkip: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     Text(
                         stringResource(R.string.tour_label, counter),
-                        style = ClipType.bodySmall.copy(fontWeight = FontWeight.Bold),
+                        style = AppType.bodySmall.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurfaceVariant
                     )
                     Text(
                         stringResource(R.string.tour_frame_title),
-                        style = ClipType.headline,
+                        style = AppType.headline,
                         color = colors.onBackground
                     )
                 }
@@ -76,7 +76,7 @@ fun FrameDemoScreen(counter: String, onNext: () -> Unit, onSkip: () -> Unit) {
                         text = stringResource(R.string.tour_frame_resize_text)
                     )
                     Explanation(
-                        icon = { Box(Modifier.size(16.dp).background(colors.recording, ClipShapes.round)) },
+                        icon = { Box(Modifier.size(16.dp).background(colors.recording, AppShapes.round)) },
                         title = stringResource(R.string.tour_frame_record_title),
                         text = stringResource(R.string.tour_frame_record_text)
                     )
@@ -101,7 +101,7 @@ private fun Explanation(icon: @Composable () -> Unit, title: String, text: Strin
         detail = text,
         leading = {
             Box(
-                Modifier.size(40.dp).background(ClipTheme.colors.primaryContainer, ClipShapes.button),
+                Modifier.size(40.dp).background(AppTheme.colors.primaryContainer, AppShapes.button),
                 contentAlignment = Alignment.Center
             ) { icon() }
         }
@@ -114,29 +114,29 @@ private fun ChipIcon(@DrawableRes icon: Int) {
         painter = painterResource(icon),
         contentDescription = null,
         modifier = Modifier.size(22.dp),
-        tint = ClipTheme.colors.accent
+        tint = AppTheme.colors.accent
     )
 }
 
 /** A drawing of the overlay on top of another app: toolbar, frame and resize handle. */
 @Composable
 private fun FakeCapture() {
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     Box(
         Modifier
             .fillMaxWidth()
             .height(280.dp)
-            .background(colors.outline, ClipShapes.card),
+            .background(colors.outline, AppShapes.card),
         contentAlignment = Alignment.Center
     ) {
         Box(Modifier.size(width = 260.dp, height = 220.dp)) {
             // Toolbar
             Row(
-                Modifier.background(OverlayBar, ClipShapes.button),
+                Modifier.background(OverlayBar, AppShapes.button),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BarSlot { BarIcon(R.drawable.ic_move) }
-                BarSlot { Box(Modifier.size(16.dp).background(LightClipColors.recording, ClipShapes.round)) }
+                BarSlot { Box(Modifier.size(16.dp).background(LightColors.recording, AppShapes.round)) }
                 BarSlot { BarIcon(R.drawable.ic_close) }
             }
             // Fake video with the frame around it
@@ -145,15 +145,15 @@ private fun FakeCapture() {
                     .offset(y = 52.dp)
                     .size(width = 244.dp, height = 150.dp)
                     .background(FakeVideo)
-                    .border(3.dp, LightClipColors.primary)
+                    .border(3.dp, LightColors.primary)
             )
             // Resize handle on the bottom-right corner
             Box(
                 Modifier
                     .offset(x = 228.dp, y = 186.dp)
                     .size(32.dp)
-                    .background(Color.White, ClipShapes.round)
-                    .border(1.dp, LightClipColors.outline, ClipShapes.round),
+                    .background(Color.White, AppShapes.round)
+                    .border(1.dp, LightColors.outline, AppShapes.round),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

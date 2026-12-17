@@ -31,9 +31,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bedinmanfredi.opensticker.R
-import com.bedinmanfredi.opensticker.ui.theme.ClipShapes
-import com.bedinmanfredi.opensticker.ui.theme.ClipTheme
-import com.bedinmanfredi.opensticker.ui.theme.ClipType
+import com.bedinmanfredi.opensticker.ui.theme.AppShapes
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppType
 import com.bedinmanfredi.opensticker.ui.theme.Sizes
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
 
@@ -45,7 +45,7 @@ fun IconAction(painter: Painter, contentDescription: String, onClick: () -> Unit
             painter = painter,
             contentDescription = contentDescription,
             modifier = Modifier.size(Sizes.icon),
-            tint = ClipTheme.colors.onBackground
+            tint = AppTheme.colors.onBackground
         )
     }
 }
@@ -67,8 +67,8 @@ fun ScreenHeader(
         Spacer(Modifier.width(Spacing.xs))
         Text(
             title,
-            style = ClipType.headline.copy(fontSize = 24.sp),
-            color = ClipTheme.colors.onBackground,
+            style = AppType.headline.copy(fontSize = 24.sp),
+            color = AppTheme.colors.onBackground,
             modifier = Modifier.weight(1f)
         )
         actions()
@@ -83,11 +83,11 @@ fun <T> SegmentedControl(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(colors.background, ClipShapes.button)
+            .background(colors.background, AppShapes.button)
             .padding(Spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {
@@ -104,7 +104,7 @@ fun <T> SegmentedControl(
             ) {
                 Text(
                     label,
-                    style = ClipType.bodySmall.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp),
+                    style = AppType.bodySmall.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp),
                     color = if (isSelected) colors.onPrimary else colors.onBackground
                 )
             }
@@ -118,15 +118,15 @@ fun ProgressBar(progress: Float, modifier: Modifier = Modifier) {
     LinearProgressIndicator(
         progress = { progress },
         modifier = modifier.fillMaxWidth().height(4.dp),
-        color = ClipTheme.colors.primary,
-        trackColor = ClipTheme.colors.outline
+        color = AppTheme.colors.primary,
+        trackColor = AppTheme.colors.outline
     )
 }
 
 /** Round mark of a selectable item: empty, or filled with a tick when selected. */
 @Composable
 fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     Box(
         modifier
             .size(Sizes.icon)

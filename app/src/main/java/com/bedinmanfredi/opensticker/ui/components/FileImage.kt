@@ -13,8 +13,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import com.bedinmanfredi.opensticker.ui.theme.ClipShapes
-import com.bedinmanfredi.opensticker.ui.theme.ClipTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppShapes
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -28,13 +28,13 @@ fun FileImage(
     file: File?,
     loader: (File) -> Bitmap?,
     modifier: Modifier = Modifier,
-    shape: Shape = ClipShapes.card,
+    shape: Shape = AppShapes.card,
     contentScale: ContentScale = ContentScale.Fit
 ) {
     val bitmap by produceState<Bitmap?>(initialValue = null, file) {
         value = if (file == null) null else withContext(Dispatchers.IO) { loader(file) }
     }
-    Box(modifier.clip(shape).background(ClipTheme.colors.primaryContainer)) {
+    Box(modifier.clip(shape).background(AppTheme.colors.primaryContainer)) {
         bitmap?.let {
             Image(
                 bitmap = it.asImageBitmap(),

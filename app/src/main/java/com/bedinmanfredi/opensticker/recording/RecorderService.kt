@@ -430,7 +430,7 @@ class RecorderService :
 
     private fun refreshTile() {
         try {
-            TileService.requestListeningState(this, ComponentName(this, ClipTileService::class.java))
+            TileService.requestListeningState(this, ComponentName(this, RecordTileService::class.java))
         } catch (_: Exception) {
         }
     }

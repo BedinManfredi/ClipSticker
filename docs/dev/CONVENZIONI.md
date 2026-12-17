@@ -31,3 +31,7 @@
 ## Dipendenze
 
 Si aggiunge una libreria solo se serve davvero e non c'è un'alternativa ragionevole nel framework. Niente NDK. Ogni nuova dipendenza va motivata in `ARCHITETTURA.md`.
+
+## Nomi
+
+Niente nome dell'app nei nomi di classi, componenti o file: prefisso neutro `App` per ciò che è del design system (`AppTheme`, `AppCard`…), nomi descrittivi per il resto (`RecordTileService`). Il nome dell'app compare solo dove serve davvero: identificativo, testi, documenti.

@@ -35,21 +35,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bedinmanfredi.opensticker.R
 import com.bedinmanfredi.opensticker.data.ThemeMode
-import com.bedinmanfredi.opensticker.recording.ClipTileService
-import com.bedinmanfredi.opensticker.ui.components.ClipCard
+import com.bedinmanfredi.opensticker.recording.RecordTileService
+import com.bedinmanfredi.opensticker.ui.components.AppCard
 import com.bedinmanfredi.opensticker.ui.components.ListRow
 import com.bedinmanfredi.opensticker.ui.components.ScreenHeader
 import com.bedinmanfredi.opensticker.ui.components.SectionHeader
 import com.bedinmanfredi.opensticker.ui.components.SegmentedControl
 import com.bedinmanfredi.opensticker.ui.components.TextAction
-import com.bedinmanfredi.opensticker.ui.theme.ClipTheme
-import com.bedinmanfredi.opensticker.ui.theme.ClipType
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppType
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
 
 @Composable
 fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel()) {
     val context = LocalContext.current
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
 
@@ -67,7 +67,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
         ) {
             ScreenHeader(title = stringResource(R.string.settings_title), onBack = onBack)
 
-            ClipCard {
+            AppCard {
                 SectionHeader(title = stringResource(R.string.settings_theme))
                 SegmentedControl(
                     options = listOf(
@@ -80,7 +80,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                 )
             }
 
-            ClipCard {
+            AppCard {
                 SectionHeader(title = stringResource(R.string.settings_setup))
                 HorizontalDivider(color = colors.outline)
                 ListRow(
@@ -140,7 +140,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                 }
             }
 
-            ClipCard {
+            AppCard {
                 SectionHeader(title = stringResource(R.string.settings_help))
                 HorizontalDivider(color = colors.outline)
                 ListRow(
@@ -154,7 +154,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                 )
             }
 
-            ClipCard {
+            AppCard {
                 SectionHeader(title = stringResource(R.string.settings_app))
                 HorizontalDivider(color = colors.outline)
                 ListRow(
@@ -165,7 +165,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
 
             Text(
                 stringResource(R.string.settings_version, state.versionName),
-                style = ClipType.bodySmall,
+                style = AppType.bodySmall,
                 color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
@@ -178,8 +178,8 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
 private fun StatusLabel(text: String) {
     Text(
         text,
-        style = ClipType.bodySmall.copy(fontWeight = FontWeight.Bold),
-        color = ClipTheme.colors.onSurfaceVariant
+        style = AppType.bodySmall.copy(fontWeight = FontWeight.Bold),
+        color = AppTheme.colors.onSurfaceVariant
     )
 }
 
@@ -187,7 +187,7 @@ private fun requestTile(context: Context) {
     if (Build.VERSION.SDK_INT < 33) return
     val statusBarManager = context.getSystemService(StatusBarManager::class.java)
     statusBarManager.requestAddTileService(
-        ComponentName(context, ClipTileService::class.java),
+        ComponentName(context, RecordTileService::class.java),
         context.getString(R.string.app_name),
         Icon.createWithResource(context, R.drawable.ic_tile),
         context.mainExecutor

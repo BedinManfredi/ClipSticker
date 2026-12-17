@@ -9,7 +9,7 @@ import android.service.quicksettings.TileService
 import com.bedinmanfredi.opensticker.R
 
 /** The "OpenSticker" Quick Settings tile. */
-class ClipTileService : TileService() {
+class RecordTileService : TileService() {
 
     override fun onStartListening() {
         super.onStartListening()

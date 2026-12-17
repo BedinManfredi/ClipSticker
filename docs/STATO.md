@@ -35,7 +35,7 @@ Scostamenti dai mockup, da confermare:
 
 ## Rinomina (17/12/2026)
 
-L'app si chiamava ClipSticker; ora è **OpenSticker**, ovunque: nome visibile, identificativo (`com.bedinmanfredi.opensticker`), repository, file scaricabile, cartelle in galleria, documenti. Per Android è un'app nuova: la vecchia ClipSticker va disinstallata a mano, e sticker e registrazioni fatti con quella non passano (era solo prova). I pacchetti vanno riaggiunti a WhatsApp. Restano col nome vecchio solo la chiave di firma (`firma/clipsticker-release.jks`, alias `clipsticker`) e il prefisso `Clip` dei componenti del design system nel codice (`ClipTheme`, `ClipCard`…).
+L'app si chiamava ClipSticker; ora è **OpenSticker**, ovunque: nome visibile, identificativo (`com.bedinmanfredi.opensticker`), repository, file scaricabile, cartelle in galleria, documenti. Per Android è un'app nuova: la vecchia ClipSticker va disinstallata a mano, e sticker e registrazioni fatti con quella non passano (era solo prova). I pacchetti vanno riaggiunti a WhatsApp. Resta col nome vecchio solo la chiave di firma (`firma/clipsticker-release.jks`, alias `clipsticker`). I componenti del design system nel codice hanno nomi neutri, senza il nome dell'app (`AppTheme`, `AppColors`, `AppType`, `AppShapes`, `AppCard`, `AppDialog`); il riquadro della tendina è `RecordTileService`.
 
 ## Da verificare
 

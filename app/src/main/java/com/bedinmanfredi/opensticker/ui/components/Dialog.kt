@@ -15,9 +15,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.Dialog
-import com.bedinmanfredi.opensticker.ui.theme.ClipShapes
-import com.bedinmanfredi.opensticker.ui.theme.ClipTheme
-import com.bedinmanfredi.opensticker.ui.theme.ClipType
+import com.bedinmanfredi.opensticker.ui.theme.AppShapes
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppType
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
 
 /**
@@ -25,7 +25,7 @@ import com.bedinmanfredi.opensticker.ui.theme.Spacing
  * actions are stacked, so long labels fit.
  */
 @Composable
-fun ClipDialog(
+fun AppDialog(
     title: String,
     text: String,
     confirmLabel: String,
@@ -35,11 +35,11 @@ fun ClipDialog(
     secondaryLabel: String? = null,
     onSecondary: () -> Unit = {}
 ) {
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     Dialog(onDismissRequest = onDismiss) {
-        ClipCard(contentPadding = Spacing.l) {
-            Text(title, style = ClipType.title, color = colors.onBackground)
-            Text(text, style = ClipType.bodySmall, color = colors.onSurfaceVariant)
+        AppCard(contentPadding = Spacing.l) {
+            Text(title, style = AppType.title, color = colors.onBackground)
+            Text(text, style = AppType.bodySmall, color = colors.onSurfaceVariant)
             if (secondaryLabel == null) {
                 DialogActions(confirmLabel, onConfirm, dismissLabel, onDismiss)
             } else {
@@ -65,19 +65,19 @@ fun TextFieldDialog(
     dismissLabel: String,
     onDismiss: () -> Unit
 ) {
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     var value by remember { mutableStateOf(initialValue) }
     Dialog(onDismissRequest = onDismiss) {
-        ClipCard(contentPadding = Spacing.l) {
-            Text(title, style = ClipType.title, color = colors.onBackground)
+        AppCard(contentPadding = Spacing.l) {
+            Text(title, style = AppType.title, color = colors.onBackground)
             OutlinedTextField(
                 value = value,
                 onValueChange = { value = it.take(maxLength) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                textStyle = ClipType.body,
-                placeholder = { Text(placeholder, style = ClipType.body, color = colors.onSurfaceVariant) },
-                shape = ClipShapes.button,
+                textStyle = AppType.body,
+                placeholder = { Text(placeholder, style = AppType.body, color = colors.onSurfaceVariant) },
+                shape = AppShapes.button,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = colors.accent,
                     unfocusedBorderColor = colors.outline,

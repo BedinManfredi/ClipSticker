@@ -27,14 +27,14 @@ import com.bedinmanfredi.opensticker.R
 import com.bedinmanfredi.opensticker.preview.PreviewActivity
 import com.bedinmanfredi.opensticker.recording.ProjectionRequestActivity
 import com.bedinmanfredi.opensticker.settings.SettingsActivity
-import com.bedinmanfredi.opensticker.ui.components.ClipCard
+import com.bedinmanfredi.opensticker.ui.components.AppCard
 import com.bedinmanfredi.opensticker.ui.components.IconAction
 import com.bedinmanfredi.opensticker.ui.components.PrimaryButton
 import com.bedinmanfredi.opensticker.ui.components.SectionHeader
 import com.bedinmanfredi.opensticker.ui.components.TextAction
-import com.bedinmanfredi.opensticker.ui.theme.ClipShapes
-import com.bedinmanfredi.opensticker.ui.theme.ClipTheme
-import com.bedinmanfredi.opensticker.ui.theme.ClipType
+import com.bedinmanfredi.opensticker.ui.theme.AppShapes
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppType
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
 import java.io.File
 
@@ -50,14 +50,14 @@ fun HomeScreen(
     recordButtonModifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     Column(Modifier.fillMaxSize().padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(28.dp).background(colors.primary, ClipShapes.button))
+            Box(Modifier.size(28.dp).background(colors.primary, AppShapes.button))
             Spacer(Modifier.width(10.dp))
             Text(
                 stringResource(R.string.app_name),
-                style = ClipType.headline.copy(fontSize = 24.sp),
+                style = AppType.headline.copy(fontSize = 24.sp),
                 color = colors.onBackground,
                 modifier = Modifier.weight(1f)
             )
@@ -75,10 +75,10 @@ fun HomeScreen(
             Column {
                 Text(
                     stringResource(R.string.home_headline_first),
-                    style = ClipType.display,
+                    style = AppType.display,
                     color = colors.onBackground
                 )
-                Text(stringResource(R.string.home_headline_second), style = ClipType.display, color = colors.accent)
+                Text(stringResource(R.string.home_headline_second), style = AppType.display, color = colors.accent)
             }
             PrimaryButton(
                 text = stringResource(R.string.home_record_area),
@@ -89,7 +89,7 @@ fun HomeScreen(
             )
             Text(
                 stringResource(R.string.home_tile_hint),
-                style = ClipType.bodySmall,
+                style = AppType.bodySmall,
                 color = colors.onSurfaceVariant
             )
         }
@@ -120,7 +120,7 @@ fun HomeScreen(
                         .putExtra(PreviewActivity.EXTRA_PATH, recording.file.path)
                 )
             }
-            ClipCard(onClick = open) {
+            AppCard(onClick = open) {
                 SectionHeader(title = stringResource(R.string.home_last_recording))
                 RecordingRow(recording, loadThumbnail) {
                     TextAction(text = stringResource(R.string.common_open), onClick = open)
@@ -132,8 +132,8 @@ fun HomeScreen(
 
 @Composable
 private fun SetupCard(text: String, action: String, onClick: () -> Unit) {
-    ClipCard {
-        Text(text, style = ClipType.bodySmall, color = ClipTheme.colors.onSurfaceVariant)
+    AppCard {
+        Text(text, style = AppType.bodySmall, color = AppTheme.colors.onSurfaceVariant)
         TextAction(text = action, onClick = onClick)
     }
 }

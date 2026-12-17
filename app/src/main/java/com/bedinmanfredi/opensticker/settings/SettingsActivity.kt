@@ -4,12 +4,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.bedinmanfredi.opensticker.ui.theme.ClipAppTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
 
 class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { ClipAppTheme { SettingsScreen(onBack = ::finish) } }
+        setContent { AppTheme { SettingsScreen(onBack = ::finish) } }
     }
 }

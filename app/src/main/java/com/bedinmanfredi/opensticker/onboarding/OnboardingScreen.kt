@@ -42,13 +42,13 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bedinmanfredi.opensticker.R
-import com.bedinmanfredi.opensticker.recording.ClipTileService
-import com.bedinmanfredi.opensticker.ui.components.ClipCard
+import com.bedinmanfredi.opensticker.recording.RecordTileService
+import com.bedinmanfredi.opensticker.ui.components.AppCard
 import com.bedinmanfredi.opensticker.ui.components.PrimaryButton
 import com.bedinmanfredi.opensticker.ui.components.TextAction
-import com.bedinmanfredi.opensticker.ui.theme.ClipShapes
-import com.bedinmanfredi.opensticker.ui.theme.ClipTheme
-import com.bedinmanfredi.opensticker.ui.theme.ClipType
+import com.bedinmanfredi.opensticker.ui.theme.AppShapes
+import com.bedinmanfredi.opensticker.ui.theme.AppTheme
+import com.bedinmanfredi.opensticker.ui.theme.AppType
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
 
 private const val SETUP_STEPS = 3
@@ -75,11 +75,11 @@ fun OnboardingScreen(onFinished: (startRecording: Boolean) -> Unit, viewModel: O
                 )
             }
         ) {
-            ClipCard {
+            AppCard {
                 Text(
                     stringResource(R.string.onboarding_overlay_help_title),
-                    style = ClipType.bodySmall.copy(fontWeight = FontWeight.ExtraBold),
-                    color = ClipTheme.colors.onBackground
+                    style = AppType.bodySmall.copy(fontWeight = FontWeight.ExtraBold),
+                    color = AppTheme.colors.onBackground
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     listOf(
@@ -89,8 +89,8 @@ fun OnboardingScreen(onFinished: (startRecording: Boolean) -> Unit, viewModel: O
                     ).forEach { line ->
                         Text(
                             stringResource(line),
-                            style = ClipType.bodySmall,
-                            color = ClipTheme.colors.onSurfaceVariant
+                            style = AppType.bodySmall,
+                            color = AppTheme.colors.onSurfaceVariant
                         )
                     }
                 }
@@ -132,8 +132,8 @@ fun OnboardingScreen(onFinished: (startRecording: Boolean) -> Unit, viewModel: O
                     stringResource(
                         if (canRequestTile) R.string.onboarding_tile_hint else R.string.settings_tile_hint
                     ),
-                    style = ClipType.bodySmall,
-                    color = ClipTheme.colors.onSurfaceVariant
+                    style = AppType.bodySmall,
+                    color = AppTheme.colors.onSurfaceVariant
                 )
             }
         }
@@ -166,7 +166,7 @@ private fun StepLayout(
     onSecondary: () -> Unit = {},
     extra: @Composable () -> Unit = {}
 ) {
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     Scaffold(containerColor = colors.background) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(Spacing.l)) {
             Column(
@@ -175,7 +175,7 @@ private fun StepLayout(
             ) {
                 StepProgress(stepNumber)
                 Box(
-                    Modifier.fillMaxWidth().height(160.dp).background(colors.primaryContainer, ClipShapes.card),
+                    Modifier.fillMaxWidth().height(160.dp).background(colors.primaryContainer, AppShapes.card),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -186,8 +186,8 @@ private fun StepLayout(
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    Text(title, style = ClipType.headline, color = colors.onBackground)
-                    Text(text, style = ClipType.body, color = colors.onSurfaceVariant)
+                    Text(title, style = AppType.headline, color = colors.onBackground)
+                    Text(text, style = AppType.body, color = colors.onSurfaceVariant)
                 }
                 extra()
             }
@@ -205,7 +205,7 @@ private fun StepLayout(
 
 @Composable
 private fun StepProgress(stepNumber: Int?) {
-    val colors = ClipTheme.colors
+    val colors = AppTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Text(
             if (stepNumber == null) {
@@ -213,7 +213,7 @@ private fun StepProgress(stepNumber: Int?) {
             } else {
                 stringResource(R.string.onboarding_step, stepNumber, SETUP_STEPS)
             },
-            style = ClipType.bodySmall.copy(fontWeight = FontWeight.Bold),
+            style = AppType.bodySmall.copy(fontWeight = FontWeight.Bold),
             color = colors.onSurfaceVariant
         )
         if (stepNumber != null) {
@@ -223,7 +223,7 @@ private fun StepProgress(stepNumber: Int?) {
                         Modifier
                             .weight(1f)
                             .height(4.dp)
-                            .background(if (index < stepNumber) colors.primary else colors.outline, ClipShapes.round)
+                            .background(if (index < stepNumber) colors.primary else colors.outline, AppShapes.round)
                     )
                 }
             }
@@ -238,7 +238,7 @@ private fun requestTile(context: Context, onResult: () -> Unit) {
     }
     val statusBarManager = context.getSystemService(StatusBarManager::class.java)
     statusBarManager.requestAddTileService(
-        ComponentName(context, ClipTileService::class.java),
+        ComponentName(context, RecordTileService::class.java),
         context.getString(R.string.app_name),
         PlatformIcon.createWithResource(context, R.drawable.ic_tile),
         context.mainExecutor
