@@ -3,13 +3,19 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- The four corners of the selection frame. Everything stays inside the 66dp safe circle. -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M32,41V32H41M67,32H76V41M76,67V76H67M41,76H32V67"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="5" />
+    <!-- The sticker, with its corner peeling off. -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M36,30h28l14,14v28a6,6 0,0 1,-6 6H36a6,6 0,0 1,-6 -6V36a6,6 0,0 1,6 -6z" />
+        android:pathData="M46,40H62a6,6 0,0 1,6 6V58L58,68H46a6,6 0,0 1,-6 -6V46a6,6 0,0 1,6 -6z" />
     <path
-        android:fillColor="#FFC4B5FD"
-        android:pathData="M64,30l14,14h-10a4,4 0,0 1,-4 -4z" />
-    <path
-        android:fillColor="#FF6D28D9"
-        android:pathData="M47,44l17,10l-17,10z" />
+        android:fillColor="#FFB9C4FF"
+        android:pathData="M68,58L58,68V61.6a3.6,3.6 0,0 1,3.6 -3.6z" />
 </vector>

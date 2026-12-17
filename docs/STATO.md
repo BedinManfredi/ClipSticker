@@ -41,6 +41,7 @@ L'app si chiamava ClipSticker; ora è **OpenSticker**, ovunque: nome visibile, i
 
 Sticker con suono (compilato, mai provato su un telefono: da qui non si può provare né la cattura né WhatsApp):
 
+- [ ] **Icona nuova** (proposta C, scelta il 17/12/2026: adesivo dentro gli angoli della cornice, bianco su blu `#2347FF`; prima era viola): si vede bene nella schermata home, tonda o squadrata, e come icona a tinta unita con le icone a tema di Android 13+.
 - [ ] **Tour in cinque passi** (Impostazioni → Rivedi il tour): Registra, cornice, anteprima, Sticker, Registrazioni. Ai passi 4 e 5 l'app passa da sola alla sezione e illumina la voce giusta della barra; "Salta" c'è su ogni passo tranne l'ultimo ("Fine"); alla fine si torna su Registra. Il disegno dell'anteprima deve leggersi bene anche col tema scuro.
 - [ ] **Tour, passo 2**: la barra disegnata ha i cinque pulsanti di quella vera (sposta, Auto, foto, registra, chiudi) e sotto ci sono le spiegazioni di Auto e Foto.
 - [ ] **Permesso**: alla prima registrazione Android chiede di poter registrare l'audio (una volta sola). Se si nega, tutto funziona come prima, senza suono.
