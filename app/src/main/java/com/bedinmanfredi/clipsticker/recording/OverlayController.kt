@@ -9,13 +9,22 @@ import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.content.res.ResourcesCompat
 import com.bedinmanfredi.clipsticker.R
+import com.bedinmanfredi.clipsticker.ui.theme.LightClipColors
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -23,7 +32,7 @@ import kotlin.math.roundToInt
 /**
  * Selection frame shown over other apps, made of three overlay windows:
  * - the frame (not touchable, touches go through to the app below), drawn OUTSIDE the recorded area;
- * - the toolbar (move / record-stop / close), above or below the frame;
+ * - the toolbar (move / record-stop with a seconds counter / close), above or below the frame;
  * - the resize handle on the bottom-right corner (hidden while recording).
  */
 class OverlayController(
@@ -57,18 +66,50 @@ class OverlayController(
     private var recording = false
     private var shown = false
 
+    // Fixed colours: the overlay sits on other apps, so it does not follow the app theme.
+    private val selectingColor = LightClipColors.primary.toArgb()
+    private val recordingColor = LightClipColors.recording.toArgb()
+    private val toolbarColor = 0xFF111111.toInt()
+
     private val frameView = FrameView(context)
     private val frameParams = params(touchable = false).apply { alpha = 0.8f }
 
-    private val moveButton = circleButton("✥", 0xCC222222.toInt())
-    private val recButton = circleButton("●", 0xFFE53935.toInt())
-    private val closeButton = circleButton("✕", 0xCC222222.toInt())
+    private val buttonSize = dp(48)
+
+    private val moveButton = iconButton(R.drawable.ic_move, Color.WHITE)
+    private val recButton = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER }
+    private val closeButton = iconButton(R.drawable.ic_close, Color.WHITE)
+
+    /** Seconds elapsed, shown next to the stop button while recording. */
+    private val counterView = TextView(context).apply {
+        setTextColor(Color.WHITE)
+        textSize = 15f
+        typeface = ResourcesCompat.getFont(context, R.font.manrope_bold)
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(0, 0, dp(14), 0)
+        visibility = View.GONE
+    }
+
     private val toolbar = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
-        val pad = dp(4)
-        setPadding(pad, pad, pad, pad)
-        listOf(moveButton, recButton, closeButton).forEach { b ->
-            addView(b, LinearLayout.LayoutParams(dp(44), dp(44)).apply { setMargins(dp(3), 0, dp(3), 0) })
+        gravity = Gravity.CENTER_VERTICAL
+        background = GradientDrawable().apply {
+            cornerRadius = dp(8).toFloat()
+            setColor(toolbarColor)
+        }
+        addView(moveButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
+        addView(recButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
+        addView(counterView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, buttonSize))
+        addView(closeButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var recordingStartMs = 0L
+    private val counterTick = object : Runnable {
+        override fun run() {
+            val seconds = (SystemClock.elapsedRealtime() - recordingStartMs) / 1000
+            counterView.text = String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60)
+            handler.postDelayed(this, 500)
         }
     }
     private val toolbarParams = params(touchable = true).apply {
@@ -76,7 +117,15 @@ class OverlayController(
         height = WindowManager.LayoutParams.WRAP_CONTENT
     }
 
-    private val handleView = circleButton("⤡", 0xEEFFFFFF.toInt(), Color.BLACK)
+    private val handleView = iconButton(R.drawable.ic_resize, 0xFF111111.toInt()).apply {
+        val padding = dp(8)
+        setPadding(padding, padding, padding, padding)
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.WHITE)
+            setStroke(dp(1), 0xFFE4E4DE.toInt())
+        }
+    }
     private val handleParams = params(touchable = true).apply {
         width = handleSize
         height = handleSize
@@ -87,6 +136,7 @@ class OverlayController(
         recButton.contentDescription = context.getString(R.string.overlay_record)
         closeButton.contentDescription = context.getString(R.string.overlay_close)
         handleView.contentDescription = context.getString(R.string.overlay_resize)
+        recButton.setImageDrawable(recordDrawable())
         recButton.setOnClickListener { if (recording) listener.onStopClicked() else listener.onRecordClicked() }
         closeButton.setOnClickListener { listener.onCloseClicked() }
         installDrag(moveButton) { start, dx, dy -> start.apply { offset(dx, dy) } }
@@ -105,6 +155,7 @@ class OverlayController(
     }
 
     fun dismiss() {
+        handler.removeCallbacks(counterTick)
         if (!shown) return
         listOf(frameView, toolbar, handleView).forEach { v ->
             try { wm.removeView(v) } catch (_: Exception) {}
@@ -120,19 +171,28 @@ class OverlayController(
 
     fun setRecording(value: Boolean) {
         recording = value
-        recButton.text = if (value) "■" else "●"
+        recButton.setImageDrawable(if (value) stopDrawable() else recordDrawable())
         recButton.contentDescription = context.getString(if (value) R.string.overlay_stop else R.string.overlay_record)
         closeButton.visibility = if (value) View.GONE else View.VISIBLE
         handleView.visibility = if (value) View.GONE else View.VISIBLE
-        frameView.color = if (value) 0xFFE53935.toInt() else Color.WHITE
+        frameView.color = if (value) recordingColor else selectingColor
         frameView.invalidate()
+        handler.removeCallbacks(counterTick)
+        if (value) {
+            recordingStartMs = SystemClock.elapsedRealtime()
+            counterView.visibility = View.VISIBLE
+            counterTick.run()
+        } else {
+            counterView.visibility = View.GONE
+        }
         if (shown) layoutWindows(update = true)
     }
 
     fun setBusy() {
+        handler.removeCallbacks(counterTick)
         recButton.isEnabled = false
         moveButton.isEnabled = false
-        recButton.text = "…"
+        recButton.alpha = 0.4f
     }
 
     private fun setRect(r: Rect) {
@@ -225,19 +285,29 @@ class OverlayController(
         }
     }
 
-    private fun circleButton(label: String, bg: Int, fg: Int = Color.WHITE) = TextView(context).apply {
-        text = label
-        textSize = 18f
-        setTextColor(fg)
-        gravity = Gravity.CENTER
-        background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(bg)
-        }
+    private fun iconButton(@DrawableRes icon: Int, tint: Int) = ImageView(context).apply {
+        setImageResource(icon)
+        setColorFilter(tint)
+        scaleType = ImageView.ScaleType.CENTER_INSIDE
+        val padding = dp(12)
+        setPadding(padding, padding, padding, padding)
+    }
+
+    private fun recordDrawable() = GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setColor(recordingColor)
+        setSize(dp(18), dp(18))
+    }
+
+    private fun stopDrawable() = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = dp(3).toFloat()
+        setColor(recordingColor)
+        setSize(dp(16), dp(16))
     }
 
     private inner class FrameView(context: Context) : View(context) {
-        var color: Int = Color.WHITE
+        var color: Int = selectingColor
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
         override fun onDraw(canvas: Canvas) {
