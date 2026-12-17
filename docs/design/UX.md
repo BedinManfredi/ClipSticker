@@ -5,7 +5,10 @@
 | Schermata | Azione principale |
 |---|---|
 | Primo avvio (3 passi + fine) | Concedere il permesso del passo |
-| Home | Registra un'area |
+| Registra (sezione iniziale) | Registra un'area |
+| Sticker | Aprire un pacchetto; "Nuovo pacchetto" |
+| Pacchetto | Aggiungi a WhatsApp; rinomina, elimina sticker (pressione lunga), elimina pacchetto |
+| Registrazioni | Aprire una registrazione; eliminarla |
 | Overlay di selezione (sopra le altre app) | Registra / ferma |
 | Anteprima | Crea sticker (primario); Salva video (secondario) |
 | Impostazioni | — (tema, stato della configurazione con i passi rimandati, rivedi il tour, lingua) |
@@ -13,6 +16,22 @@
 ## Anteprima
 
 Video in alto; sotto, "Tratto per lo sticker": una striscia della registrazione con una finestra blu da trascinare (massimo 10 s). Il video salvato resta sempre intero.
+
+Se il video si ripete compare il selettore "Un giro / Tratto libero", già su "Un giro": lo sticker usa un giro esatto, così non esce doppio.
+
+"Crea sticker" apre dal basso "In quale pacchetto?": elenco dei pacchetti (preselezionato l'ultimo usato, quelli pieni non selezionabili), "Nuovo pacchetto" e la conferma.
+
+## Navigazione
+
+Barra in basso con tre sezioni: Registra, Sticker, Registrazioni. La sezione Registra resta leggera: titolo, pulsante, suggerimento sulla tendina, ultima registrazione. Impostazioni dall'icona in alto a destra.
+
+## Eliminare
+
+Sempre con un pop-up di conferma che dice cosa si perde. Registrazione: se ne esiste una copia in galleria, il pop-up offre anche "Elimina anche dalla galleria". Pacchetto: il pop-up ricorda di toglierlo anche da WhatsApp.
+
+## Aree trovate da sole
+
+Mentre si sceglie l'area l'app cerca i video in riproduzione sullo schermo. Se ne trova, li contorna e li numera, con una barra "Trovati N video — Tocca un'area per metterci la cornice" e il pulsante "A mano". Toccando un'area la cornice ci si posiziona sopra; "A mano", o muovere la cornice, toglie le proposte. La cornice normale resta sempre disponibile.
 
 ## Primo avvio (setup)
 
@@ -28,7 +47,7 @@ I passi rimandati restano segnalati nella home finché non vengono completati.
 ## Tour guidato
 
 - **Solo dentro l'app.** Niente tour disegnato sopra le altre app.
-- Sulla home: evidenzia il pulsante "Registra un'area" e la card del pacchetto (con la regola dei 3 sticker per WhatsApp).
+- Nella sezione Registra: evidenzia il pulsante "Registra un'area" e la voce "Sticker" della barra in basso (con la regola dei 3 sticker per WhatsApp).
 - Per il riquadro di selezione: una **schermata dimostrativa** interna con una cattura finta, che mostra cornice, barra e maniglia con la spiegazione di ciascuno (sposta, ridimensiona, registra/ferma). Opzionale: renderla provabile, trascinando davvero la cornice senza registrare nulla.
 - Breve: 4–5 schede al massimo. Sempre saltabile. **Riapribile dalle impostazioni.**
 - Nel canvas dei mockup i passi 2–4 del tour sono disegnati sopra "un'altra app": quella versione è stata scartata, vale la schermata dimostrativa.

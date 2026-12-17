@@ -4,15 +4,16 @@
 
 ```
 Riquadro tendina (ClipTileService) ─┐
-Pulsante in MainActivity ───────────┴─> ProjectionRequestActivity (trasparente)
+Pulsante in "Registra" ─────────────┴─> ProjectionRequestActivity (trasparente)
                                           │ consenso MediaProjection (Android 14+: schermo intero forzato)
                                           v
                                     RecorderService (foreground, type mediaProjection)
                                           │ mostra OverlayController (selezione area)
-                                          │ ● → ScreenCropRecorder (crop live → MP4)
+                                          │ AreaDetector guarda lo schermo e propone le aree in movimento
+                                          │ ● → ScreenCropRecorder (crop live → MP4), eredita la cattura da AreaDetector
                                           │ ■ → chiude, apre PreviewActivity
                                           v
-                                    PreviewActivity: Salva video | Crea sticker (StickerMaker)
+                                    PreviewActivity: LoopDetector (un giro) | Salva video | Crea sticker (StickerMaker)
                                           v
                                     StickerPackRepository (file) ← StickerContentProvider (letto da WhatsApp)
 ```
@@ -36,27 +37,32 @@ Radice: `com.bedinmanfredi.clipsticker`
 
 | Percorso | Ruolo |
 |---|---|
-| `MainActivity.kt` | Ospita `HomeScreen` |
-| `home/HomeScreen.kt`, `HomeViewModel.kt` | Home: avvio registrazione, permessi mancanti, pacchetti con miniature, registrazioni |
-| `preview/PreviewActivity.kt`, `PreviewScreen.kt`, `PreviewViewModel.kt` | Anteprima: striscia con finestra trascinabile per il tratto (max 10 s), Crea sticker, Salva video, elimina registrazione. Il ViewModel riceve il percorso dal `SavedStateHandle` (extra dell'intent) |
+| `MainActivity.kt`, `MainScreen.kt` | Radice: barra in basso con le tre sezioni (Registra, Sticker, Registrazioni); sopra tutto apre primo avvio, tour e avviso di versione nuova |
+| `home/HomeScreen.kt`, `HomeViewModel.kt`, `RecordingRow.kt` | Sezione Registra: avvio registrazione, permessi mancanti, ultima registrazione. `HomeViewModel` tiene anche lo stato condiviso della radice (primo avvio, tour, aggiornamento) |
+| `packs/PacksScreen.kt`, `PacksViewModel.kt` | Sezione Sticker: elenco dei pacchetti, "Nuovo pacchetto", aggiunta a WhatsApp |
+| `packs/PackActivity.kt`, `PackScreen.kt`, `PackViewModel.kt` | Un pacchetto: griglia degli sticker, rinomina, elimina sticker (pressione lunga), elimina pacchetto. L'id arriva dal `SavedStateHandle` |
+| `recordings/RecordingsScreen.kt`, `RecordingsViewModel.kt` | Sezione Registrazioni: elenco, apri in anteprima, elimina (anche la copia in galleria) |
+| `preview/PreviewActivity.kt`, `PreviewScreen.kt`, `PreviewViewModel.kt` | Anteprima: striscia con finestra trascinabile per il tratto (max 10 s), "Un giro / Tratto libero" se il video si ripete, Crea sticker con scelta del pacchetto, Salva video, elimina registrazione. Il ViewModel riceve il percorso dal `SavedStateHandle` (extra dell'intent) |
 | `recording/ClipTileService.kt` | Riquadro nella tendina: avvia, oppure Stop/Annulla se una sessione è attiva |
 | `recording/ProjectionRequestActivity.kt` | Chiede il consenso alla cattura e avvia `RecorderService` |
 | `recording/RecorderService.kt` | Macchina a stati `IDLE → SELECTING → RECORDING → FINISHING → IDLE`; notifica fissa; apre l'anteprima |
 | `recording/OverlayController.kt` | Tre finestre overlay: cornice (non toccabile, alpha 0.8; blu in selezione, rossa in registrazione), barra unica con icone e contatore dei secondi, maniglia. Colori fissi presi dai token chiari |
-| `recording/ScreenCropRecorder.kt` | VirtualDisplay → SurfaceTexture (OES) → shader che ritaglia → encoder H.264 → MediaMuxer |
+| `recording/AreaDetector.kt` | Durante la scelta dell'area cattura lo schermo in un `ImageReader` e cerca i rettangoli che continuano a cambiare (video, GIF). Poi cede la cattura al registratore |
+| `recording/ScreenCropRecorder.kt` | VirtualDisplay (ereditato da `AreaDetector`, o creato se manca) → SurfaceTexture (OES) → shader che ritaglia → encoder H.264 → MediaMuxer |
 | `sticker/StickerMaker.kt` | Estrae fotogrammi, adatta a 512×512, prova fps/qualità fino a stare sotto 500 KB. Errori come `StickerException(Reason)` |
 | `sticker/AnimatedWebp.kt` | Assembla il WebP animato dai WebP statici dell'encoder di sistema |
-| `sticker/StickerPackRepository.kt` | Pacchetti su disco: `filesDir/stickers/packN/sNNN.webp` + `tray.png` |
+| `sticker/LoopDetector.kt` | Capisce se la registrazione si ripete e quanto dura un giro (vedi STICKER_WHATSAPP.md) |
+| `sticker/StickerPackRepository.kt` | Pacchetti su disco: `filesDir/stickers/packN/sNNN.webp` + `tray.png` + `pack.json` (nome e versione). Crea, rinomina, elimina pacchetti e singoli sticker |
 | `sticker/StickerContentProvider.kt` | Contratto WhatsApp per leggere pacchetti e file |
 | `sticker/WhatsApp.kt` | Intent `ENABLE_STICKER_PACK` e lettura dell'esito |
 | `settings/SettingsActivity.kt`, `SettingsScreen.kt`, `SettingsViewModel.kt` | Impostazioni: tema Sistema/Chiaro/Scuro, stato di permessi e riquadro nella tendina, rivedi il tour, versione |
 | `onboarding/OnboardingActivity.kt`, `OnboardingScreen.kt`, `OnboardingViewModel.kt` | Primo avvio: un permesso per passo (sopra le altre app, notifiche, riquadro), saltando quelli già soddisfatti. La home lo apre finché non è completato |
 | `onboarding/FrameDemoScreen.kt` | Passo del tour che spiega la cornice su una cattura finta |
-| `data/RecordingRepository.kt` | MP4 in `filesDir/recordings`, durata, miniatura, copia in `Movies/ClipSticker` |
+| `data/RecordingRepository.kt` | MP4 in `filesDir/recordings`, durata, miniatura, copia in `Movies/ClipSticker`. Accanto al video salvato in galleria resta un file `<nome>.saved` con l'indirizzo della copia, per poterla eliminare |
 | `data/UpdateRepository.kt` | Controllo dell'ultima Release su GitHub (provvisorio, vedi RELEASE.md) |
-| `data/SettingsRepository.kt` | Preferenze in DataStore: tema, primo avvio completato, tour completato |
+| `data/SettingsRepository.kt` | Preferenze in DataStore: tema, primo avvio completato, tour completato, ultimo pacchetto usato |
 | `ui/UiText.kt` | Messaggio per l'utente come risorsa |
-| `ui/components/` | Componenti riutilizzabili: `Buttons.kt` (primario, secondario, testo, pallino), `Surfaces.kt` (card, intestazione di sezione, riga), `Controls.kt` (icona-azione, intestazione di schermata, selettore a segmenti, avanzamento), `FileImage.kt` (miniature caricate fuori dal thread principale), `Spotlight.kt` (scheda del tour con elemento illuminato), `Dialog.kt` (pop-up) |
+| `ui/components/` | Componenti riutilizzabili: `Buttons.kt` (primario, secondario, testo, pallino), `Surfaces.kt` (card, intestazione di sezione, riga), `Controls.kt` (icona-azione, intestazione di schermata, selettore a segmenti, avanzamento), `FileImage.kt` (miniature caricate fuori dal thread principale), `Spotlight.kt` (scheda del tour con elemento illuminato), `Dialog.kt` (pop-up, anche con campo di testo), `BottomBar.kt` (barra delle sezioni) |
 | `ui/theme/Color.kt`, `Type.kt`, `Dimens.kt`, `Theme.kt` | Token del design system: palette chiara/scura (`ClipTheme.colors`), stili di testo Manrope (`ClipType`), `Spacing`, `ClipShapes`, `Sizes`. Gli stessi valori alimentano anche il tema Material. `AppTheme.kt`: `ClipAppTheme`, radice di ogni activity, applica il tema scelto nelle impostazioni |
 
 Testi: `res/values/strings.xml` (inglese, riserva) e `res/values-it/strings.xml` (italiano).
@@ -75,7 +81,7 @@ Testi: `res/values/strings.xml` (inglese, riserva) e `res/values-it/strings.xml`
 
 ## Tour
 
-Parte sulla home quando il primo avvio è completato e il tour no (`HomeViewModel.tourStep`): pulsante Registra → schermata dimostrativa della cornice → card del pacchetto. I bersagli comunicano la propria posizione con `onGloballyPositioned`. "Rivedi il tour" nelle impostazioni azzera il flag.
+Parte sulla sezione Registra quando il primo avvio è completato e il tour no (`HomeViewModel.tourStep`): pulsante Registra → schermata dimostrativa della cornice → voce "Sticker" della barra in basso. I bersagli comunicano la propria posizione con `onGloballyPositioned`. "Rivedi il tour" nelle impostazioni azzera il flag.
 
 ## Punti delicati
 
@@ -84,7 +90,8 @@ Parte sulla home quando il primo avvio è completato e il tour no (`HomeViewMode
 - **Riquadro durante la registrazione.** Si può spostare (il recorder legge `OverlayController.rect` a ogni fotogramma, oggetto sostituito e mai modificato), non ridimensionare: la dimensione è bloccata a multipli di 16 all'avvio.
 - **La cornice è fuori dall'area registrata**, quindi non compare nel video. La barra comandi finisce dentro l'area solo se non c'è spazio né sopra né sotto.
 - **Tocchi passanti (Android 12+).** La finestra cornice ha `alpha = 0.8`: sopra quella soglia Android blocca i tocchi verso l'app sottostante.
-- **Una sola cattura per consenso.** Da Android 14 un token MediaProjection permette un solo `createVirtualDisplay`: ogni registrazione richiede un nuovo consenso.
+- **Una sola cattura per consenso.** Da Android 14 un token MediaProjection permette un solo `createVirtualDisplay`: ogni registrazione richiede un nuovo consenso. Per questo la cattura la crea `AreaDetector` alla scelta dell'area e il registratore la riusa cambiandole la superficie (`VirtualDisplay.setSurface`). Se `AreaDetector` non parte, il registratore la crea da sé come prima.
+- **Aree trovate da sole.** Lo schermo fermo viene catturato identico, quindi basta contare le celle (12 px) che cambiano: in finestre da 1,2 s una cella è "in movimento" con almeno 3 cambi; le celle vicine diventano rettangoli; si scartano quelli piccoli, poco pieni o grandi più del 60% dello schermo (scorrimento). Le aree si propongono quando due finestre di fila concordano, poi la ricerca si ferma. Si ferma anche appena l'utente muove la cornice (il movimento della cornice stessa verrebbe scambiato per un video). Precisione dei bordi: una cella.
 - **Avvio dell'anteprima dal servizio.** Consentito perché l'app ha il permesso overlay e una finestra overlay visibile: l'activity va avviata **prima** di rimuovere gli overlay. C'è comunque una notifica di riserva "Registrazione pronta".
 - **Fotogrammi.** VirtualDisplay produce fotogrammi solo quando lo schermo cambia; i timestamp sono reali, quindi le pause restano pause.
 - **Audio.** Non registrato.

@@ -23,6 +23,12 @@ Dato reale (build-1): clip di 8,5 s → 421 KB a 10 fps.
 
 `OPTION_CLOSEST` decodifica dall'ultimo keyframe a ogni richiesta: l'encoder registra con un keyframe al secondo. Se la generazione risultasse lenta, è il primo punto da ottimizzare (decodifica sequenziale con `MediaCodec`).
 
+## Un giro solo (`LoopDetector`)
+
+Una GIF registrata per più di un giro darebbe uno sticker "doppio". All'apertura dell'anteprima la registrazione (primi 20 s) viene decodificata e ogni fotogramma ridotto a una griglia 16×16 di luminosità, ricampionata ogni 40 ms. Si confronta la registrazione con sé stessa spostata nel tempo: il periodo è il primo spostamento (da 0,4 s) a cui la differenza scende sotto il 35% di quella tipica, dopo essere davvero salita. I multipli del periodo servono ad affinarlo. Niente giro se il video è fermo, non si ripete, o se la parte che si sovrappone è meno del 40%.
+
+Se un giro c'è, l'anteprima passa a "Un giro" (tratto lungo esattamente un periodo, spostabile); "Tratto libero" torna al comportamento normale. La logica è stata provata solo in simulazione, non ancora su registrazioni vere.
+
 ## WebP animato (`AnimatedWebp`)
 
 Android non ha un encoder WebP animato. Si comprime ogni fotogramma come WebP statico, si estraggono i chunk `ALPH` + `VP8 `/`VP8L` e si incapsulano in chunk `ANMF` (posizione 0,0, nessun blending), preceduti da `VP8X` (flag animazione + alpha) e `ANIM` (sfondo trasparente, loop infinito).
@@ -38,7 +44,8 @@ Authority: `com.bedinmanfredi.clipsticker.stickers`, provider esportato con `rea
 | `stickers/<id>` | file dello sticker + emoji (`🎬,😂`) |
 | `stickers_asset/<id>/<file>` | il file (`.webp` o `tray.png`) |
 
-- `image_data_version` = numero di sticker nel pacchetto: cambia a ogni aggiunta e WhatsApp ricarica il pacchetto.
+- `image_data_version` = versione del pacchetto in `pack.json`: aumenta a ogni sticker aggiunto o tolto e a ogni rinomina, così WhatsApp ricarica il pacchetto. (Con il solo numero di sticker, togliere e aggiungere avrebbe ridato lo stesso valore.)
+- Pacchetti: ognuno ha un nome scelto dall'utente (max 40 caratteri). L'id (`packN`) non cambia mai, nemmeno rinominando. Un pacchetto eliminato qui resta in WhatsApp finché non lo si toglie da lì: il pop-up di conferma lo dice. Da verificare se WhatsApp aggiorna da solo il nome dopo una rinomina.
 - `animated_sticker_pack = 1`, `whatsapp_will_not_cache_stickers = 0`.
 - Aggiunta: intent `com.whatsapp.intent.action.ENABLE_STICKER_PACK` con `sticker_pack_id`, `sticker_pack_authority`, `sticker_pack_name`. Se è installato un solo WhatsApp (normale o Business) l'intent punta a quello.
 - Se WhatsApp rifiuta il pacchetto restituisce `validation_error` nel risultato: viene mostrato all'utente.

@@ -35,7 +35,15 @@ Testo `body` secondario che dice cosa manca e come rimediare, più eventuale pul
 
 ## Pop-up
 
-Card al centro su sfondo scurito: titolo, testo breve, un'azione principale e una via d'uscita a testo. Solo per cose che non possono stare nella schermata (es. avviso di versione nuova).
+Card al centro su sfondo scurito: titolo, testo breve, un'azione principale e una via d'uscita a testo. Per cose che non possono stare nella schermata (avviso di versione nuova) e per le conferme di eliminazione. Con una seconda azione le azioni vanno in colonna. Variante con campo di testo per i nomi (nuovo pacchetto, rinomina).
+
+## Barra in basso
+
+Tre voci con icona a linea e etichetta: `accent` quella attiva, `onSurfaceVariant` le altre. Fondo `surface`, bordo sottile sopra.
+
+## Foglio dal basso
+
+Per una scelta legata all'azione appena toccata (in quale pacchetto): titolo, opzioni a riga con bordo (`accent` e pallino pieno quella scelta), azione a testo, pulsante primario.
 
 ## Avanzamento
 
@@ -55,3 +63,4 @@ Sfondo scurito, componente illuminato con anello `primary`, scheda `surface` (ra
 - **Cornice**: `primary` mentre si sceglie l'area, `recording` mentre si registra. Resta fuori dall'area registrata.
 - **Maniglia** di ridimensionamento tonda sull'angolo in basso a destra (nascosta durante la registrazione).
 - **Contatore dei secondi** accanto al pulsante ferma, visibile solo in registrazione.
+- **Aree proposte**: rettangolo `primary` velato con bordo e numero in un cerchio; barra scura in basso con titolo, suggerimento e pulsante a contorno "A mano".
