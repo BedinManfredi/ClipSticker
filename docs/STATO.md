@@ -9,6 +9,7 @@ _Ultimo aggiornamento: 17/12/2026 — Versione 2 compilata, da provare sul telef
 - Registrazione dell'area selezionata: il video corrisponde esattamente al riquadro.
 - Creazione sticker: clip da 8,5 s → 421 KB, 10 fps, salvato nel pacchetto "ClipSticker".
 - Aggiunta del pacchetto a WhatsApp: gli sticker compaiono, animazione e qualità buone, area rispettata.
+- Versione 0.1.25: "Un giro" riconosciuto su una registrazione vera (giro da 2,2 s su 9,9 s).
 - Versione 0.1.18: bordi giusti e foto riconosciute ("molto meglio"). Difetto: scorrendo la pagina sotto, le aree restavano dov'erano.
 - Versione 0.1.16 (modalità Auto): funziona, ma l'area saliva fino al testo sopra la GIF (la barra dell'overlay copriva il bordo) e le foto non venivano considerate → corretti dopo.
 - Versione 0.1.14: provata, "tutto perfetto"; l'area prende la GIF intera. Unico difetto: le aree proposte si confondevano con la cornice → sostituite dalla modalità Auto.
@@ -43,6 +44,7 @@ Versione 2:
 - [ ] **Un giro**: registrare una GIF per 2–3 giri → l'anteprima deve passare a "Un giro" con la durata giusta e lo sticker non deve uscire doppio. Su un video normale non deve comparire nulla.
 - [ ] **Foto**: il pulsante con la macchina fotografica prende l'area senza cornice e apre l'anteprima con l'immagine; "Crea sticker" propone solo pacchetti vuoti o di sticker fermi; con 3 foto il pacchetto si aggiunge a WhatsApp come pacchetto fermo. Un video non deve poter finire in un pacchetto di foto e viceversa. La foto compare in Registrazioni come "Foto".
 - [ ] **Timer accanto all'ora**: aprendo la cornice dalla tendina il timer non deve più scorrere finché non si tocca "Auto" o non si registra (resta solo l'icona di sistema, non eliminabile).
+- [ ] **Tratto per lo sticker** (dopo la 0.1.25): la striscia mostra i fotogrammi; il tratto si sposta trascinandolo e si allunga/accorcia dalle maniglie blu (tra 0,5 e 10 s); lo sticker creato deve corrispondere al tratto scelto.
 - [ ] **Auto, scorrere sopra un'area** (dopo la 0.1.25): scorrendo col dito sopra un'area grande la pagina sotto deve scorrere e le aree aggiornarsi; l'area si seleziona solo toccando l'etichetta bianca. Verificare che un tocco sul velo arrivi all'app sotto.
 - [ ] **Auto, lampeggio e sticker ritagliati** (dopo la 0.1.22): le aree non devono più lampeggiare quando c'è una GIF che si muove fuori da quelle mostrate; uno sticker animato ritagliato (senza sfondo rettangolare) deve comparire da solo un paio di secondi dopo il primo "Auto". Nella 0.1.22: "non trova niente" al primo tocco e 4 lampeggi al secondo.
 - [ ] **Auto, scorrimenti ripetuti** (dopo la 0.1.22): con la tendina dei commenti mezza aperta (foto del post + sticker trovati), scorrere più volte i commenti: a ogni fermata le aree devono aggiornarsi. Nella 0.1.22 dopo il primo scorrimento non si aggiornavano più.

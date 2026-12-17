@@ -46,6 +46,8 @@ data class PreviewUiState(
     val loopMs: Long? = null,
     val mode: RangeMode = RangeMode.FREE,
     val maxStartMs: Long = 0L,
+    /** Small frames of the recording, drawn along the strip. */
+    val stripFrames: List<Bitmap> = emptyList(),
     val startMs: Long = 0L,
     val busy: Boolean = false,
     val progress: Float = 0f,
@@ -84,7 +86,13 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
             windowMs = windowMs,
             maxStartMs = (durationMs - windowMs).coerceAtLeast(0L)
         )
-        if (!isPhoto) detectLoop(durationMs)
+        if (!isPhoto) {
+            detectLoop(durationMs)
+            viewModelScope.launch {
+                val frames = withContext(Dispatchers.IO) { recordings.stripFrames(file, STRIP_FRAMES) }
+                _uiState.update { it.copy(stripFrames = frames) }
+            }
+        }
     }
 
     fun photo(file: File): Bitmap? = recordings.photo(file)
@@ -122,8 +130,27 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
         }
     }
 
-    fun setStart(startMs: Long) {
-        _uiState.update { it.copy(startMs = startMs.coerceIn(0L, it.maxStartMs)) }
+    /**
+     * Sets the section by hand, from the strip: moved (same length) or stretched from one side.
+     * A length that is no longer one round switches to the free mode.
+     */
+    fun setRange(startMs: Long, endMs: Long) {
+        _uiState.update {
+            if (it.busy || it.durationMs <= 0L) return@update it
+            val shortest = min(MIN_SECTION_MS, it.durationMs)
+            val longest = min(it.durationMs, StickerMaker.MAX_DURATION_MS)
+            val windowMs = (endMs - startMs).coerceIn(shortest, longest)
+            // Keep still the side that was not dragged.
+            val start = if (startMs != it.startMs && endMs == it.startMs + it.windowMs) endMs - windowMs else startMs
+            val maxStartMs = (it.durationMs - windowMs).coerceAtLeast(0L)
+            val mode = if (it.loopMs != null && windowMs == it.loopMs) it.mode else RangeMode.FREE
+            it.copy(mode = mode, windowMs = windowMs, maxStartMs = maxStartMs, startMs = start.coerceIn(0L, maxStartMs))
+        }
+    }
+
+    private companion object {
+        const val STRIP_FRAMES = 8
+        const val MIN_SECTION_MS = 500L
     }
 
     fun showMessage(message: UiText) {

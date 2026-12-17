@@ -34,8 +34,8 @@
     <string name="preview_range_max">max %1$s</string>
     <string name="preview_range">Da %1$s a %2$s</string>
     <string name="preview_recording_length">Registrazione: %1$s</string>
-    <string name="preview_range_hint">Trascina la finestra blu per scegliere il tratto. Il video salvato resta intero.</string>
-    <string name="preview_range_whole">Lo sticker usa tutta la registrazione.</string>
+    <string name="preview_range_hint">Trascina il tratto per spostarlo, tira le due maniglie blu per allungarlo o accorciarlo. Il video salvato resta intero.</string>
+    <string name="preview_range_whole">Lo sticker usa tutta la registrazione. Tira le maniglie blu per accorciarlo.</string>
 
     <string name="settings_title">Impostazioni</string>
     <string name="settings_theme">Tema</string>
@@ -155,7 +155,7 @@
 
     <string name="preview_mode_loop">Un giro</string>
     <string name="preview_mode_free">Tratto libero</string>
-    <string name="preview_loop_hint">Il video si ripete ogni %1$s. Lo sticker usa un giro solo, così non esce doppio.</string>
+    <string name="preview_loop_hint">Il video si ripete ogni %1$s. Lo sticker usa un giro solo, così non esce doppio. Puoi spostare il tratto o tirare le maniglie blu.</string>
 
     <string name="preview_save_photo">Salva immagine</string>
     <string name="preview_photo_saved">Immagine salvata in Pictures/ClipSticker.</string>

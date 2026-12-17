@@ -104,6 +104,29 @@ class RecordingRepository(context: Context) {
         }
     }
 
+    /** [count] small frames spread along the recording, for the strip where the section is chosen. */
+    fun stripFrames(file: File, count: Int): List<Bitmap> {
+        val durationMs = durationMs(file)
+        if (durationMs <= 0L) return emptyList()
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(file.path)
+            (0 until count).mapNotNull { index ->
+                val timeUs = durationMs * 1000L * (2 * index + 1) / (2 * count)
+                retriever.getScaledFrameAtTime(
+                    timeUs,
+                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                    THUMBNAIL_SIZE,
+                    THUMBNAIL_SIZE
+                )
+            }
+        } catch (_: Exception) {
+            emptyList()
+        } finally {
+            retriever.release()
+        }
+    }
+
     private fun photoThumbnail(file: File): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)

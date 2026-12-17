@@ -1,8 +1,10 @@
 package com.bedinmanfredi.clipsticker.preview
 
+import android.graphics.Bitmap
 import android.widget.VideoView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,7 +41,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -69,6 +73,7 @@ import com.bedinmanfredi.clipsticker.ui.theme.ClipShapes
 import com.bedinmanfredi.clipsticker.ui.theme.ClipTheme
 import com.bedinmanfredi.clipsticker.ui.theme.ClipType
 import com.bedinmanfredi.clipsticker.ui.theme.Spacing
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 
 @Composable
@@ -264,8 +269,9 @@ private fun SectionRange(state: PreviewUiState, viewModel: PreviewViewModel) {
             durationMs = state.durationMs,
             windowMs = state.windowMs,
             startMs = state.startMs,
-            enabled = !state.busy && state.maxStartMs > 0,
-            onStartChange = viewModel::setStart
+            frames = state.stripFrames,
+            enabled = !state.busy,
+            onRangeChange = viewModel::setRange
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
@@ -383,42 +389,109 @@ private fun PackChooserSheet(
     }
 }
 
-/** The recording as a strip, with a draggable window marking the section used for the sticker. */
+/**
+ * The recording as a strip of frames, with a window marking the section used for the sticker.
+ * The window is dragged to move it, and stretched from the two handles on its sides.
+ */
 @Composable
 private fun RangeStrip(
     durationMs: Long,
     windowMs: Long,
     startMs: Long,
+    frames: List<Bitmap>,
     enabled: Boolean,
-    onStartChange: (Long) -> Unit
+    onRangeChange: (startMs: Long, endMs: Long) -> Unit
 ) {
     val colors = ClipTheme.colors
     val currentStart by rememberUpdatedState(startMs)
+    val currentWindow by rememberUpdatedState(windowMs)
+    val handleWidth = 16.dp
     BoxWithConstraints(
-        Modifier.fillMaxWidth().height(56.dp).clip(ClipShapes.button).background(colors.outline)
+        Modifier.fillMaxWidth().height(64.dp).clip(ClipShapes.button).background(colors.outline)
     ) {
         if (durationMs <= 0L) return@BoxWithConstraints
         val widthPx = constraints.maxWidth.toFloat()
         val density = LocalDensity.current
         val windowWidth = with(density) { (widthPx * windowMs / durationMs).toDp() }
         val windowOffset = with(density) { (widthPx * startMs / durationMs).toDp() }
+        val handleReachPx = with(density) { 28.dp.toPx() }
+
+        Row(Modifier.fillMaxSize()) {
+            frames.forEach { frame ->
+                Image(
+                    bitmap = frame.asImageBitmap(),
+                    contentDescription = null,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    contentScale = ContentScale.Crop
+                )
+            }
+        }
+        // What is left out of the sticker is dimmed.
+        Box(Modifier.width(windowOffset).fillMaxHeight().background(colors.background.copy(alpha = 0.65f)))
+        Box(
+            Modifier
+                .offset(x = windowOffset + windowWidth)
+                .fillMaxSize()
+                .background(colors.background.copy(alpha = 0.65f))
+        )
         Box(
             Modifier
                 .offset(x = windowOffset)
                 .width(windowWidth)
                 .fillMaxHeight()
-                .background(colors.primary.copy(alpha = 0.18f), ClipShapes.button)
                 .border(3.dp, colors.primary, ClipShapes.button)
-        )
+        ) {
+            if (enabled) {
+                RangeHandle(Modifier.align(Alignment.CenterStart).width(handleWidth))
+                RangeHandle(Modifier.align(Alignment.CenterEnd).width(handleWidth))
+            }
+        }
         if (enabled) {
             Box(
                 Modifier.fillMaxSize().pointerInput(durationMs, widthPx) {
-                    detectHorizontalDragGestures { change, dragAmount ->
+                    var grabbed = RangeGrab.MOVE
+                    detectHorizontalDragGestures(
+                        onDragStart = { position ->
+                            val left = widthPx * currentStart / durationMs
+                            val right = widthPx * (currentStart + currentWindow) / durationMs
+                            val toLeft = abs(position.x - left)
+                            val toRight = abs(position.x - right)
+                            grabbed = when {
+                                toLeft <= handleReachPx && toLeft <= toRight -> RangeGrab.START
+                                toRight <= handleReachPx -> RangeGrab.END
+                                else -> RangeGrab.MOVE
+                            }
+                        }
+                    ) { change, dragAmount ->
                         change.consume()
-                        onStartChange(currentStart + (dragAmount / widthPx * durationMs).toLong())
+                        val deltaMs = (dragAmount / widthPx * durationMs).toLong()
+                        val start = currentStart
+                        val end = currentStart + currentWindow
+                        when (grabbed) {
+                            RangeGrab.START -> onRangeChange((start + deltaMs).coerceAtLeast(0L), end)
+                            RangeGrab.END -> onRangeChange(start, (end + deltaMs).coerceAtMost(durationMs))
+                            RangeGrab.MOVE -> {
+                                val moved = (start + deltaMs).coerceIn(
+                                    0L,
+                                    (durationMs - currentWindow).coerceAtLeast(0L)
+                                )
+                                onRangeChange(moved, moved + currentWindow)
+                            }
+                        }
                     }
                 }
             )
         }
+    }
+}
+
+private enum class RangeGrab { START, END, MOVE }
+
+/** Side handle of the section: a filled bar with a grip line, to show it can be pulled. */
+@Composable
+private fun RangeHandle(modifier: Modifier = Modifier) {
+    val colors = ClipTheme.colors
+    Box(modifier.fillMaxHeight().background(colors.primary, ClipShapes.button), contentAlignment = Alignment.Center) {
+        Box(Modifier.width(3.dp).height(20.dp).background(colors.onPrimary, ClipShapes.button))
     }
 }

@@ -40,8 +40,8 @@
     <string name="preview_range_max">max %1$s</string>
     <string name="preview_range">From %1$s to %2$s</string>
     <string name="preview_recording_length">Recording: %1$s</string>
-    <string name="preview_range_hint">Drag the blue window to pick the section. The saved video stays whole.</string>
-    <string name="preview_range_whole">The sticker uses the whole recording.</string>
+    <string name="preview_range_hint">Drag the section to move it, pull the two blue handles to make it longer or shorter. The saved video stays whole.</string>
+    <string name="preview_range_whole">The sticker uses the whole recording. Pull the blue handles to shorten it.</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_theme">Theme</string>
@@ -162,7 +162,7 @@
 
     <string name="preview_mode_loop">One round</string>
     <string name="preview_mode_free">Free section</string>
-    <string name="preview_loop_hint">The video repeats every %1$s. The sticker uses one round only, so it does not come out double.</string>
+    <string name="preview_loop_hint">The video repeats every %1$s. The sticker uses one round only, so it does not come out double. You can move the section or pull the blue handles.</string>
 
     <string name="preview_save_photo">Save picture</string>
     <string name="preview_photo_saved">Picture saved in Pictures/ClipSticker.</string>
