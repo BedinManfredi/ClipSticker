@@ -37,11 +37,13 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun hasGalleryCopy(file: File): Boolean = repository.hasGalleryCopy(file)
+    fun hasGalleryCopy(files: Collection<File>): Boolean = files.any { repository.hasGalleryCopy(it) }
 
-    fun delete(file: File, alsoFromGallery: Boolean) {
+    fun delete(files: Collection<File>, alsoFromGallery: Boolean) {
         viewModelScope.launch {
-            val galleryDeleted = withContext(Dispatchers.IO) { repository.delete(file, alsoFromGallery) }
+            val galleryDeleted = withContext(Dispatchers.IO) {
+                files.map { repository.delete(it, alsoFromGallery) }.all { it }
+            }
             _uiState.update {
                 it.copy(message = if (galleryDeleted) null else UiText(R.string.recording_gallery_failed))
             }

@@ -37,6 +37,10 @@ Testo `body` secondario che dice cosa manca e come rimediare, più eventuale pul
 
 Card al centro su sfondo scurito: titolo, testo breve, un'azione principale e una via d'uscita a testo. Per cose che non possono stare nella schermata (avviso di versione nuova) e per le conferme di eliminazione. Con una seconda azione le azioni vanno in colonna. Variante con campo di testo per i nomi (nuovo pacchetto, rinomina).
 
+## Segno di selezione
+
+Cerchio da 24 dp: vuoto con bordo `outline`, oppure pieno `primary` con la spunta. Compare su tutti gli elementi quando è attiva una selezione multipla.
+
 ## Barra in basso
 
 Tre voci con icona a linea e etichetta: `accent` quella attiva, `onSurfaceVariant` le altre. Fondo `surface`, bordo sottile sopra.

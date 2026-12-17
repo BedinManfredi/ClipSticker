@@ -50,7 +50,9 @@ class PackViewModel(application: Application, savedStateHandle: SavedStateHandle
 
     fun rename(name: String) = change { repository.rename(packId, name) }
 
-    fun deleteSticker(sticker: File) = change { repository.deleteSticker(packId, sticker) }
+    fun deleteStickers(stickers: List<File>) = change {
+        stickers.forEach { repository.deleteSticker(packId, it) }
+    }
 
     fun deletePack() = change { repository.delete(packId) }
 

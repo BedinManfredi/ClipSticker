@@ -137,12 +137,11 @@
     <string name="pack_delete">Elimina pacchetto</string>
     <string name="pack_delete_title">Eliminare questo pacchetto?</string>
     <string name="pack_delete_text">I suoi sticker vengono eliminati dal telefono. Se il pacchetto è in WhatsApp, toglilo anche da lì.</string>
-    <string name="pack_sticker_delete_title">Eliminare questo sticker?</string>
-    <string name="pack_sticker_delete_text">Viene eliminato dal telefono e tolto dal pacchetto.</string>
-    <string name="pack_long_press_hint">Tieni premuto uno sticker per eliminarlo.</string>
+    <string name="pack_sticker_delete_text">Vengono eliminati dal telefono e tolti dal pacchetto.</string>
+    <string name="pack_long_press_hint">Tieni premuto uno sticker per selezionarlo, poi tocca gli altri: puoi eliminarne più di uno insieme.</string>
     <string name="pack_empty">Ancora nessuno sticker in questo pacchetto. Fai una registrazione e tocca \"Crea sticker\".</string>
 
-    <string name="recordings_hint">Le registrazioni restano nell\'app finché non le elimini. Aprine una per creare un altro sticker o salvare il video.</string>
+    <string name="recordings_hint">Le registrazioni restano nell\'app finché non le elimini. Aprine una per creare un altro sticker o salvare il video. Tienine premuta una per selezionarne più d\'una.</string>
     <string name="recording_delete_title">Eliminare questa registrazione?</string>
     <string name="recording_delete_text">Viene eliminata dal telefono. Gli sticker che ne hai ricavato restano.</string>
     <string name="recording_delete_gallery">Elimina anche dalla galleria</string>
@@ -163,6 +162,19 @@
     <string name="chooser_none">Nessun pacchetto può ricevere questo sticker: WhatsApp tiene separati gli sticker animati e quelli fermi. Creane uno nuovo.</string>
     <string name="recording_photo">Foto</string>
     <string name="recording_error_photo">Foto non riuscita. Riprova.</string>
+
+    <plurals name="selection_count">
+        <item quantity="one">%1$d selezionato</item>
+        <item quantity="other">%1$d selezionati</item>
+    </plurals>
+    <plurals name="pack_stickers_delete_title">
+        <item quantity="one">Eliminare questo sticker?</item>
+        <item quantity="other">Eliminare %1$d sticker?</item>
+    </plurals>
+    <plurals name="recordings_delete_title">
+        <item quantity="one">Eliminare questa registrazione?</item>
+        <item quantity="other">Eliminare %1$d registrazioni?</item>
+    </plurals>
 
     <string name="recording_channel_name">Registrazione</string>
     <string name="recording_notification_selecting_title">Seleziona l\'area</string>

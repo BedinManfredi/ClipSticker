@@ -33,7 +33,7 @@ Barra in basso con tre sezioni: Registra, Sticker, Registrazioni. La sezione Reg
 
 ## Eliminare
 
-Sempre con un pop-up di conferma che dice cosa si perde. Registrazione: se ne esiste una copia in galleria, il pop-up offre anche "Elimina anche dalla galleria". Pacchetto: il pop-up ricorda di toglierlo anche da WhatsApp.
+Sempre con un pop-up di conferma che dice cosa si perde. Sticker (dentro un pacchetto) e registrazioni si possono eliminare in blocco: una pressione lunga seleziona il primo, poi un tocco aggiunge o toglie gli altri; in alto compaiono quanti sono selezionati e il cestino; "indietro" annulla la selezione. Registrazione: se ne esiste una copia in galleria, il pop-up offre anche "Elimina anche dalla galleria". Pacchetto: il pop-up ricorda di toglierlo anche da WhatsApp.
 
 ## Aree trovate da sole
 

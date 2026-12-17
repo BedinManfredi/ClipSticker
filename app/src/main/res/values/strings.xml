@@ -144,12 +144,11 @@
     <string name="pack_delete">Delete pack</string>
     <string name="pack_delete_title">Delete this pack?</string>
     <string name="pack_delete_text">Its stickers are deleted from the phone. If the pack is in WhatsApp, remove it there too.</string>
-    <string name="pack_sticker_delete_title">Delete this sticker?</string>
-    <string name="pack_sticker_delete_text">It is deleted from the phone and removed from the pack.</string>
-    <string name="pack_long_press_hint">Press and hold a sticker to delete it.</string>
+    <string name="pack_sticker_delete_text">They are deleted from the phone and removed from the pack.</string>
+    <string name="pack_long_press_hint">Press and hold a sticker to select it, then tap the others: you can delete several at once.</string>
     <string name="pack_empty">No stickers in this pack yet. Make a recording and tap \"Create sticker\".</string>
 
-    <string name="recordings_hint">Recordings stay in the app until you delete them. Open one to create another sticker or save the video.</string>
+    <string name="recordings_hint">Recordings stay in the app until you delete them. Open one to create another sticker or save the video. Press and hold one to select several.</string>
     <string name="recording_delete_title">Delete this recording?</string>
     <string name="recording_delete_text">It is deleted from the phone. The stickers you made from it stay.</string>
     <string name="recording_delete_gallery">Delete from the gallery too</string>
@@ -170,6 +169,19 @@
     <string name="chooser_none">No pack can take this sticker: WhatsApp keeps animated and still stickers in separate packs. Create a new one.</string>
     <string name="recording_photo">Photo</string>
     <string name="recording_error_photo">Photo not taken. Try again.</string>
+
+    <plurals name="selection_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="pack_stickers_delete_title">
+        <item quantity="one">Delete this sticker?</item>
+        <item quantity="other">Delete %1$d stickers?</item>
+    </plurals>
+    <plurals name="recordings_delete_title">
+        <item quantity="one">Delete this recording?</item>
+        <item quantity="other">Delete %1$d recordings?</item>
+    </plurals>
 
     <string name="recording_channel_name">Recording</string>
     <string name="recording_notification_selecting_title">Select the area</string>

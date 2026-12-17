@@ -1,6 +1,7 @@
 package com.bedinmanfredi.clipsticker.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -119,4 +121,26 @@ fun ProgressBar(progress: Float, modifier: Modifier = Modifier) {
         color = ClipTheme.colors.primary,
         trackColor = ClipTheme.colors.outline
     )
+}
+
+/** Round mark of a selectable item: empty, or filled with a tick when selected. */
+@Composable
+fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
+    val colors = ClipTheme.colors
+    Box(
+        modifier
+            .size(Sizes.icon)
+            .background(if (selected) colors.primary else colors.surface, CircleShape)
+            .border(Sizes.buttonBorder, if (selected) colors.primary else colors.outline, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        if (selected) {
+            Icon(
+                painter = painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = colors.onPrimary
+            )
+        }
+    }
 }

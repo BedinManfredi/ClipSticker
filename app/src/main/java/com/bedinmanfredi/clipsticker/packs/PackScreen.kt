@@ -1,10 +1,12 @@
 package com.bedinmanfredi.clipsticker.packs
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +40,7 @@ import com.bedinmanfredi.clipsticker.ui.components.IconAction
 import com.bedinmanfredi.clipsticker.ui.components.PrimaryButton
 import com.bedinmanfredi.clipsticker.ui.components.ScreenHeader
 import com.bedinmanfredi.clipsticker.ui.components.SectionHeader
+import com.bedinmanfredi.clipsticker.ui.components.SelectionMark
 import com.bedinmanfredi.clipsticker.ui.components.TextAction
 import com.bedinmanfredi.clipsticker.ui.components.TextFieldDialog
 import com.bedinmanfredi.clipsticker.ui.theme.ClipShapes
@@ -54,7 +57,10 @@ fun PackScreen(onBack: () -> Unit, viewModel: PackViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var renaming by remember { mutableStateOf(false) }
     var deletingPack by remember { mutableStateOf(false) }
-    var stickerToDelete by remember { mutableStateOf<File?>(null) }
+    // Stickers picked for deletion: a long press picks the first, then a tap adds or removes.
+    var selected by remember { mutableStateOf(emptySet<File>()) }
+    var deletingStickers by remember { mutableStateOf(false) }
+    BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
 
     LaunchedEffect(state.gone) {
         if (state.gone) onBack()
@@ -73,12 +79,25 @@ fun PackScreen(onBack: () -> Unit, viewModel: PackViewModel = viewModel()) {
             Modifier.fillMaxSize().padding(padding).padding(Spacing.l),
             verticalArrangement = Arrangement.spacedBy(Spacing.m)
         ) {
-            ScreenHeader(title = pack?.name.orEmpty(), onBack = onBack) {
-                IconAction(
-                    painter = painterResource(R.drawable.ic_edit),
-                    contentDescription = stringResource(R.string.pack_rename),
-                    onClick = { renaming = true }
-                )
+            if (selected.isEmpty()) {
+                ScreenHeader(title = pack?.name.orEmpty(), onBack = onBack) {
+                    IconAction(
+                        painter = painterResource(R.drawable.ic_edit),
+                        contentDescription = stringResource(R.string.pack_rename),
+                        onClick = { renaming = true }
+                    )
+                }
+            } else {
+                ScreenHeader(
+                    title = pluralStringResource(R.plurals.selection_count, selected.size, selected.size),
+                    onBack = { selected = emptySet() }
+                ) {
+                    IconAction(
+                        painter = painterResource(R.drawable.ic_delete),
+                        contentDescription = stringResource(R.string.common_delete),
+                        onClick = { deletingStickers = true }
+                    )
+                }
             }
             SectionHeader(
                 title = pluralStringResource(R.plurals.pack_sticker_count, state.stickers.size, state.stickers.size),
@@ -91,14 +110,22 @@ fun PackScreen(onBack: () -> Unit, viewModel: PackViewModel = viewModel()) {
                 verticalArrangement = Arrangement.spacedBy(Spacing.s)
             ) {
                 items(state.stickers, key = { it.path }) { sticker ->
-                    FileImage(
-                        file = sticker,
-                        loader = viewModel::thumbnail,
-                        modifier = Modifier
+                    val isSelected = sticker in selected
+                    val toggle = { selected = if (isSelected) selected - sticker else selected + sticker }
+                    Box(
+                        Modifier
                             .aspectRatio(1f)
                             .clip(ClipShapes.card)
-                            .combinedClickable(onClick = {}, onLongClick = { stickerToDelete = sticker })
-                    )
+                            .combinedClickable(
+                                onClick = { if (selected.isNotEmpty()) toggle() },
+                                onLongClick = toggle
+                            )
+                    ) {
+                        FileImage(file = sticker, loader = viewModel::thumbnail, modifier = Modifier.fillMaxSize())
+                        if (selected.isNotEmpty()) {
+                            SelectionMark(isSelected, Modifier.align(Alignment.TopEnd).padding(Spacing.s))
+                        }
+                    }
                 }
             }
             Text(
@@ -137,17 +164,18 @@ fun PackScreen(onBack: () -> Unit, viewModel: PackViewModel = viewModel()) {
             onDismiss = { renaming = false }
         )
     }
-    stickerToDelete?.let { sticker ->
+    if (deletingStickers) {
         ClipDialog(
-            title = stringResource(R.string.pack_sticker_delete_title),
+            title = pluralStringResource(R.plurals.pack_stickers_delete_title, selected.size, selected.size),
             text = stringResource(R.string.pack_sticker_delete_text),
             confirmLabel = stringResource(R.string.common_delete),
             onConfirm = {
-                viewModel.deleteSticker(sticker)
-                stickerToDelete = null
+                viewModel.deleteStickers(selected.toList())
+                selected = emptySet()
+                deletingStickers = false
             },
             dismissLabel = stringResource(R.string.common_cancel),
-            onDismiss = { stickerToDelete = null }
+            onDismiss = { deletingStickers = false }
         )
     }
     if (deletingPack) {
