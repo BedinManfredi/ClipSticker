@@ -1,4 +1,4 @@
-package com.bedinmanfredi.clipsticker
+package com.bedinmanfredi.clipsticker.recording
 
 import android.graphics.Rect
 import android.graphics.SurfaceTexture
@@ -30,8 +30,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Cattura lo schermo intero su una SurfaceTexture e disegna nell'encoder H.264 solo
- * il rettangolo restituito da [cropProvider] (letto a ogni fotogramma: il riquadro si può spostare).
+ * Captures the whole screen into a SurfaceTexture and draws into the H.264 encoder only the
+ * rectangle returned by [cropProvider], read on every frame so the frame can be moved while recording.
  */
 class ScreenCropRecorder(
     private val projection: MediaProjection,
@@ -70,7 +70,7 @@ class ScreenCropRecorder(
             }
         """
 
-        /** Dimensione d'uscita supportata dall'encoder, multipla di 16, lato lungo ≤ 1920. */
+        /** Output size supported by the encoder: multiple of 16, long side at most 1920. */
         fun outputSize(cropW: Int, cropH: Int): Pair<Int, Int> {
             val codec = MediaCodec.createEncoderByType(MIME)
             try {
@@ -133,7 +133,7 @@ class ScreenCropRecorder(
         }
     }
 
-    /** Ferma la registrazione; [onDone] riceve true se l'MP4 è valido. */
+    /** Stops recording; [onDone] receives true when the MP4 is valid. */
     fun stop(onDone: (Boolean) -> Unit) {
         handler.post {
             stopping = true
@@ -213,7 +213,7 @@ class ScreenCropRecorder(
             GLES20.glVertexAttribPointer(aTex, 2, GLES20.GL_FLOAT, false, 0, texCoords)
 
             GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(program, "uSt"), 1, false, stMatrix, 0)
-            // Coordinate texture con origine in basso a sinistra.
+            // Texture coordinates have their origin at the bottom left.
             GLES20.glUniform4f(
                 GLES20.glGetUniformLocation(program, "uCrop"),
                 r.left.toFloat() / screenW,
@@ -271,9 +271,9 @@ class ScreenCropRecorder(
 
     private fun setupEgl(window: Surface) {
         eglDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
-        check(eglDisplay != EGL14.EGL_NO_DISPLAY) { "EGL display non disponibile" }
+        check(eglDisplay != EGL14.EGL_NO_DISPLAY) { "EGL display not available" }
         val version = IntArray(2)
-        check(EGL14.eglInitialize(eglDisplay, version, 0, version, 1)) { "eglInitialize fallito" }
+        check(EGL14.eglInitialize(eglDisplay, version, 0, version, 1)) { "eglInitialize failed" }
         val attribs = intArrayOf(
             EGL14.EGL_RED_SIZE, 8,
             EGL14.EGL_GREEN_SIZE, 8,
@@ -286,13 +286,13 @@ class ScreenCropRecorder(
         val configs = arrayOfNulls<EGLConfig>(1)
         val num = IntArray(1)
         EGL14.eglChooseConfig(eglDisplay, attribs, 0, configs, 0, 1, num, 0)
-        check(num[0] > 0) { "Nessuna configurazione EGL registrabile" }
+        check(num[0] > 0) { "No recordable EGL config" }
         eglContext = EGL14.eglCreateContext(
             eglDisplay, configs[0], EGL14.EGL_NO_CONTEXT,
             intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0,
         )
         eglSurface = EGL14.eglCreateWindowSurface(eglDisplay, configs[0], window, intArrayOf(EGL14.EGL_NONE), 0)
-        check(EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) { "eglMakeCurrent fallito" }
+        check(EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) { "eglMakeCurrent failed" }
     }
 
     private fun buildProgram(): Int {

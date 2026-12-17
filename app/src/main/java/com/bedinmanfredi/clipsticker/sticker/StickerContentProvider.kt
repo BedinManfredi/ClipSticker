@@ -1,4 +1,4 @@
-package com.bedinmanfredi.clipsticker
+package com.bedinmanfredi.clipsticker.sticker
 
 import android.content.ContentProvider
 import android.content.ContentValues
@@ -8,9 +8,10 @@ import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import com.bedinmanfredi.clipsticker.R
 import java.io.File
 
-/** Provider letto da WhatsApp, secondo il contratto del sample ufficiale degli sticker. */
+/** Provider read by WhatsApp, following the contract of the official sticker sample app. */
 class StickerContentProvider : ContentProvider() {
 
     companion object {
@@ -53,35 +54,40 @@ class StickerContentProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
 
     override fun query(
-        uri: Uri, projection: Array<out String>?, selection: String?,
-        selectionArgs: Array<out String>?, sortOrder: String?,
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?,
     ): Cursor? {
         val ctx = context ?: return null
+        val repository = StickerPackRepository(ctx)
         return when (matcher.match(uri)) {
-            METADATA -> metadataCursor(StickerStore.packs(ctx))
-            METADATA_SINGLE -> metadataCursor(listOfNotNull(StickerStore.find(ctx, uri.lastPathSegment ?: "")))
+            METADATA -> metadataCursor(repository.packs())
+            METADATA_SINGLE -> metadataCursor(listOfNotNull(repository.find(uri.lastPathSegment ?: "")))
             STICKERS -> {
-                val pack = StickerStore.find(ctx, uri.lastPathSegment ?: "")
+                val pack = repository.find(uri.lastPathSegment ?: "")
+                val accessibilityText = ctx.getString(R.string.sticker_accessibility_text)
                 MatrixCursor(STICKER_COLUMNS).apply {
-                    pack?.stickers?.forEach { addRow(arrayOf<Any>(it.name, "🎬,😂", "Sticker animato")) }
+                    pack?.stickers?.forEach { addRow(arrayOf<Any>(it.name, "🎬,😂", accessibilityText)) }
                 }
             }
             else -> null
         }
     }
 
-    private fun metadataCursor(packs: List<StickerStore.Pack>): Cursor =
+    private fun metadataCursor(packs: List<StickerPack>): Cursor =
         MatrixCursor(METADATA_COLUMNS).apply {
-            packs.forEach { p ->
+            packs.forEach { pack ->
                 addRow(
                     arrayOf<Any>(
-                        p.id, p.name, StickerStore.PUBLISHER, StickerStore.TRAY_FILE,
+                        pack.id, pack.name, StickerPackRepository.PUBLISHER, StickerPackRepository.TRAY_FILE,
                         "", "", "", "", "", "",
-                        // Cambia a ogni sticker aggiunto: WhatsApp ricarica il pacchetto.
-                        p.stickers.size.toString(),
+                        // Changes whenever a sticker is added, so WhatsApp reloads the pack.
+                        pack.stickers.size.toString(),
                         0,
                         1,
-                    )
+                    ),
                 )
             }
         }
@@ -99,18 +105,24 @@ class StickerContentProvider : ContentProvider() {
         val ctx = context ?: return null
         val segments = uri.pathSegments
         if (segments.size != 3) return null
-        val pack = StickerStore.find(ctx, segments[1]) ?: return null
+        val pack = StickerPackRepository(ctx).find(segments[1]) ?: return null
         val name = segments[2]
         if (name.contains('/') || name.contains("..")) return null
         val file = File(pack.dir, name)
         if (!file.exists()) return null
-        val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-        return AssetFileDescriptor(pfd, 0, AssetFileDescriptor.UNKNOWN_LENGTH)
+        val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        return AssetFileDescriptor(descriptor, 0, AssetFileDescriptor.UNKNOWN_LENGTH)
     }
 
     override fun insert(uri: Uri, values: ContentValues?): Uri? = throw UnsupportedOperationException()
+
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int =
         throw UnsupportedOperationException()
-    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int =
-        throw UnsupportedOperationException()
+
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = throw UnsupportedOperationException()
 }

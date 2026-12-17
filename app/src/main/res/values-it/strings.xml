@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_add_to_whatsapp">Aggiungi / aggiorna in WhatsApp</string>
+    <string name="common_whatsapp_not_installed">WhatsApp non è installato.</string>
+    <string name="common_whatsapp_open_failed">Impossibile aprire WhatsApp. Riprova.</string>
+    <string name="common_whatsapp_rejected">WhatsApp ha rifiutato il pacchetto: %1$s</string>
+
+    <string name="home_overlay_permission_text">Serve il permesso \"Mostra sopra altre app\" per mostrare la cornice.</string>
+    <string name="home_overlay_permission_action">Concedi</string>
+    <string name="home_notifications_text">Consenti le notifiche per vedere il pulsante Stop durante la registrazione.</string>
+    <string name="home_notifications_action">Consenti</string>
+    <string name="home_start_recording">Avvia registrazione</string>
+    <string name="home_add_tile">Aggiungi il riquadro alla tendina</string>
+    <string name="home_add_tile_hint">Puoi aggiungere il riquadro ClipSticker dalla matita della tendina.</string>
+    <string name="home_tile_added">Riquadro aggiunto</string>
+    <string name="home_tile_already_added">Il riquadro è già nella tendina</string>
+    <string name="home_stickers_title">Sticker</string>
+    <string name="home_stickers_empty">Nessuno sticker. Fai una registrazione e tocca \"Crea sticker\".</string>
+    <string name="home_pack_count">%1$d/%2$d sticker</string>
+    <string name="home_pack_missing">WhatsApp accetta pacchetti da almeno %1$d sticker: ne mancano %2$d.</string>
+    <string name="home_recordings_title">Registrazioni</string>
+    <string name="home_recordings_empty">Ancora nessuna registrazione.</string>
+    <string name="home_recording_delete">Elimina</string>
+
+    <string name="preview_title">Anteprima</string>
+    <string name="preview_not_found">Registrazione non trovata.</string>
+    <string name="preview_duration">Durata: %1$s</string>
+    <string name="preview_save_video">Salva video</string>
+    <string name="preview_create_sticker">Crea sticker</string>
+    <string name="preview_sticker_range_title">Tratto per lo sticker (max %1$s)</string>
+    <string name="preview_sticker_range">Da %1$s a %2$s</string>
+    <string name="preview_generate_sticker">Genera sticker</string>
+    <string name="preview_video_saved">Video salvato in Movies/ClipSticker.</string>
+    <string name="preview_video_save_failed">Video non salvato. Riprova.</string>
+    <string name="preview_sticker_created">Sticker creato (%1$d KB, %2$d fps) in %3$s: %4$d/%5$d.</string>
+    <string name="preview_sticker_created_missing">Sticker creato (%1$d KB, %2$d fps) in %3$s: %4$d/%5$d. Ne servono ancora %6$d per aggiungere il pacchetto a WhatsApp.</string>
+    <string name="preview_error_too_heavy">Sticker troppo pesante. Scegli un tratto più corto o registra un\'area più piccola.</string>
+    <string name="preview_error_no_frames">Registrazione illeggibile. Rifalla.</string>
+    <string name="preview_error_generic">Sticker non creato. Riprova.</string>
+    <string name="preview_close">Chiudi</string>
+
+    <string name="recording_channel_name">Registrazione</string>
+    <string name="recording_notification_selecting_title">Seleziona l\'area</string>
+    <string name="recording_notification_selecting_text">Sposta la cornice, poi tocca registra</string>
+    <string name="recording_notification_recording_title">Registrazione in corso</string>
+    <string name="recording_notification_recording_text">Tocca Stop per terminare</string>
+    <string name="recording_action_stop">Stop</string>
+    <string name="recording_action_cancel">Annulla</string>
+    <string name="recording_ready_title">Registrazione pronta</string>
+    <string name="recording_ready_text">Tocca per creare un video o uno sticker</string>
+    <string name="recording_error_permission">Cattura dello schermo non consentita. Riparti da capo.</string>
+    <string name="recording_error_encoder">Questo telefono non riesce a registrare quest\'area. Prova un\'altra dimensione.</string>
+    <string name="recording_error_generic">Registrazione non riuscita. Riprova.</string>
+    <string name="recording_error_empty">Registrazione vuota: sullo schermo non si è mosso niente. Riprova.</string>
+    <string name="recording_overlay_permission_needed">Concedi prima il permesso \"Mostra sopra altre app\".</string>
+
+    <string name="overlay_move">Sposta la cornice</string>
+    <string name="overlay_resize">Ridimensiona la cornice</string>
+    <string name="overlay_record">Registra</string>
+    <string name="overlay_stop">Ferma</string>
+    <string name="overlay_close">Chiudi</string>
+
+    <string name="tile_subtitle_idle">Registra area</string>
+    <string name="tile_subtitle_cancel">Annulla</string>
+    <string name="tile_subtitle_stop">Stop</string>
+
+    <string name="sticker_accessibility_text">Sticker animato</string>
+</resources>

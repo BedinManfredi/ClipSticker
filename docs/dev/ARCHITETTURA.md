@@ -14,27 +14,57 @@ Pulsante in MainActivity ───────────┴─> ProjectionRequ
                                           v
                                     PreviewActivity: Salva video | Crea sticker (StickerMaker)
                                           v
-                                    StickerStore (file) ← StickerContentProvider (letto da WhatsApp)
+                                    StickerPackRepository (file) ← StickerContentProvider (letto da WhatsApp)
 ```
 
-## File
+## Strati (MVVM)
 
-| File | Ruolo |
+Non c'è un server: gli strati vivono tutti nel dispositivo.
+
+| Strato | Ruolo | Paragone web |
+|---|---|---|
+| **Screen** (Compose) | Disegna lo stato e inoltra gli eventi. Nessuna logica | Componenti |
+| **ViewModel** | Tiene lo stato della schermata (`XxxUiState`, `StateFlow`), riceve gli eventi, chiama i repository | Store |
+| **Repository** | Legge e scrive i dati sul dispositivo (file, MediaStore) | Back-end / API |
+| **Service** | Codice che gira senza schermate aperte: la registrazione | — |
+
+Lo stato scende (ViewModel → Screen), gli eventi salgono (Screen → ViewModel). I messaggi per l'utente viaggiano come `UiText` (id di risorsa + argomenti), mai come testo.
+
+## Package e file
+
+Radice: `com.bedinmanfredi.clipsticker`
+
+| Percorso | Ruolo |
 |---|---|
-| `MainActivity.kt` | Home: permessi (overlay, notifiche), avvio, aggiunta riquadro tendina (API 33+), pacchetti sticker, elenco registrazioni |
-| `ClipTileService.kt` | Riquadro Impostazioni rapide: avvia, oppure Stop/Annulla se una sessione è attiva |
-| `ProjectionRequestActivity.kt` | Chiede il consenso alla cattura e avvia `RecorderService`. Senza permesso overlay rimanda alla home |
-| `RecorderService.kt` | Macchina a stati `IDLE → SELECTING → RECORDING → FINISHING → IDLE`; notifica fissa; apre l'anteprima a fine registrazione |
-| `OverlayController.kt` | Tre finestre overlay: cornice (non toccabile, alpha 0.8), barra comandi ✥ ●/■ ✕, maniglia ⤡ |
-| `ScreenCropRecorder.kt` | VirtualDisplay → SurfaceTexture (OES) → shader che ritaglia → superficie dell'encoder H.264 → MediaMuxer |
-| `PreviewActivity.kt` | Riproduzione, salvataggio in galleria, scelta della finestra sticker (max 10 s), generazione |
-| `StickerMaker.kt` | Estrae fotogrammi, adatta a 512×512, prova combinazioni fps/qualità fino a stare sotto 500 KB |
-| `AnimatedWebp.kt` | Assembla il WebP animato (VP8X + ANIM + ANMF) dai WebP statici dell'encoder di sistema |
-| `StickerStore.kt` | Pacchetti su disco: `filesDir/stickers/packN/sNNN.webp` + `tray.png` |
-| `StickerContentProvider.kt` | Contratto WhatsApp per leggere pacchetti e file |
-| `WhatsApp.kt` | Intent `ENABLE_STICKER_PACK` e lettura dell'esito |
-| `Recordings.kt` | MP4 in `filesDir/recordings`, durata, copia in `Movies/ClipSticker` via MediaStore |
-| `Theme.kt` | Tema Material 3 (colori dinamici da Android 12) |
+| `MainActivity.kt` | Ospita `HomeScreen` |
+| `home/HomeScreen.kt`, `HomeViewModel.kt` | Home: permessi, avvio, riquadro nella tendina, pacchetti, registrazioni |
+| `preview/PreviewActivity.kt`, `PreviewScreen.kt`, `PreviewViewModel.kt` | Anteprima: salvataggio in galleria, scelta del tratto (max 10 s), generazione sticker. Il ViewModel riceve il percorso dal `SavedStateHandle` (extra dell'intent) |
+| `recording/ClipTileService.kt` | Riquadro nella tendina: avvia, oppure Stop/Annulla se una sessione è attiva |
+| `recording/ProjectionRequestActivity.kt` | Chiede il consenso alla cattura e avvia `RecorderService` |
+| `recording/RecorderService.kt` | Macchina a stati `IDLE → SELECTING → RECORDING → FINISHING → IDLE`; notifica fissa; apre l'anteprima |
+| `recording/OverlayController.kt` | Tre finestre overlay: cornice (non toccabile, alpha 0.8), barra comandi, maniglia |
+| `recording/ScreenCropRecorder.kt` | VirtualDisplay → SurfaceTexture (OES) → shader che ritaglia → encoder H.264 → MediaMuxer |
+| `sticker/StickerMaker.kt` | Estrae fotogrammi, adatta a 512×512, prova fps/qualità fino a stare sotto 500 KB. Errori come `StickerException(Reason)` |
+| `sticker/AnimatedWebp.kt` | Assembla il WebP animato dai WebP statici dell'encoder di sistema |
+| `sticker/StickerPackRepository.kt` | Pacchetti su disco: `filesDir/stickers/packN/sNNN.webp` + `tray.png` |
+| `sticker/StickerContentProvider.kt` | Contratto WhatsApp per leggere pacchetti e file |
+| `sticker/WhatsApp.kt` | Intent `ENABLE_STICKER_PACK` e lettura dell'esito |
+| `data/RecordingRepository.kt` | MP4 in `filesDir/recordings`, durata, copia in `Movies/ClipSticker` |
+| `ui/UiText.kt` | Messaggio per l'utente come risorsa |
+| `ui/theme/Theme.kt` | Tema (ancora Material dinamico: i token arrivano al passo 2) |
+
+Testi: `res/values/strings.xml` (inglese, riserva) e `res/values-it/strings.xml` (italiano).
+
+## Regole
+
+- Una funzionalità non importa le schermate di un'altra; ciò che è condiviso sta in `data/` o `ui/`.
+- Le schermate non toccano mai file o API di sistema per i dati: passano dal ViewModel. Restano nella schermata solo le azioni di interfaccia (aprire un'activity, lanciare una richiesta di permesso).
+- L'overlay non è Compose (sono View in finestre di sistema).
+- Nessuna iniezione delle dipendenze: i repository si creano con il `Context` dove servono.
+
+## Ancora da creare
+
+`onboarding/` (primo avvio e tour), `settings/` (tema, rivedi il tour, con preferenze in DataStore), `ui/components/` e i token in `ui/theme/`.
 
 ## Punti delicati
 
@@ -48,43 +78,3 @@ Pulsante in MainActivity ───────────┴─> ProjectionRequ
 - **Fotogrammi.** VirtualDisplay produce fotogrammi solo quando lo schermo cambia; i timestamp sono reali, quindi le pause restano pause.
 - **Audio.** Non registrato.
 
----
-
-# Architettura obiettivo (decisa il 17/12/2026, da applicare)
-
-Quanto sopra descrive il codice **com'è oggi**: un package unico, con la logica dentro le schermate. La struttura decisa è questa; il refactor è in backlog.
-
-## Strati (MVVM)
-
-Non c'è un server: gli strati vivono tutti nel dispositivo.
-
-| Strato | Ruolo | Paragone web |
-|---|---|---|
-| **Screen** (Compose) | Disegna lo stato e inoltra gli eventi. Nessuna logica | Componenti |
-| **ViewModel** | Tiene lo stato della schermata (`UiState`), riceve gli eventi, chiama i repository | Store |
-| **Repository** | Legge e scrive i dati sul dispositivo (file, MediaStore, preferenze) | Back-end / API |
-| **Service** | Codice che gira senza schermate aperte: la registrazione | — |
-
-Lo stato scende (ViewModel → Screen), gli eventi salgono (Screen → ViewModel). Le schermate non toccano mai file o API di sistema direttamente.
-
-## Package per funzionalità
-
-```
-com.bedinmanfredi.clipsticker
-├── recording/     service, overlay, recorder (crop live), tile, richiesta consenso
-├── sticker/       creazione sticker, WebP animato, pacchetti, provider WhatsApp
-├── home/          HomeScreen + HomeViewModel
-├── preview/       PreviewScreen + PreviewViewModel
-├── onboarding/    primo avvio e tour
-├── settings/      tema, rivedi il tour
-├── data/          repository condivisi (registrazioni, preferenze)
-└── ui/
-    ├── theme/     token: colori, tipografia, spaziature, forme
-    └── components/ componenti riutilizzabili (vedi docs/design/COMPONENTI.md)
-```
-
-## Regole
-
-- Una funzionalità non importa le schermate di un'altra; ciò che è condiviso sta in `data/` o `ui/`.
-- L'overlay non è Compose (sono View in finestre di sistema): usa comunque gli stessi token.
-- Preferenze (tema, primo avvio completato) in DataStore.

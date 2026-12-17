@@ -1,4 +1,4 @@
-package com.bedinmanfredi.clipsticker
+package com.bedinmanfredi.clipsticker.recording
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -15,15 +15,16 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.bedinmanfredi.clipsticker.R
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Riquadro di selezione sopra le altre app: tre finestre overlay.
- * - cornice (non tocca nulla, i tocchi passano all'app sotto), disegnata FUORI dall'area registrata;
- * - barra comandi (sposta / registra-stop / chiudi), sopra o sotto il riquadro;
- * - maniglia di ridimensionamento sull'angolo in basso a destra (nascosta durante la registrazione).
+ * Selection frame shown over other apps, made of three overlay windows:
+ * - the frame (not touchable, touches go through to the app below), drawn OUTSIDE the recorded area;
+ * - the toolbar (move / record-stop / close), above or below the frame;
+ * - the resize handle on the bottom-right corner (hidden while recording).
  */
 class OverlayController(
     private val context: Context,
@@ -45,7 +46,7 @@ class OverlayController(
     private val minSize = dp(48)
     private val handleSize = dp(36)
 
-    /** Area registrata in coordinate schermo. Sostituita (mai modificata) a ogni cambio: letta dal thread di registrazione. */
+    /** Recorded area in screen coordinates. Replaced (never mutated) on change: the recorder thread reads it. */
     @Volatile
     var rect: Rect = Rect(
         (screenW * 0.15).toInt(), (screenH * 0.3).toInt(),
@@ -82,6 +83,10 @@ class OverlayController(
     }
 
     init {
+        moveButton.contentDescription = context.getString(R.string.overlay_move)
+        recButton.contentDescription = context.getString(R.string.overlay_record)
+        closeButton.contentDescription = context.getString(R.string.overlay_close)
+        handleView.contentDescription = context.getString(R.string.overlay_resize)
         recButton.setOnClickListener { if (recording) listener.onStopClicked() else listener.onRecordClicked() }
         closeButton.setOnClickListener { listener.onCloseClicked() }
         installDrag(moveButton) { start, dx, dy -> start.apply { offset(dx, dy) } }
@@ -107,7 +112,7 @@ class OverlayController(
         shown = false
     }
 
-    /** Allinea il riquadro alle dimensioni dell'encoder (multipli di 16) prima di registrare. */
+    /** Aligns the frame to the encoder size (multiples of 16) before recording. */
     fun lockSize(width: Int, height: Int) {
         val r = Rect(rect.left, rect.top, rect.left + width, rect.top + height)
         setRect(clampMove(r))
@@ -116,6 +121,7 @@ class OverlayController(
     fun setRecording(value: Boolean) {
         recording = value
         recButton.text = if (value) "■" else "●"
+        recButton.contentDescription = context.getString(if (value) R.string.overlay_stop else R.string.overlay_record)
         closeButton.visibility = if (value) View.GONE else View.VISIBLE
         handleView.visibility = if (value) View.GONE else View.VISIBLE
         frameView.color = if (value) 0xFFE53935.toInt() else Color.WHITE
@@ -163,7 +169,7 @@ class OverlayController(
         toolbarParams.y = when {
             r.top - border - gap - th >= 0 -> r.top - border - gap - th
             r.bottom + border + gap + th <= screenH -> r.bottom + border + gap
-            else -> r.top + border + gap // nessuno spazio: finisce dentro l'area
+            else -> r.top + border + gap // no room: it ends up inside the recorded area
         }
 
         handleParams.x = (r.right - handleSize / 2).coerceIn(0, screenW - handleSize)

@@ -18,7 +18,7 @@ Android will ask you to allow installs from your browser. The "Display over othe
 4. In the preview: **Save video** (Movies/ClipSticker) or **Create sticker**, picking a section of up to 10 s.
 5. Once you have 3 stickers, the pack can be added to WhatsApp.
 
-Requires Android 10 or later. The interface is currently in Italian; English is planned.
+Requires Android 10 or later.
 
 ## Development
 

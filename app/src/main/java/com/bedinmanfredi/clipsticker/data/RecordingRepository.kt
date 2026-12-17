@@ -1,4 +1,4 @@
-package com.bedinmanfredi.clipsticker
+package com.bedinmanfredi.clipsticker.data
 
 import android.content.ContentValues
 import android.content.Context
@@ -10,36 +10,42 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-object Recordings {
+/** Recordings are MP4 files kept in the app's private storage until the user exports them. */
+class RecordingRepository(context: Context) {
 
-    fun dir(context: Context): File =
-        File(context.filesDir, "recordings").apply { mkdirs() }
+    private val appContext = context.applicationContext
 
-    fun newFile(context: Context): File {
+    private fun dir(): File = File(appContext.filesDir, "recordings").apply { mkdirs() }
+
+    fun newFile(): File {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        return File(dir(context), "clip_$stamp.mp4")
+        return File(dir(), "clip_$stamp.mp4")
     }
 
-    fun list(context: Context): List<File> =
-        dir(context).listFiles { f -> f.extension == "mp4" }
+    fun list(): List<File> =
+        dir().listFiles { f -> f.extension == "mp4" }
             ?.sortedByDescending { it.lastModified() }
             ?: emptyList()
 
+    fun delete(file: File) {
+        file.delete()
+    }
+
     fun durationMs(file: File): Long {
-        val mmr = MediaMetadataRetriever()
+        val retriever = MediaMetadataRetriever()
         return try {
-            mmr.setDataSource(file.path)
-            mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            retriever.setDataSource(file.path)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
         } catch (_: Exception) {
             0L
         } finally {
-            mmr.release()
+            retriever.release()
         }
     }
 
-    /** Copia l'MP4 in Movies/ClipSticker. */
-    fun saveToGallery(context: Context, file: File): Boolean {
-        val resolver = context.contentResolver
+    /** Copies the MP4 to Movies/ClipSticker. Returns false if the copy failed. */
+    fun saveToGallery(file: File): Boolean {
+        val resolver = appContext.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.Video.Media.DISPLAY_NAME, file.name)
             put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
@@ -49,9 +55,12 @@ object Recordings {
         val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         val uri = resolver.insert(collection, values) ?: return false
         return try {
-            resolver.openOutputStream(uri)?.use { out ->
-                file.inputStream().use { it.copyTo(out) }
-            } ?: return false
+            val out = resolver.openOutputStream(uri)
+            if (out == null) {
+                resolver.delete(uri, null, null)
+                return false
+            }
+            out.use { stream -> file.inputStream().use { it.copyTo(stream) } }
             values.clear()
             values.put(MediaStore.Video.Media.IS_PENDING, 0)
             resolver.update(uri, values, null, null)

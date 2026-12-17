@@ -1,4 +1,4 @@
-package com.bedinmanfredi.clipsticker
+package com.bedinmanfredi.clipsticker.recording
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -20,6 +20,10 @@ import android.service.quicksettings.TileService
 import android.util.DisplayMetrics
 import android.view.Display
 import android.widget.Toast
+import androidx.annotation.StringRes
+import com.bedinmanfredi.clipsticker.R
+import com.bedinmanfredi.clipsticker.data.RecordingRepository
+import com.bedinmanfredi.clipsticker.preview.PreviewActivity
 import java.io.File
 
 class RecorderService : Service(), OverlayController.Listener {
@@ -50,7 +54,7 @@ class RecorderService : Service(), OverlayController.Listener {
             context.startForegroundService(intent)
         }
 
-        /** Stop dal riquadro nella tendina: registra → ferma e salva, selezione → annulla. */
+        /** Stop from the Quick Settings tile: recording → stop and save, selecting → cancel. */
         fun stopFromTile(context: Context) {
             context.startService(Intent(context, RecorderService::class.java).setAction(ACTION_STOP))
         }
@@ -116,7 +120,7 @@ class RecorderService : Service(), OverlayController.Listener {
             null
         }
         if (mp == null) {
-            toast("Permesso di registrazione non valido")
+            toast(R.string.recording_error_permission)
             cleanup(); return
         }
         mp.registerCallback(projectionCallback, main)
@@ -145,7 +149,7 @@ class RecorderService : Service(), OverlayController.Listener {
         val ov = overlay ?: return
         val mp = projection ?: return
 
-        // Area multipla di 16 e dimensioni supportate dall'encoder.
+        // Area aligned to multiples of 16 and to a size the encoder supports.
         val r = ov.rect
         val cropW = maxOf(16, (r.width() / 16) * 16)
         val cropH = maxOf(16, (r.height() / 16) * 16)
@@ -153,10 +157,11 @@ class RecorderService : Service(), OverlayController.Listener {
         val (outW, outH) = try {
             ScreenCropRecorder.outputSize(cropW, cropH)
         } catch (e: Exception) {
-            toast("Encoder video non disponibile"); return
+            toast(R.string.recording_error_encoder)
+            return
         }
 
-        val file = Recordings.newFile(this)
+        val file = RecordingRepository(this).newFile()
         outFile = file
         val rec = ScreenCropRecorder(mp, screenW, screenH, densityDpi, outW, outH, file) { ov.rect }
         recorder = rec
@@ -164,8 +169,8 @@ class RecorderService : Service(), OverlayController.Listener {
         ov.setRecording(true)
         updateNotification(recording = true)
         refreshTile()
-        rec.start { error ->
-            toast("Errore di registrazione: ${error.message}")
+        rec.start {
+            toast(R.string.recording_error_generic)
             recorder = null
             cleanup()
         }
@@ -193,7 +198,7 @@ class RecorderService : Service(), OverlayController.Listener {
             if (ok && file != null) {
                 openPreview(file)
             } else {
-                toast("Registrazione vuota: nessun fotogramma catturato")
+                toast(R.string.recording_error_empty)
             }
             cleanup()
         }
@@ -203,20 +208,20 @@ class RecorderService : Service(), OverlayController.Listener {
         val intent = Intent(this, PreviewActivity::class.java)
             .putExtra(PreviewActivity.EXTRA_PATH, file.path)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        // L'overlay è ancora visibile: l'avvio di activity dal servizio è consentito.
+        // The overlay is still visible, so starting an activity from the service is allowed.
         try {
             startActivity(intent)
         } catch (_: Exception) {
         }
-        // Notifica di riserva, nel caso il sistema blocchi l'apertura automatica.
+        // Fallback notification, in case the system blocks the automatic launch.
         val pi = PendingIntent.getActivity(
             this, file.hashCode(), intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_tile)
-            .setContentTitle("Registrazione pronta")
-            .setContentText("Tocca per creare video o sticker")
+            .setContentTitle(getString(R.string.recording_ready_title))
+            .setContentText(getString(R.string.recording_ready_text))
             .setContentIntent(pi)
             .setAutoCancel(true)
             .build()
@@ -252,7 +257,11 @@ class RecorderService : Service(), OverlayController.Listener {
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Registrazione", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(
+                    CHANNEL,
+                    getString(R.string.recording_channel_name),
+                    NotificationManager.IMPORTANCE_LOW,
+                ),
             )
         }
     }
@@ -265,11 +274,31 @@ class RecorderService : Service(), OverlayController.Listener {
         )
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_tile)
-            .setContentTitle(if (recording) "Registrazione in corso" else "Seleziona l'area")
-            .setContentText(if (recording) "Tocca Stop per terminare" else "Sposta il riquadro e premi ●")
+            .setContentTitle(
+                getString(
+                    if (recording) {
+                        R.string.recording_notification_recording_title
+                    } else {
+                        R.string.recording_notification_selecting_title
+                    },
+                ),
+            )
+            .setContentText(
+                getString(
+                    if (recording) {
+                        R.string.recording_notification_recording_text
+                    } else {
+                        R.string.recording_notification_selecting_text
+                    },
+                ),
+            )
             .setOngoing(true)
             .addAction(
-                Notification.Action.Builder(null, if (recording) "Stop" else "Annulla", stopIntent).build()
+                Notification.Action.Builder(
+                    null,
+                    getString(if (recording) R.string.recording_action_stop else R.string.recording_action_cancel),
+                    stopIntent,
+                ).build(),
             )
             .build()
     }
@@ -285,7 +314,7 @@ class RecorderService : Service(), OverlayController.Listener {
         }
     }
 
-    private fun toast(msg: String) {
-        main.post { Toast.makeText(applicationContext, msg, Toast.LENGTH_LONG).show() }
+    private fun toast(@StringRes message: Int) {
+        main.post { Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show() }
     }
 }

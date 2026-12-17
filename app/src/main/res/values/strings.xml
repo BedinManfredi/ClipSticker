@@ -1,3 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ClipSticker</string>
+    <string name="app_name" translatable="false">ClipSticker</string>
+    <string name="format_seconds" translatable="false">%1$.1f s</string>
+    <string name="format_megabytes" translatable="false">%1$.1f MB</string>
+
+    <string name="common_add_to_whatsapp">Add / update in WhatsApp</string>
+    <string name="common_whatsapp_not_installed">WhatsApp is not installed.</string>
+    <string name="common_whatsapp_open_failed">Couldn\'t open WhatsApp. Try again.</string>
+    <string name="common_whatsapp_rejected">WhatsApp rejected the pack: %1$s</string>
+
+    <string name="home_overlay_permission_text">The \"Display over other apps\" permission is needed to show the selection frame.</string>
+    <string name="home_overlay_permission_action">Grant</string>
+    <string name="home_notifications_text">Allow notifications to see the Stop button while recording.</string>
+    <string name="home_notifications_action">Allow</string>
+    <string name="home_start_recording">Start recording</string>
+    <string name="home_add_tile">Add the tile to Quick Settings</string>
+    <string name="home_add_tile_hint">You can add the ClipSticker tile from the pencil icon in Quick Settings.</string>
+    <string name="home_tile_added">Tile added</string>
+    <string name="home_tile_already_added">The tile is already in Quick Settings</string>
+    <string name="home_stickers_title">Stickers</string>
+    <string name="home_stickers_empty">No stickers yet. Record something and tap \"Create sticker\".</string>
+    <string name="home_pack_count">%1$d/%2$d stickers</string>
+    <string name="home_pack_missing">WhatsApp accepts packs with at least %1$d stickers: %2$d more to go.</string>
+    <string name="home_recordings_title">Recordings</string>
+    <string name="home_recordings_empty">No recordings yet.</string>
+    <string name="home_recording_delete">Delete</string>
+
+    <string name="preview_title">Preview</string>
+    <string name="preview_not_found">Recording not found.</string>
+    <string name="preview_duration">Duration: %1$s</string>
+    <string name="preview_save_video">Save video</string>
+    <string name="preview_create_sticker">Create sticker</string>
+    <string name="preview_sticker_range_title">Sticker section (max %1$s)</string>
+    <string name="preview_sticker_range">From %1$s to %2$s</string>
+    <string name="preview_generate_sticker">Generate sticker</string>
+    <string name="preview_video_saved">Video saved in Movies/ClipSticker.</string>
+    <string name="preview_video_save_failed">Couldn\'t save the video. Try again.</string>
+    <string name="preview_sticker_created">Sticker created (%1$d KB, %2$d fps) in %3$s: %4$d/%5$d.</string>
+    <string name="preview_sticker_created_missing">Sticker created (%1$d KB, %2$d fps) in %3$s: %4$d/%5$d. %6$d more needed to add the pack to WhatsApp.</string>
+    <string name="preview_error_too_heavy">Sticker too heavy. Pick a shorter section or record a smaller area.</string>
+    <string name="preview_error_no_frames">Couldn\'t read the recording. Record it again.</string>
+    <string name="preview_error_generic">Couldn\'t create the sticker. Try again.</string>
+    <string name="preview_close">Close</string>
+
+    <string name="recording_channel_name">Recording</string>
+    <string name="recording_notification_selecting_title">Select the area</string>
+    <string name="recording_notification_selecting_text">Move the frame, then tap record</string>
+    <string name="recording_notification_recording_title">Recording in progress</string>
+    <string name="recording_notification_recording_text">Tap Stop to finish</string>
+    <string name="recording_action_stop">Stop</string>
+    <string name="recording_action_cancel">Cancel</string>
+    <string name="recording_ready_title">Recording ready</string>
+    <string name="recording_ready_text">Tap to create a video or a sticker</string>
+    <string name="recording_error_permission">Screen capture wasn\'t allowed. Start again.</string>
+    <string name="recording_error_encoder">This device can\'t record this area. Try a different size.</string>
+    <string name="recording_error_generic">Recording failed. Try again.</string>
+    <string name="recording_error_empty">Empty recording: nothing moved on screen. Try again.</string>
+    <string name="recording_overlay_permission_needed">Grant the \"Display over other apps\" permission first.</string>
+
+    <string name="overlay_move">Move the frame</string>
+    <string name="overlay_resize">Resize the frame</string>
+    <string name="overlay_record">Record</string>
+    <string name="overlay_stop">Stop</string>
+    <string name="overlay_close">Close</string>
+
+    <string name="tile_subtitle_idle">Record area</string>
+    <string name="tile_subtitle_cancel">Cancel</string>
+    <string name="tile_subtitle_stop">Stop</string>
+
+    <string name="sticker_accessibility_text">Animated sticker</string>
 </resources>

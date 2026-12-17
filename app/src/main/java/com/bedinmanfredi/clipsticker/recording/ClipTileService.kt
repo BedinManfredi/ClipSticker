@@ -1,13 +1,14 @@
-package com.bedinmanfredi.clipsticker
+package com.bedinmanfredi.clipsticker.recording
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import android.os.Build
+import com.bedinmanfredi.clipsticker.R
 
-/** Riquadro "ClipSticker" nelle Impostazioni rapide. */
+/** The "ClipSticker" Quick Settings tile. */
 class ClipTileService : TileService() {
 
     override fun onStartListening() {
@@ -25,11 +26,13 @@ class ClipTileService : TileService() {
         val intent = Intent(this, ProjectionRequestActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (Build.VERSION.SDK_INT >= 34) {
-            val pi = PendingIntent.getActivity(
-                this, 0, intent,
+            val pendingIntent = PendingIntent.getActivity(
+                this,
+                0,
+                intent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            startActivityAndCollapse(pi)
+            startActivityAndCollapse(pendingIntent)
         } else {
             @Suppress("DEPRECATION")
             startActivityAndCollapse(intent)
@@ -42,15 +45,15 @@ class ClipTileService : TileService() {
         when (RecorderService.state) {
             RecorderService.State.IDLE -> {
                 tile.state = Tile.STATE_INACTIVE
-                tile.subtitle = "Registra area"
+                tile.subtitle = getString(R.string.tile_subtitle_idle)
             }
             RecorderService.State.SELECTING -> {
                 tile.state = Tile.STATE_ACTIVE
-                tile.subtitle = "Annulla"
+                tile.subtitle = getString(R.string.tile_subtitle_cancel)
             }
             RecorderService.State.RECORDING, RecorderService.State.FINISHING -> {
                 tile.state = Tile.STATE_ACTIVE
-                tile.subtitle = "Stop"
+                tile.subtitle = getString(R.string.tile_subtitle_stop)
             }
         }
         tile.updateTile()
