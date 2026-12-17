@@ -1,0 +1,116 @@
+package com.bedinmanfredi.clipsticker
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.UriMatcher
+import android.content.res.AssetFileDescriptor
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import java.io.File
+
+/** Provider letto da WhatsApp, secondo il contratto del sample ufficiale degli sticker. */
+class StickerContentProvider : ContentProvider() {
+
+    companion object {
+        const val AUTHORITY = "com.bedinmanfredi.clipsticker.stickers"
+
+        private const val METADATA = 1
+        private const val METADATA_SINGLE = 2
+        private const val STICKERS = 3
+        private const val ASSET = 4
+
+        private val METADATA_COLUMNS = arrayOf(
+            "sticker_pack_identifier",
+            "sticker_pack_name",
+            "sticker_pack_publisher",
+            "sticker_pack_icon",
+            "android_play_store_link",
+            "ios_app_download_link",
+            "sticker_pack_publisher_email",
+            "sticker_pack_publisher_website",
+            "sticker_pack_privacy_policy_website",
+            "sticker_pack_license_agreement_website",
+            "image_data_version",
+            "whatsapp_will_not_cache_stickers",
+            "animated_sticker_pack",
+        )
+        private val STICKER_COLUMNS = arrayOf(
+            "sticker_file_name",
+            "sticker_emoji",
+            "sticker_accessibility_text",
+        )
+    }
+
+    private val matcher = UriMatcher(UriMatcher.NO_MATCH).apply {
+        addURI(AUTHORITY, "metadata", METADATA)
+        addURI(AUTHORITY, "metadata/*", METADATA_SINGLE)
+        addURI(AUTHORITY, "stickers/*", STICKERS)
+        addURI(AUTHORITY, "stickers_asset/*/*", ASSET)
+    }
+
+    override fun onCreate(): Boolean = true
+
+    override fun query(
+        uri: Uri, projection: Array<out String>?, selection: String?,
+        selectionArgs: Array<out String>?, sortOrder: String?,
+    ): Cursor? {
+        val ctx = context ?: return null
+        return when (matcher.match(uri)) {
+            METADATA -> metadataCursor(StickerStore.packs(ctx))
+            METADATA_SINGLE -> metadataCursor(listOfNotNull(StickerStore.find(ctx, uri.lastPathSegment ?: "")))
+            STICKERS -> {
+                val pack = StickerStore.find(ctx, uri.lastPathSegment ?: "")
+                MatrixCursor(STICKER_COLUMNS).apply {
+                    pack?.stickers?.forEach { addRow(arrayOf<Any>(it.name, "🎬,😂", "Sticker animato")) }
+                }
+            }
+            else -> null
+        }
+    }
+
+    private fun metadataCursor(packs: List<StickerStore.Pack>): Cursor =
+        MatrixCursor(METADATA_COLUMNS).apply {
+            packs.forEach { p ->
+                addRow(
+                    arrayOf<Any>(
+                        p.id, p.name, StickerStore.PUBLISHER, StickerStore.TRAY_FILE,
+                        "", "", "", "", "", "",
+                        // Cambia a ogni sticker aggiunto: WhatsApp ricarica il pacchetto.
+                        p.stickers.size.toString(),
+                        0,
+                        1,
+                    )
+                )
+            }
+        }
+
+    override fun getType(uri: Uri): String? = when (matcher.match(uri)) {
+        METADATA -> "vnd.android.cursor.dir/vnd.$AUTHORITY.metadata"
+        METADATA_SINGLE -> "vnd.android.cursor.item/vnd.$AUTHORITY.metadata"
+        STICKERS -> "vnd.android.cursor.dir/vnd.$AUTHORITY.stickers"
+        ASSET -> if (uri.lastPathSegment?.endsWith(".png") == true) "image/png" else "image/webp"
+        else -> null
+    }
+
+    override fun openAssetFile(uri: Uri, mode: String): AssetFileDescriptor? {
+        if (matcher.match(uri) != ASSET) return null
+        val ctx = context ?: return null
+        val segments = uri.pathSegments
+        if (segments.size != 3) return null
+        val pack = StickerStore.find(ctx, segments[1]) ?: return null
+        val name = segments[2]
+        if (name.contains('/') || name.contains("..")) return null
+        val file = File(pack.dir, name)
+        if (!file.exists()) return null
+        val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        return AssetFileDescriptor(pfd, 0, AssetFileDescriptor.UNKNOWN_LENGTH)
+    }
+
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = throw UnsupportedOperationException()
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int =
+        throw UnsupportedOperationException()
+    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int =
+        throw UnsupportedOperationException()
+}
