@@ -48,7 +48,7 @@ L'app non mostra mai le aree da sola: le chiama l'utente. Rispetto al mockup B i
 
 Si fa una volta sola, un passo per schermata, con barra "Passo N di 3":
 
-1. **Sopra le altre app** — obbligatorio, nessun "Più tardi". Include il riquadro d'aiuto "Se Android blocca l'interruttore" con i tre passaggi per *Consenti impostazioni con limitazioni* (necessario per le app installate fuori dal Play Store).
+1. **Sopra le altre app** — obbligatorio, nessun "Più tardi". Include il riquadro d'aiuto "Se Android blocca l'interruttore" con i passaggi per *Consenti impostazioni con limitazioni* (necessario per le app installate fuori dal Play Store) e il collegamento "Apri la pagina di OpenSticker", che porta direttamente alla pagina dell'app nelle impostazioni di sistema. L'ultimo tocco (tre puntini → consenti) resta all'utente: Android non permette di saltarlo.
 2. **Notifiche** — spiegare che servono solo per il pulsante Stop. Rimandabile.
 3. **Riquadro nella tendina** — rimandabile.
 4. **Tutto pronto** — primario "Registra un'area", secondario "Vai alla home".

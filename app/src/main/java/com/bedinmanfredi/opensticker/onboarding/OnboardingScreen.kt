@@ -85,7 +85,8 @@ fun OnboardingScreen(onFinished: (startRecording: Boolean) -> Unit, viewModel: O
                     listOf(
                         R.string.onboarding_overlay_help_1,
                         R.string.onboarding_overlay_help_2,
-                        R.string.onboarding_overlay_help_3
+                        R.string.onboarding_overlay_help_3,
+                        R.string.onboarding_overlay_help_4
                     ).forEach { line ->
                         Text(
                             stringResource(line),
@@ -94,6 +95,22 @@ fun OnboardingScreen(onFinished: (startRecording: Boolean) -> Unit, viewModel: O
                         )
                     }
                 }
+                // Shortcut to the app's own page in the system settings, where the block is lifted.
+                TextAction(
+                    text = stringResource(R.string.onboarding_overlay_help_open),
+                    onClick = {
+                        try {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                            )
+                        } catch (_: Exception) {
+                            context.startActivity(Intent(Settings.ACTION_SETTINGS))
+                        }
+                    }
+                )
             }
         }
 
