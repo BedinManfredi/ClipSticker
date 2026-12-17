@@ -50,7 +50,8 @@ Radice: `com.bedinmanfredi.opensticker`
 | `recording/AreaDetector.kt` | Durante la scelta dell'area cattura lo schermo in un `ImageReader` e cerca i rettangoli che continuano a cambiare (video, GIF). Poi cede la cattura al registratore |
 | (foto) | `OverlayController` → `RecorderService.onPhotoClicked` → `AreaDetector.capture`: l'overlay si nasconde, si aspetta lo schermo pulito, si ritaglia l'area dall'ultima schermata e la si salva come PNG tra le registrazioni; poi si apre l'anteprima |
 | `recording/ScreenCropRecorder.kt` | VirtualDisplay (ereditato da `AreaDetector`, o creato se manca) → SurfaceTexture (OES) → shader che ritaglia → encoder H.264 → MediaMuxer |
-| `recording/PlaybackAudioEncoder.kt` | Audio in riproduzione sul telefono (mai il microfono) → AAC, scritto nello stesso MP4 dal recorder |
+| `recording/PlaybackAudioEncoder.kt` | Audio in riproduzione sul telefono (non il microfono) → AAC, scritto nello stesso MP4 dal recorder |
+| `preview/SoundControls.kt`, `MicRecorder.kt` | Traccia audio dell'anteprima (suono della registrazione, oppure onda ingrandita di un suono portato dall'utente), pannello "Cambia suono", registrazione col microfono |
 | `sticker/RecordingAudio.kt` | Legge la traccia audio di una registrazione: onda per l'anteprima, campioni del tratto per lo sticker |
 | `sticker/StickerSound.kt`, `OggOpus.kt` | Suono dello sticker: Opus mono in un file Ogg `.opus` (vedi STICKER_WHATSAPP.md) |
 | `sticker/StickerMaker.kt` | Estrae fotogrammi, adatta a 512×512, prova fps/qualità fino a stare sotto 500 KB. Errori come `StickerException(Reason)` |

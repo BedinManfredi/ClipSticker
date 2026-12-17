@@ -4,6 +4,7 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import java.io.File
+import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
 import kotlin.math.max
@@ -37,7 +38,34 @@ object RecordingAudio {
         return peaks.map { it.toFloat() / top }
     }
 
-    /** Mono samples of the section, or null when the recording has no sound track. */
+    class Peaks(val values: List<Float>, val stepMs: Long, val durationMs: Long)
+
+    /**
+     * Loudness of a whole sound file, one value between 0 and 1 every [stepMs], or null when the
+     * file cannot be read as sound. Used for sounds the user brings in, which can be long.
+     */
+    fun peaks(sound: File, stepMs: Long): Peaks? {
+        var levels = IntArray(1024)
+        var count = 0
+        var endMs = 0L
+        val found = decode(sound, 0L, Long.MAX_VALUE) { samples, size, rate, startUs ->
+            for (i in 0 until size) {
+                val timeMs = (startUs + i * 1_000_000L / rate) / 1000L
+                val index = (timeMs / stepMs).toInt()
+                if (index < 0) continue
+                if (index >= levels.size) levels = levels.copyOf(max(levels.size * 2, index + 1))
+                val level = abs(samples[i].toInt())
+                if (level > levels[index]) levels[index] = level
+                if (index >= count) count = index + 1
+                if (timeMs > endMs) endMs = timeMs
+            }
+        }
+        if (!found || count == 0) return null
+        val top = max(1, levels.max())
+        return Peaks(List(count) { levels[it].toFloat() / top }, stepMs, endMs)
+    }
+
+    /** Mono samples of the section, or null when the file has no sound track. */
     fun section(video: File, startMs: Long, endMs: Long): Pcm? {
         var out = ShortArray(48_000)
         var size = 0
@@ -77,6 +105,10 @@ object RecordingAudio {
             extractor.selectTrack(track)
             extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             val format = extractor.getTrackFormat(track)
+            if (format.getString(MediaFormat.KEY_MIME) == MediaFormat.MIMETYPE_AUDIO_RAW) {
+                readRaw(extractor, format, endUs, onSamples)
+                return true
+            }
             val codec = MediaCodec.createDecoderByType(checkNotNull(format.getString(MediaFormat.KEY_MIME)))
             decoder = codec
             codec.configure(format, null, null, 0)
@@ -140,6 +172,36 @@ object RecordingAudio {
             } catch (_: Exception) {}
             decoder?.release()
             extractor.release()
+        }
+    }
+
+    /** Uncompressed sound (a WAV file, like the microphone recordings): 16-bit samples, read as they are. */
+    private fun readRaw(
+        extractor: MediaExtractor,
+        format: MediaFormat,
+        endUs: Long,
+        onSamples: (samples: ShortArray, count: Int, sampleRate: Int, startUs: Long) -> Unit
+    ) {
+        val sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+        val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceAtLeast(1)
+        val buffer = ByteBuffer.allocate(256 * 1024).order(ByteOrder.LITTLE_ENDIAN)
+        var mono = ShortArray(4096)
+        while (true) {
+            buffer.clear()
+            val size = extractor.readSampleData(buffer, 0)
+            if (size < 0 || extractor.sampleTime > endUs) return
+            buffer.position(0)
+            buffer.limit(size)
+            val shorts = buffer.asShortBuffer()
+            val count = shorts.remaining() / channels
+            if (mono.size < count) mono = ShortArray(count)
+            for (i in 0 until count) {
+                var sum = 0
+                for (c in 0 until channels) sum += shorts.get(i * channels + c)
+                mono[i] = (sum / channels).toShort()
+            }
+            onSamples(mono, count, sampleRate, extractor.sampleTime)
+            if (!extractor.advance()) return
         }
     }
 

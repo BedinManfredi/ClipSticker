@@ -48,7 +48,7 @@ Come lo facciamo:
 - **Sticker** (`StickerSound`): l'audio del tratto scelto viene decodificato, ricodificato in Opus mono 32 kbps (`MediaCodec`, circa 40 KB per 10 s) e impacchettato in Ogg da `OggOpus`, scritto a mano per avere posizioni continue. Se qualcosa non torna il suono si scarta e lo sticker esce muto, con un avviso: meglio muto che un pacchetto rifiutato.
 - **Pacchetto**: il suono è `sNNN.opus` accanto a `sNNN.webp`. Il provider aggiunge la colonna `sticker_sound_file_name` **solo** ai pacchetti che hanno almeno un suono (gli altri restano identici a prima) e serve il file da `stickers_asset/<pack>/<file>`. Aggiungere o togliere uno sticker fa già crescere `image_data_version`.
 
-Gli sticker fermi (da foto) non hanno suono: una foto non ha audio registrato.
+**Suono portato dall'utente** ("Cambia suono" nell'anteprima): al posto del suono della registrazione si può usare un file audio del telefono (copiato nella cache) o una registrazione fatta sul momento con il microfono (`MicRecorder`, WAV mono 48 kHz, massimo 10 s; il permesso si chiede solo lì). `RecordingAudio.peaks` ne calcola l'onda (un valore ogni 50 ms) e l'utente sceglie il pezzo; `StickerSound.make` riceve un `Clip` (file, inizio, fine) qualunque sia l'origine. Con un video il pezzo è lungo quanto il tratto; con una foto la durata la decide l'utente (0,5–10 s) e lo sticker fermo prende il suono. Che WhatsApp accetti il suono su uno sticker fermo è da verificare sul telefono.
 
 `OggOpus` è stato verificato fuori dal telefono reimpacchettando pacchetti Opus veri: ffmpeg legge e decodifica il file, con pagine, posizioni e durata uguali a quelle del file di riferimento. Il resto (cattura, codificatore Opus di Android, WhatsApp) va provato sul telefono.
 

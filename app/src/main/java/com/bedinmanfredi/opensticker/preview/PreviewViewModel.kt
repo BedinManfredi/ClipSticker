@@ -2,6 +2,8 @@ package com.bedinmanfredi.opensticker.preview
 
 import android.app.Application
 import android.graphics.Bitmap
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -14,6 +16,7 @@ import com.bedinmanfredi.opensticker.sticker.StickerException
 import com.bedinmanfredi.opensticker.sticker.StickerMaker
 import com.bedinmanfredi.opensticker.sticker.StickerPack
 import com.bedinmanfredi.opensticker.sticker.StickerPackRepository
+import com.bedinmanfredi.opensticker.sticker.StickerSound
 import com.bedinmanfredi.opensticker.ui.UiText
 import java.io.File
 import kotlin.math.min
@@ -54,6 +57,16 @@ data class PreviewUiState(
     val soundOn: Boolean = true,
     /** True when the last sticker was meant to have a sound but came out silent. */
     val soundLost: Boolean = false,
+    /** Sound brought in by the user (a file or a microphone take), used instead of the recording's. */
+    val customSound: CustomSound? = null,
+    /** Where in the [customSound] the piece for the sticker begins. */
+    val soundStartMs: Long = 0L,
+    /** Length of the sound of a photo sticker: a photo has no length of its own. */
+    val photoSoundMs: Long = 4_000L,
+    /** True while a picked sound is being read. */
+    val soundLoading: Boolean = false,
+    /** The microphone recording in progress, or null. */
+    val mic: MicUiState? = null,
     val busy: Boolean = false,
     val progress: Float = 0f,
     val message: UiText? = null,
@@ -64,7 +77,20 @@ data class PreviewUiState(
     val selectedPackId: String? = null,
     /** True once the recording has been deleted: the screen should close. */
     val deleted: Boolean = false
-)
+) {
+    /** Length of the piece of [customSound] that goes into the sticker. */
+    val customLengthMs: Long
+        get() = customSound?.let { min(if (isPhoto) photoSoundMs else windowMs, it.durationMs) } ?: 0L
+
+    /** Start of that piece, kept inside the sound whatever the section of the video became. */
+    val customStartMs: Long
+        get() = customSound?.let { soundStartMs.coerceIn(0L, (it.durationMs - customLengthMs).coerceAtLeast(0L)) } ?: 0L
+}
+
+/** [name] is the file name, or null for a microphone take. [peaks] holds one loudness value every [peakStepMs]. */
+class CustomSound(val file: File, val name: String?, val durationMs: Long, val peaks: List<Float>, val peakStepMs: Long)
+
+data class MicUiState(val levels: List<Float> = emptyList(), val elapsedMs: Long = 0L)
 
 data class PackChoice(val pack: StickerPack, val count: Int, val full: Boolean)
 
@@ -162,7 +188,119 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
     private companion object {
         const val STRIP_FRAMES = 8
         const val WAVEFORM_BARS = 48
+        const val PEAK_STEP_MS = 50L
+        const val MIC_LEVEL_MS = 100L
+        const val PICKED_SOUND_FILE = "sound_picked"
+        const val MIC_SOUND_FILE = "sound_mic.wav"
         const val MIN_SECTION_MS = 500L
+    }
+
+    /** Uses a sound file picked from the phone instead of the sound of the recording. */
+    fun pickSound(uri: Uri) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(soundLoading = true, message = null) }
+            val app = getApplication<Application>()
+            val picked = withContext(Dispatchers.IO) {
+                try {
+                    val copy = File(app.cacheDir, PICKED_SOUND_FILE)
+                    app.contentResolver.openInputStream(uri)?.use { input ->
+                        copy.outputStream().use { input.copyTo(it) }
+                    } ?: return@withContext null
+                    val name = app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                        ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                    copy to name
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            adoptSound(picked?.first, picked?.second ?: "")
+        }
+    }
+
+    /** Back to the sound captured with the recording. */
+    fun useRecordingSound() {
+        _uiState.update { if (it.busy) it else it.copy(customSound = null, soundStartMs = 0L) }
+    }
+
+    /** Moves the piece of the custom sound used by the sticker and, for a photo, changes its length. */
+    fun setSoundWindow(startMs: Long, lengthMs: Long) {
+        _uiState.update {
+            val custom = it.customSound
+            if (it.busy || custom == null) return@update it
+            val length = if (it.isPhoto) {
+                val longest = min(StickerMaker.MAX_DURATION_MS, custom.durationMs)
+                lengthMs.coerceIn(min(MIN_SECTION_MS, longest), longest)
+            } else {
+                min(it.windowMs, custom.durationMs)
+            }
+            val start = startMs.coerceIn(0L, (custom.durationMs - length).coerceAtLeast(0L))
+            it.copy(soundStartMs = start, photoSoundMs = if (it.isPhoto) length else it.photoSoundMs)
+        }
+    }
+
+    private var micRecorder: MicRecorder? = null
+
+    /** Starts recording from the microphone. The permission has been granted by now. */
+    fun startMic() {
+        if (micRecorder != null || _uiState.value.busy) return
+        val file = File(getApplication<Application>().cacheDir, MIC_SOUND_FILE)
+        val recorder = MicRecorder(
+            out = file,
+            onLevel = { level ->
+                _uiState.update { state ->
+                    val mic = state.mic ?: return@update state
+                    state.copy(mic = MicUiState(mic.levels + level, mic.elapsedMs + MIC_LEVEL_MS))
+                }
+            },
+            onLimit = { viewModelScope.launch { stopMic() } }
+        )
+        // The panel must be there before the first level arrives.
+        _uiState.update { it.copy(mic = MicUiState(), message = null) }
+        if (recorder.start()) {
+            micRecorder = recorder
+        } else {
+            _uiState.update { it.copy(mic = null, message = UiText(R.string.preview_sound_mic_failed)) }
+        }
+    }
+
+    /** Ends the microphone recording and uses it as the sound of the sticker. */
+    fun stopMic() {
+        val recorder = micRecorder ?: return
+        micRecorder = null
+        val file = File(getApplication<Application>().cacheDir, MIC_SOUND_FILE)
+        viewModelScope.launch {
+            _uiState.update { it.copy(mic = null, soundLoading = true) }
+            val saved = withContext(Dispatchers.IO) { recorder.stop() }
+            adoptSound(if (saved) file else null, null)
+        }
+    }
+
+    fun cancelMic() {
+        val recorder = micRecorder
+        micRecorder = null
+        _uiState.update { it.copy(mic = null) }
+        if (recorder != null) viewModelScope.launch(Dispatchers.IO) { recorder.cancel() }
+    }
+
+    /** Reads the sound and makes it the one of the sticker; a null [file] means it could not be had. */
+    private suspend fun adoptSound(file: File?, name: String?) {
+        val peaks = if (file == null) {
+            null
+        } else {
+            withContext(Dispatchers.Default) { RecordingAudio.peaks(file, PEAK_STEP_MS) }
+        }
+        if (file == null || peaks == null || peaks.durationMs < MIN_SECTION_MS) {
+            _uiState.update { it.copy(soundLoading = false, message = UiText(R.string.preview_sound_unreadable)) }
+            return
+        }
+        val sound = CustomSound(file, name, peaks.durationMs, peaks.values, peaks.stepMs)
+        _uiState.update { it.copy(soundLoading = false, customSound = sound, soundStartMs = 0L, soundOn = true) }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        micRecorder?.cancel()
+        micRecorder = null
     }
 
     fun toggleSound() {
@@ -230,10 +368,20 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
             _uiState.update { it.copy(busy = true, progress = 0f, message = null, packChoices = null) }
             try {
                 val result = withContext(Dispatchers.Default) {
-                    if (isPhoto) return@withContext stickerMaker.makeStill(file, packId)
-                    val withSound = current.waveform != null && current.soundOn
                     val endMs = current.startMs + current.windowMs
-                    stickerMaker.make(file, current.startMs, endMs, packId, withSound) { progress ->
+                    val custom = current.customSound
+                    val soundClip = when {
+                        !current.soundOn -> null
+                        custom != null -> StickerSound.Clip(
+                            custom.file,
+                            current.customStartMs,
+                            current.customStartMs + current.customLengthMs
+                        )
+                        current.waveform != null -> StickerSound.Clip(file, current.startMs, endMs)
+                        else -> null
+                    }
+                    if (isPhoto) return@withContext stickerMaker.makeStill(file, packId, soundClip)
+                    stickerMaker.make(file, current.startMs, endMs, packId, soundClip) { progress ->
                         _uiState.update { it.copy(progress = progress) }
                     }
                 }

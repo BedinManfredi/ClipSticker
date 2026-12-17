@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.media.MediaPlayer
 import android.widget.Toast
 import android.widget.VideoView
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,11 +28,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -44,9 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
@@ -55,7 +51,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,13 +74,12 @@ import com.bedinmanfredi.opensticker.ui.components.TextFieldDialog
 import com.bedinmanfredi.opensticker.ui.theme.AppShapes
 import com.bedinmanfredi.opensticker.ui.theme.AppTheme
 import com.bedinmanfredi.opensticker.ui.theme.AppType
-import com.bedinmanfredi.opensticker.ui.theme.Sizes
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 
 @Composable
-private fun seconds(ms: Long): String = stringResource(R.string.format_seconds, ms / 1000f)
+internal fun seconds(ms: Long): String = stringResource(R.string.format_seconds, ms / 1000f)
 
 @Composable
 fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel()) {
@@ -112,17 +106,66 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
         onBack()
     }
 
+    // A sound brought in by the user plays over the video (or the photo) instead of the recorded one.
+    val custom = state.customSound
+    val customPlayer = remember(custom?.file, custom?.durationMs) {
+        custom?.let { sound ->
+            try {
+                MediaPlayer().apply {
+                    setDataSource(sound.file.path)
+                    prepare()
+                }
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+    DisposableEffect(customPlayer) {
+        onDispose { customPlayer?.release() }
+    }
+    val customAudible = state.soundOn && state.mic == null
+    val videoAudible = state.waveform != null && custom == null && customAudible
+    val customStartMs = state.customStartMs
+    val customLengthMs = state.customLengthMs
+
+    /** Starts the custom sound again from the beginning of its piece. */
+    fun restartCustomSound() {
+        val player = customPlayer ?: return
+        try {
+            if (customAudible) {
+                player.seekTo(customStartMs.toInt())
+                player.start()
+            } else if (player.isPlaying) {
+                player.pause()
+            }
+        } catch (_: IllegalStateException) {
+            // The player was released in the meantime.
+        }
+    }
+
     // Playback loops over the section chosen for the sticker.
-    LaunchedEffect(state.startMs, state.windowMs, videoView) {
+    LaunchedEffect(state.startMs, state.windowMs, videoView, customPlayer, customStartMs, customAudible) {
         val view = videoView ?: return@LaunchedEffect
         val start = state.startMs.toInt()
         view.seekTo(start)
         view.start()
+        restartCustomSound()
         while (true) {
             delay(50)
             val position = view.currentPosition
             positionMs = position.toLong()
-            if (position >= start + state.windowMs || position < start - 300) view.seekTo(start)
+            if (position >= start + state.windowMs || position < start - 300) {
+                view.seekTo(start)
+                restartCustomSound()
+            }
+        }
+    }
+    // A photo has no playback of its own: the sound loops by its own length.
+    LaunchedEffect(state.isPhoto, customPlayer, customStartMs, customLengthMs, customAudible) {
+        if (!state.isPhoto || customPlayer == null) return@LaunchedEffect
+        while (true) {
+            restartCustomSound()
+            delay(customLengthMs.coerceAtLeast(500L))
         }
     }
 
@@ -150,12 +193,13 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                     modifier = Modifier.fillMaxWidth().height(300.dp)
                 )
             } else {
-                PreviewVideo(viewModel.file.path, audible = state.waveform != null && state.soundOn) { videoView = it }
+                PreviewVideo(viewModel.file.path, audible = videoAudible) { videoView = it }
             }
 
             if (!state.isPhoto) {
                 SectionRange(state, viewModel, positionMs)
             }
+            SoundSection(state, viewModel)
 
             if (state.busy) ProgressBar(progress = state.progress)
 
@@ -286,17 +330,6 @@ private fun SectionRange(state: PreviewUiState, viewModel: PreviewViewModel, pos
             enabled = !state.busy,
             onRangeChange = viewModel::setRange
         )
-        val waveform = state.waveform
-        if (waveform != null) {
-            SoundTrack(
-                waveform = waveform,
-                soundOn = state.soundOn,
-                startFraction = state.startMs.toFloat() / state.durationMs.coerceAtLeast(1L),
-                endFraction = (state.startMs + state.windowMs).toFloat() / state.durationMs.coerceAtLeast(1L),
-                enabled = !state.busy,
-                onToggle = viewModel::toggleSound
-            )
-        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 stringResource(
@@ -523,71 +556,6 @@ private fun RangeStrip(
 }
 
 private enum class RangeGrab { START, END, MOVE }
-
-/**
- * Sound of the recording under the strip: a button that turns the sticker sound on and off, and
- * the loudness along the recording, blue where it falls inside the section of the sticker.
- */
-@Composable
-private fun SoundTrack(
-    waveform: List<Float>,
-    soundOn: Boolean,
-    startFraction: Float,
-    endFraction: Float,
-    enabled: Boolean,
-    onToggle: () -> Unit
-) {
-    val colors = AppTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(
-                Modifier
-                    .size(Sizes.minTouchTarget)
-                    .clip(AppShapes.button)
-                    .background(if (soundOn) colors.primary else colors.outline)
-                    .clickable(
-                        enabled = enabled,
-                        role = Role.Switch,
-                        onClickLabel = stringResource(
-                            if (soundOn) R.string.preview_sound_turn_off else R.string.preview_sound_turn_on
-                        ),
-                        onClick = onToggle
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(if (soundOn) R.drawable.ic_sound_on else R.drawable.ic_sound_off),
-                    contentDescription = stringResource(
-                        if (soundOn) R.string.preview_sound_turn_off else R.string.preview_sound_turn_on
-                    ),
-                    modifier = Modifier.size(Sizes.icon),
-                    tint = if (soundOn) colors.onPrimary else colors.onSurfaceVariant
-                )
-            }
-            Canvas(Modifier.weight(1f).height(36.dp)) {
-                val slot = size.width / waveform.size
-                val barWidth = slot * 0.6f
-                val smallest = 3.dp.toPx()
-                waveform.forEachIndexed { index, level ->
-                    val middle = (index + 0.5f) / waveform.size
-                    val inside = middle >= startFraction && middle <= endFraction
-                    val barHeight = (size.height * level).coerceAtLeast(smallest)
-                    drawRoundRect(
-                        color = if (soundOn && inside) colors.primary else colors.outline,
-                        topLeft = Offset(index * slot + (slot - barWidth) / 2, (size.height - barHeight) / 2),
-                        size = Size(barWidth, barHeight),
-                        cornerRadius = CornerRadius(barWidth / 2)
-                    )
-                }
-            }
-        }
-        Text(
-            stringResource(if (soundOn) R.string.preview_sound_on_hint else R.string.preview_sound_off_hint),
-            style = AppType.bodySmall,
-            color = colors.onSurfaceVariant
-        )
-    }
-}
 
 /** Side handle of the section: a filled bar with a grip line, to show it can be pulled. */
 @Composable

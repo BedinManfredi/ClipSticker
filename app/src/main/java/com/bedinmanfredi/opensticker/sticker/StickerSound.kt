@@ -18,14 +18,19 @@ object StickerSound {
     private const val RATE = 48_000
     private const val BIT_RATE = 32_000
     private const val MAX_BYTES = 256 * 1024
+    private const val MAX_DURATION_MS = 10_000L
 
     /** Pre-skip of the Opus encoder when it does not say: the usual value at 48 kHz. */
     private const val DEFAULT_PRE_SKIP = 312
     private const val TIMEOUT_US = 10_000L
 
-    /** The section of the recording as an ".opus" file, or null when there is no usable sound. */
-    fun make(video: File, startMs: Long, endMs: Long): ByteArray? = try {
-        val pcm = RecordingAudio.section(video, startMs, endMs)
+    /** A piece of a sound file: the recording itself, a file the user picked or a microphone take. */
+    class Clip(val file: File, val startMs: Long, val endMs: Long)
+
+    /** The clip as an ".opus" file, or null when there is no usable sound. */
+    fun make(clip: Clip): ByteArray? = try {
+        val endMs = minOf(clip.endMs, clip.startMs + MAX_DURATION_MS)
+        val pcm = RecordingAudio.section(clip.file, clip.startMs, endMs)
         if (pcm == null) {
             null
         } else {

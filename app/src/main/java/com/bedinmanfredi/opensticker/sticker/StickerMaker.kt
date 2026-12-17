@@ -55,11 +55,11 @@ class StickerMaker(private val packs: StickerPackRepository) {
         startMs: Long,
         endMs: Long,
         packId: String,
-        withSound: Boolean,
+        soundClip: StickerSound.Clip?,
         progress: (Float) -> Unit
     ): Result {
         val durationMs = (endMs - startMs).coerceIn(200L, MAX_DURATION_MS)
-        val sound = if (withSound) StickerSound.make(video, startMs, startMs + durationMs) else null
+        val sound = soundClip?.let { StickerSound.make(it) }
         val frames = ArrayList<Bitmap>()
         val retriever = MediaMetadataRetriever()
         try {
@@ -86,7 +86,7 @@ class StickerMaker(private val packs: StickerPackRepository) {
                     val pack = packs.addSticker(packId, webp, trayPng(frames.first()), animated = true, sound = sound)
                         ?: throw StickerException(StickerException.Reason.PACK_UNAVAILABLE)
                     progress(1f)
-                    return Result(pack, webp.size, fps, soundLost = withSound && sound == null)
+                    return Result(pack, webp.size, fps, soundLost = soundClip != null && sound == null)
                 }
             }
             throw StickerException(StickerException.Reason.TOO_HEAVY)
@@ -98,7 +98,8 @@ class StickerMaker(private val packs: StickerPackRepository) {
 
     /** Still sticker from a photo: the picture fitted and centred on a transparent 512x512 canvas. */
     @Throws(StickerException::class)
-    fun makeStill(image: File, packId: String): Result {
+    fun makeStill(image: File, packId: String, soundClip: StickerSound.Clip? = null): Result {
+        val sound = soundClip?.let { StickerSound.make(it) }
         val source = BitmapFactory.decodeFile(image.path) ?: throw StickerException(StickerException.Reason.NO_FRAMES)
         val canvasBitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
         try {
@@ -123,9 +124,10 @@ class StickerMaker(private val packs: StickerPackRepository) {
                 val out = ByteArrayOutputStream()
                 canvasBitmap.compress(format, quality, out)
                 if (out.size() <= MAX_STILL_BYTES) {
-                    val pack = packs.addSticker(packId, out.toByteArray(), trayPng(source), animated = false)
-                        ?: throw StickerException(StickerException.Reason.PACK_UNAVAILABLE)
-                    return Result(pack, out.size(), 0)
+                    val pack =
+                        packs.addSticker(packId, out.toByteArray(), trayPng(source), animated = false, sound = sound)
+                            ?: throw StickerException(StickerException.Reason.PACK_UNAVAILABLE)
+                    return Result(pack, out.size(), 0, soundLost = soundClip != null && sound == null)
                 }
             }
             throw StickerException(StickerException.Reason.TOO_HEAVY)

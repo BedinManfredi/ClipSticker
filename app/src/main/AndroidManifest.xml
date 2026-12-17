@@ -7,7 +7,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Sound of the recorded app (what the phone is playing). The microphone is never used. -->
+    <!--
+        Sound of the recorded app (what the phone is playing) while recording the screen. The
+        microphone is used only when the user taps "Record with the microphone" in the preview.
+    -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <queries>

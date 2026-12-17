@@ -41,6 +41,14 @@ L'app si chiamava ClipSticker; ora è **OpenSticker**, ovunque: nome visibile, i
 
 Sticker con suono (compilato, mai provato su un telefono: da qui non si può provare né la cattura né WhatsApp):
 
+- [ ] **Cambia suono** (mockup "Suono dello sticker", approvati il 17/12/2026; scritto e compilato, mai provato su un telefono):
+  - sopra l'onda c'è "Suono della registrazione" e "Cambia suono"; il pannello ha solo "Da un file" e "Registra con il microfono";
+  - da un file: l'onda è ingrandita, la finestra blu resta ferma e l'audio scorre sotto col dito; i tempi ai lati e la barretta seguono; l'anteprima suona il pezzo scelto in pari col video;
+  - "Torna al suono della registrazione" compare nel pannello solo dopo aver cambiato suono;
+  - microfono: chiede il permesso solo lì, mostra le barre e il tempo, si ferma da solo a 10 s; "Annulla" non cambia niente;
+  - foto e registrazioni mute: c'è "Aggiungi un suono"; con la foto le maniglie della finestra cambiano la durata (0,5–10 s);
+  - **da verificare in WhatsApp**: uno sticker fermo con suono viene accettato? E un suono più corto dello sticker animato?
+  - file audio lunghi o in formati strani (per esempio registrazioni vocali .opus/.amr): si caricano in tempi accettabili?
 - [ ] **Icona nuova** (proposta C, scelta il 17/12/2026: adesivo dentro gli angoli della cornice, bianco su blu `#2347FF`; prima era viola): si vede bene nella schermata home, tonda o squadrata, e come icona a tinta unita con le icone a tema di Android 13+.
 - [ ] **Tour in cinque passi** (Impostazioni → Rivedi il tour): Registra, cornice, anteprima, Sticker, Registrazioni. Ai passi 4 e 5 l'app passa da sola alla sezione e illumina la voce giusta della barra; "Salta" c'è su ogni passo tranne l'ultimo ("Fine"); alla fine si torna su Registra. Il disegno dell'anteprima deve leggersi bene anche col tema scuro.
 - [ ] **Tour, passo 2**: la barra disegnata ha i cinque pulsanti di quella vera (sposta, Auto, foto, registra, chiudi) e sotto ci sono le spiegazioni di Auto e Foto.
@@ -94,7 +102,7 @@ Già aperti:
 
 ## Backlog
 
-- Sticker con suono da un audio a parte (idea di Manfredi, da progettare con mockup): si carica un file audio separato e lo si mette sotto un video o una foto. Nella traccia audio una finestra trascinabile sceglie quale pezzo dell'audio usare. Con il video comanda il video: la finestra è lunga quanto il tratto scelto. Con la foto comanda l'audio: la finestra si allarga e si stringe e decide la durata.
+- Suono cambiato a mano: vale solo finché l'anteprima resta aperta (il file scelto e la registrazione col microfono stanno nella cache e non vengono ricordati con la registrazione).
 - Sticker con suono: il permesso audio è chiesto dal solo dialogo di sistema, senza un passo di spiegazione nel primo avvio; non c'è modo di richiederlo dall'app dopo un rifiuto (solo dalle impostazioni di Android).
 
 | Priorità | Voce |
