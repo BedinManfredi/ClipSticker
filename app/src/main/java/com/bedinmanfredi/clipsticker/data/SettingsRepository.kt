@@ -3,6 +3,7 @@ package com.bedinmanfredi.clipsticker.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -26,7 +27,21 @@ class SettingsRepository(context: Context) {
         dataStore.edit { it[THEME_MODE] = mode.name }
     }
 
+    val onboardingDone: Flow<Boolean> = dataStore.data.map { it[ONBOARDING_DONE] ?: false }
+
+    val tourDone: Flow<Boolean> = dataStore.data.map { it[TOUR_DONE] ?: false }
+
+    suspend fun setOnboardingDone(done: Boolean) {
+        dataStore.edit { it[ONBOARDING_DONE] = done }
+    }
+
+    suspend fun setTourDone(done: Boolean) {
+        dataStore.edit { it[TOUR_DONE] = done }
+    }
+
     private companion object {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        val TOUR_DONE = booleanPreferencesKey("tour_done")
     }
 }

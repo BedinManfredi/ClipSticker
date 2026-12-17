@@ -33,12 +33,17 @@ fun PrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     showRecordingDot: Boolean = false,
+    compact: Boolean = false,
 ) {
     val colors = ClipTheme.colors
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp),
+        modifier = if (compact) {
+            modifier.defaultMinSize(minHeight = Sizes.minTouchTarget)
+        } else {
+            modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp)
+        },
         shape = ClipShapes.button,
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.primary,
@@ -46,13 +51,13 @@ fun PrimaryButton(
             disabledContainerColor = colors.outline,
             disabledContentColor = colors.onSurfaceVariant,
         ),
-        contentPadding = PaddingValues(Spacing.m),
+        contentPadding = if (compact) PaddingValues(horizontal = 20.dp, vertical = 10.dp) else PaddingValues(Spacing.m),
     ) {
         if (showRecordingDot) {
             RecordingDot()
             Spacer(Modifier.width(10.dp))
         }
-        Text(text, style = ClipType.label)
+        Text(text, style = if (compact) ClipType.label.copy(fontSize = 15.sp) else ClipType.label)
     }
 }
 

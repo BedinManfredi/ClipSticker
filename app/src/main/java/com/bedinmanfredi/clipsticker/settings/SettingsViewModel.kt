@@ -52,6 +52,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settings.setThemeMode(mode) }
     }
 
+    /** Makes the home show the guided tour again, then calls [onSaved]. */
+    fun replayTour(onSaved: () -> Unit) {
+        viewModelScope.launch {
+            settings.setTourDone(false)
+            onSaved()
+        }
+    }
+
     private fun readVersionName(): String {
         val app = getApplication<Application>()
         return try {

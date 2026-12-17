@@ -22,14 +22,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -41,9 +46,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bedinmanfredi.clipsticker.R
+import com.bedinmanfredi.clipsticker.onboarding.FrameDemoScreen
+import com.bedinmanfredi.clipsticker.onboarding.OnboardingActivity
 import com.bedinmanfredi.clipsticker.preview.PreviewActivity
 import com.bedinmanfredi.clipsticker.recording.ProjectionRequestActivity
 import com.bedinmanfredi.clipsticker.settings.SettingsActivity
+import com.bedinmanfredi.clipsticker.sticker.StickerPack
 import com.bedinmanfredi.clipsticker.sticker.StickerPackRepository
 import com.bedinmanfredi.clipsticker.sticker.WhatsApp
 import com.bedinmanfredi.clipsticker.ui.components.ClipCard
@@ -53,6 +61,7 @@ import com.bedinmanfredi.clipsticker.ui.components.ListRow
 import com.bedinmanfredi.clipsticker.ui.components.PrimaryButton
 import com.bedinmanfredi.clipsticker.ui.components.SecondaryButton
 import com.bedinmanfredi.clipsticker.ui.components.SectionHeader
+import com.bedinmanfredi.clipsticker.ui.components.SpotlightOverlay
 import com.bedinmanfredi.clipsticker.ui.components.TextAction
 import com.bedinmanfredi.clipsticker.ui.theme.ClipShapes
 import com.bedinmanfredi.clipsticker.ui.theme.ClipTheme
@@ -78,6 +87,75 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
             }
         }
 
+    LaunchedEffect(state.onboardingDone) {
+        if (!state.onboardingDone) context.startActivity(Intent(context, OnboardingActivity::class.java))
+    }
+
+    // Bounds of the elements the tour points at, in root coordinates.
+    val tourTargets = remember { mutableStateMapOf<TourStep, Rect>() }
+
+    Box(Modifier.fillMaxSize()) {
+        HomeContent(
+            state = state,
+            viewModel = viewModel,
+            tourTargets = tourTargets,
+            onRequestNotifications = { notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+            onAddToWhatsApp = { pack ->
+                val intent = WhatsApp.addPackIntent(context, pack)
+                if (intent == null) {
+                    toast(context, context.getString(R.string.common_whatsapp_not_installed))
+                } else {
+                    try {
+                        whatsAppLauncher.launch(intent)
+                    } catch (_: Exception) {
+                        toast(context, context.getString(R.string.common_whatsapp_open_failed))
+                    }
+                }
+            },
+        )
+
+        val tourStep = state.tourStep
+        if (tourStep != null) {
+            val counter = stringResource(R.string.tour_counter, tourStep.ordinal + 1, TourStep.entries.size)
+            when (tourStep) {
+                TourStep.RECORD -> SpotlightOverlay(
+                    target = tourTargets[TourStep.RECORD],
+                    title = stringResource(R.string.tour_record_title),
+                    text = stringResource(R.string.tour_record_text),
+                    counter = counter,
+                    nextLabel = stringResource(R.string.tour_next),
+                    onNext = viewModel::nextTourStep,
+                    skipLabel = stringResource(R.string.tour_skip),
+                    onSkip = viewModel::endTour,
+                )
+                TourStep.FRAME_DEMO -> FrameDemoScreen(
+                    counter = counter,
+                    onNext = viewModel::nextTourStep,
+                    onSkip = viewModel::endTour,
+                )
+                TourStep.PACK -> SpotlightOverlay(
+                    target = tourTargets[TourStep.PACK],
+                    title = stringResource(R.string.tour_pack_title),
+                    text = stringResource(R.string.tour_pack_text),
+                    counter = counter,
+                    nextLabel = stringResource(R.string.tour_done),
+                    onNext = viewModel::nextTourStep,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeContent(
+    state: HomeUiState,
+    viewModel: HomeViewModel,
+    tourTargets: MutableMap<TourStep, Rect>,
+    onRequestNotifications: () -> Unit,
+    onAddToWhatsApp: (StickerPack) -> Unit,
+) {
+    val context = LocalContext.current
+    val colors = ClipTheme.colors
     Scaffold(containerColor = colors.background) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
@@ -119,6 +197,7 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
                     PrimaryButton(
                         text = stringResource(R.string.home_record_area),
                         onClick = { context.startActivity(Intent(context, ProjectionRequestActivity::class.java)) },
+                        modifier = Modifier.onGloballyPositioned { tourTargets[TourStep.RECORD] = it.boundsInRoot() },
                         enabled = state.overlayGranted,
                         showRecordingDot = state.overlayGranted,
                     )
@@ -145,15 +224,16 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
                     SetupCard(
                         text = stringResource(R.string.home_notifications_text),
                         action = stringResource(R.string.common_allow),
-                    ) {
-                        notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
+                        onClick = onRequestNotifications,
+                    )
                 }
             }
 
             if (state.packs.isEmpty()) {
                 item {
-                    ClipCard {
+                    ClipCard(
+                        modifier = Modifier.onGloballyPositioned { tourTargets[TourStep.PACK] = it.boundsInRoot() },
+                    ) {
                         SectionHeader(
                             title = stringResource(R.string.home_pack_title),
                             trailing = stringResource(R.string.format_count_of, 0, StickerPackRepository.MAX_PER_PACK),
@@ -166,19 +246,17 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
                     }
                 }
             }
-            items(state.packs, key = { it.pack.id }) { packItem ->
-                PackCard(packItem, viewModel::stickerThumbnail) {
-                    val intent = WhatsApp.addPackIntent(context, packItem.pack)
-                    if (intent == null) {
-                        toast(context, context.getString(R.string.common_whatsapp_not_installed))
+            itemsIndexed(state.packs, key = { _, packItem -> packItem.pack.id }) { index, packItem ->
+                PackCard(
+                    item = packItem,
+                    loadThumbnail = viewModel::stickerThumbnail,
+                    modifier = if (index == 0) {
+                        Modifier.onGloballyPositioned { tourTargets[TourStep.PACK] = it.boundsInRoot() }
                     } else {
-                        try {
-                            whatsAppLauncher.launch(intent)
-                        } catch (_: Exception) {
-                            toast(context, context.getString(R.string.common_whatsapp_open_failed))
-                        }
-                    }
-                }
+                        Modifier
+                    },
+                    onAddToWhatsApp = { onAddToWhatsApp(packItem.pack) },
+                )
             }
 
             item {
@@ -214,8 +292,13 @@ private fun SetupCard(text: String, action: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PackCard(item: PackItem, loadThumbnail: (File) -> Bitmap?, onAddToWhatsApp: () -> Unit) {
-    ClipCard {
+private fun PackCard(
+    item: PackItem,
+    loadThumbnail: (File) -> Bitmap?,
+    modifier: Modifier = Modifier,
+    onAddToWhatsApp: () -> Unit,
+) {
+    ClipCard(modifier = modifier) {
         SectionHeader(
             title = if (item.pack.index == 1) stringResource(R.string.home_pack_title) else item.pack.name,
             trailing = stringResource(R.string.format_count_of, item.count, StickerPackRepository.MAX_PER_PACK),

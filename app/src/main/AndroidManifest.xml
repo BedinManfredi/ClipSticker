@@ -43,6 +43,10 @@
             android:name=".settings.SettingsActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".onboarding.OnboardingActivity"
+            android:exported="false" />
+
         <service
             android:name=".recording.RecorderService"
             android:exported="false"

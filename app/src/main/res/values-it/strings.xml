@@ -65,6 +65,50 @@
     <string name="settings_language_title">Lingua</string>
     <string name="settings_language_text">Segue la lingua del telefono</string>
 
+    <string name="settings_help">Aiuto</string>
+    <string name="settings_tour_title">Rivedi il tour</string>
+    <string name="settings_tour_text">Come funzionano cornice e pacchetto</string>
+    <string name="settings_tour_action">Apri</string>
+
+    <string name="onboarding_step">Passo %1$d di %2$d</string>
+    <string name="onboarding_complete">Configurazione completata</string>
+    <string name="onboarding_later">Più tardi</string>
+    <string name="onboarding_next">Avanti</string>
+    <string name="onboarding_overlay_title">Mostra la cornice sopra le altre app</string>
+    <string name="onboarding_overlay_text">ClipSticker disegna la cornice sopra Instagram, WhatsApp e le altre app. Per farlo serve il permesso \"Mostra sopra altre app\".</string>
+    <string name="onboarding_overlay_help_title">Se Android blocca l\'interruttore</string>
+    <string name="onboarding_overlay_help_1">1. Apri Impostazioni, poi App, poi ClipSticker.</string>
+    <string name="onboarding_overlay_help_2">2. Tocca i tre puntini in alto a destra.</string>
+    <string name="onboarding_overlay_help_3">3. Scegli \"Consenti impostazioni con limitazioni\".</string>
+    <string name="onboarding_overlay_action">Apri le impostazioni</string>
+    <string name="onboarding_notifications_title">Attiva le notifiche</string>
+    <string name="onboarding_notifications_text">Mentre registri, una notifica fissa ti mostra il pulsante Stop. Non ricevi nient\'altro.</string>
+    <string name="onboarding_notifications_action">Consenti le notifiche</string>
+    <string name="onboarding_tile_title">Aggiungi ClipSticker alla tendina</string>
+    <string name="onboarding_tile_text">Così avvii una registrazione da qualsiasi app con un tocco, senza tornare qui.</string>
+    <string name="onboarding_tile_hint">Se nella tendina vedi solo l\'icona, allarga il riquadro da \"Modifica riquadri\".</string>
+    <string name="onboarding_tile_action">Aggiungi il riquadro</string>
+    <string name="onboarding_done_title">Tutto pronto</string>
+    <string name="onboarding_done_text">Abbassa la tendina e tocca ClipSticker quando vedi qualcosa da catturare. Oppure parti subito da qui.</string>
+    <string name="onboarding_done_home">Vai alla home</string>
+
+    <string name="tour_counter">%1$d di %2$d</string>
+    <string name="tour_label">Tour · %1$s</string>
+    <string name="tour_skip">Salta</string>
+    <string name="tour_next">Avanti</string>
+    <string name="tour_done">Fine</string>
+    <string name="tour_record_title">Parti da qui</string>
+    <string name="tour_record_text">Tocca per avviare una registrazione. Puoi farlo anche dal riquadro ClipSticker nella tendina, da qualsiasi app.</string>
+    <string name="tour_frame_title">Come funziona la cornice</string>
+    <string name="tour_frame_move_title">Sposta</string>
+    <string name="tour_frame_move_text">Trascina l\'icona per portare la cornice su quello che vuoi catturare.</string>
+    <string name="tour_frame_resize_title">Ridimensiona</string>
+    <string name="tour_frame_resize_text">Trascina l\'angolo: viene registrato solo quello che sta dentro.</string>
+    <string name="tour_frame_record_title">Registra e ferma</string>
+    <string name="tour_frame_record_text">La cornice diventa rossa e parte il contatore. Tocca di nuovo per fermare.</string>
+    <string name="tour_pack_title">Il tuo pacchetto</string>
+    <string name="tour_pack_text">Gli sticker che crei finiscono qui. Da 3 in su puoi aggiungere il pacchetto a WhatsApp, poi si aggiorna da solo.</string>
+
     <string name="recording_channel_name">Registrazione</string>
     <string name="recording_notification_selecting_title">Seleziona l\'area</string>
     <string name="recording_notification_selecting_text">Sposta la cornice, poi tocca registra</string>

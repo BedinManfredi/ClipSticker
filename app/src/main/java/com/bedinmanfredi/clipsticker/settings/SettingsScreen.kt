@@ -137,6 +137,20 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
             }
 
             ClipCard {
+                SectionHeader(title = stringResource(R.string.settings_help))
+                HorizontalDivider(color = colors.outline)
+                ListRow(
+                    title = stringResource(R.string.settings_tour_title),
+                    detail = stringResource(R.string.settings_tour_text),
+                    trailing = {
+                        TextAction(text = stringResource(R.string.settings_tour_action), onClick = {
+                            viewModel.replayTour(onBack)
+                        })
+                    },
+                )
+            }
+
+            ClipCard {
                 SectionHeader(title = stringResource(R.string.settings_app))
                 HorizontalDivider(color = colors.outline)
                 ListRow(
