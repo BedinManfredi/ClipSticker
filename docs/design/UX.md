@@ -21,6 +21,10 @@ Se il video si ripete compare il selettore "Un giro / Tratto libero", già su "U
 
 "Crea sticker" apre dal basso "In quale pacchetto?": elenco dei pacchetti (preselezionato l'ultimo usato, quelli pieni non selezionabili), "Nuovo pacchetto" e la conferma.
 
+## Foto
+
+Nella barra dell'overlay, accanto al rosso, c'è la macchina fotografica: prende l'area così com'è (senza cornice) e apre l'anteprima, dove al posto del video c'è l'immagine e non c'è il tratto da scegliere. Da lì "Crea sticker" fa uno sticker fermo. Le foto stanno nell'elenco Registrazioni insieme ai video, con scritto "Foto".
+
 ## Navigazione
 
 Barra in basso con tre sezioni: Registra, Sticker, Registrazioni. La sezione Registra resta leggera: titolo, pulsante, suggerimento sulla tendina, ultima registrazione. Impostazioni dall'icona in alto a destra.

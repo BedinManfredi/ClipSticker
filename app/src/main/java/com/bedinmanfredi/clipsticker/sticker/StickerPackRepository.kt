@@ -9,13 +9,20 @@ import org.json.JSONObject
 /**
  * One sticker pack on disk: filesDir/stickers/pack<N>/ with sNNN.webp files, tray.png and pack.json.
  * [version] grows on every change, so WhatsApp knows it has to reload the pack.
+ *
+ * WhatsApp does not accept packs that mix animated and still stickers: [animated] is decided by
+ * the first sticker added, and is null while the pack is empty.
  */
-data class StickerPack(val index: Int, val dir: File, val name: String, val version: Int) {
+data class StickerPack(val index: Int, val dir: File, val name: String, val version: Int, val animated: Boolean?) {
     val id: String get() = "pack$index"
     val tray: File get() = File(dir, StickerPackRepository.TRAY_FILE)
     val stickers: List<File>
         get() = dir.listFiles { f -> f.extension == "webp" }?.sortedBy { it.name } ?: emptyList()
     val isFull: Boolean get() = stickers.size >= StickerPackRepository.MAX_PER_PACK
+
+    /** True when a sticker of that kind can go into this pack. */
+    fun accepts(animatedSticker: Boolean): Boolean = !isFull && (animated == null || animated == animatedSticker)
+
     val canAddToWhatsApp: Boolean
         get() = stickers.size >= StickerPackRepository.MIN_PER_PACK && tray.exists()
 }
@@ -53,7 +60,7 @@ class StickerPackRepository(context: Context) {
 
     fun rename(id: String, name: String) = synchronized(LOCK) {
         val pack = readPacks().firstOrNull { it.id == id } ?: return@synchronized
-        writeMeta(pack.dir, cleanName(name), pack.version + 1)
+        writeMeta(pack.dir, cleanName(name), pack.version + 1, pack.animated)
     }
 
     fun delete(id: String) = synchronized(LOCK) {
@@ -63,21 +70,29 @@ class StickerPackRepository(context: Context) {
 
     fun deleteSticker(id: String, sticker: File) = synchronized(LOCK) {
         val pack = readPacks().firstOrNull { it.id == id } ?: return@synchronized
-        if (sticker.parentFile == pack.dir && sticker.delete()) writeMeta(pack.dir, pack.name, pack.version + 1)
+        if (sticker.parentFile != pack.dir || !sticker.delete()) return@synchronized
+        // An emptied pack can take either kind again; its icon belonged to the old stickers.
+        val empty = pack.stickers.isEmpty()
+        if (empty) pack.tray.delete()
+        writeMeta(pack.dir, pack.name, pack.version + 1, if (empty) null else pack.animated)
     }
 
-    /** Adds a sticker to the pack. Returns the updated pack, or null if the pack is missing or full. */
-    fun addSticker(id: String, webp: ByteArray, trayPng: ByteArray): StickerPack? = synchronized(LOCK) {
-        val pack = readPacks().firstOrNull { it.id == id } ?: return@synchronized null
-        if (pack.isFull) return@synchronized null
-        val lastNumber = pack.stickers
-            .mapNotNull { it.nameWithoutExtension.removePrefix("s").toIntOrNull() }
-            .maxOrNull() ?: 0
-        File(pack.dir, "s%03d.webp".format(lastNumber + 1)).writeBytes(webp)
-        if (!pack.tray.exists()) pack.tray.writeBytes(trayPng)
-        writeMeta(pack.dir, pack.name, pack.version + 1)
-        pack.copy(version = pack.version + 1)
-    }
+    /**
+     * Adds a sticker to the pack. Returns the updated pack, or null if the pack is missing, full
+     * or holds stickers of the other kind.
+     */
+    fun addSticker(id: String, webp: ByteArray, trayPng: ByteArray, animated: Boolean): StickerPack? =
+        synchronized(LOCK) {
+            val pack = readPacks().firstOrNull { it.id == id } ?: return@synchronized null
+            if (!pack.accepts(animated)) return@synchronized null
+            val lastNumber = pack.stickers
+                .mapNotNull { it.nameWithoutExtension.removePrefix("s").toIntOrNull() }
+                .maxOrNull() ?: 0
+            File(pack.dir, "s%03d.webp".format(lastNumber + 1)).writeBytes(webp)
+            if (!pack.tray.exists()) pack.tray.writeBytes(trayPng)
+            writeMeta(pack.dir, pack.name, pack.version + 1, animated)
+            pack.copy(version = pack.version + 1, animated = animated)
+        }
 
     /** Small still image of a sticker (first frame), or null when the file can't be read. */
     fun thumbnail(sticker: File): Bitmap? =
@@ -99,18 +114,27 @@ class StickerPackRepository(context: Context) {
         val name = meta?.optString("name").orEmpty().ifBlank { fallbackName }
         // Old packs used their sticker count as version: start above any count so it only grows.
         val version = meta?.optInt("version", 0)?.takeIf { it > 0 } ?: MAX_PER_PACK + 1
-        return StickerPack(index, dir, name, version)
+        // Packs created before still stickers existed hold animated ones.
+        val hasStickers = dir.listFiles { f -> f.extension == "webp" }?.isNotEmpty() == true
+        val animated = when {
+            meta != null && meta.has("animated") -> meta.optBoolean("animated")
+            hasStickers -> true
+            else -> null
+        }
+        return StickerPack(index, dir, name, version, animated)
     }
 
     private fun createLocked(name: String): StickerPack {
         val index = (readPacks().maxOfOrNull { it.index } ?: 0) + 1
         val dir = File(root(), "pack$index").apply { mkdirs() }
-        writeMeta(dir, name, MAX_PER_PACK + 1)
-        return StickerPack(index, dir, name, MAX_PER_PACK + 1)
+        writeMeta(dir, name, MAX_PER_PACK + 1, null)
+        return StickerPack(index, dir, name, MAX_PER_PACK + 1, null)
     }
 
-    private fun writeMeta(dir: File, name: String, version: Int) {
-        File(dir, META_FILE).writeText(JSONObject().put("name", name).put("version", version).toString())
+    private fun writeMeta(dir: File, name: String, version: Int, animated: Boolean?) {
+        val meta = JSONObject().put("name", name).put("version", version)
+        if (animated != null) meta.put("animated", animated)
+        File(dir, META_FILE).writeText(meta.toString())
     }
 
     private fun cleanName(name: String): String = name.trim().take(MAX_NAME_LENGTH).ifBlank { DEFAULT_NAME }

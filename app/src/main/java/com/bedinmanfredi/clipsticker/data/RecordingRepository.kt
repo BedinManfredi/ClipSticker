@@ -3,6 +3,7 @@ package com.bedinmanfredi.clipsticker.data
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Environment
@@ -12,7 +13,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Recordings are MP4 files kept in the app's private storage until the user exports them. */
+/**
+ * Recordings are MP4 files, and photos of an area PNG files, kept in the app's private storage
+ * until the user exports them. Photos live in the same list as the videos.
+ */
 class RecordingRepository(context: Context) {
 
     private companion object {
@@ -28,7 +32,14 @@ class RecordingRepository(context: Context) {
         return File(dir(), "clip_$stamp.mp4")
     }
 
-    fun list(): List<File> = dir().listFiles { f -> f.extension == "mp4" }
+    fun newPhotoFile(): File {
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        return File(dir(), "clip_$stamp.png")
+    }
+
+    fun isPhoto(file: File): Boolean = file.extension == "png"
+
+    fun list(): List<File> = dir().listFiles { f -> f.extension == "mp4" || f.extension == "png" }
         ?.sortedByDescending { it.lastModified() }
         ?: emptyList()
 
@@ -57,7 +68,12 @@ class RecordingRepository(context: Context) {
 
     private fun savedCopyMarker(file: File): File = File(file.parentFile, file.name + ".saved")
 
+    /** Full picture of a photo, or null when the file can't be read. */
+    fun photo(file: File): Bitmap? = BitmapFactory.decodeFile(file.path)
+
+    /** Length of a recording; 0 for a photo. */
     fun durationMs(file: File): Long {
+        if (isPhoto(file)) return 0L
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(file.path)
@@ -71,6 +87,7 @@ class RecordingRepository(context: Context) {
 
     /** Small first-frame thumbnail, or null when the file can't be read. */
     fun thumbnail(file: File): Bitmap? {
+        if (isPhoto(file)) return photoThumbnail(file)
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(file.path)
@@ -87,16 +104,35 @@ class RecordingRepository(context: Context) {
         }
     }
 
-    /** Copies the MP4 to Movies/ClipSticker. Returns false if the copy failed. */
+    private fun photoThumbnail(file: File): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= THUMBNAIL_SIZE && bounds.outHeight / (sample * 2) >= THUMBNAIL_SIZE) {
+            sample *= 2
+        }
+        return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+    }
+
+    /**
+     * Copies a video to Movies/ClipSticker, or a photo to Pictures/ClipSticker. Returns false if
+     * the copy failed. (The column names are the same for videos and images.)
+     */
     fun saveToGallery(file: File): Boolean {
+        val photo = isPhoto(file)
         val resolver = appContext.contentResolver
+        val folder = if (photo) Environment.DIRECTORY_PICTURES else Environment.DIRECTORY_MOVIES
         val values = ContentValues().apply {
             put(MediaStore.Video.Media.DISPLAY_NAME, file.name)
-            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-            put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/ClipSticker")
+            put(MediaStore.Video.Media.MIME_TYPE, if (photo) "image/png" else "video/mp4")
+            put(MediaStore.Video.Media.RELATIVE_PATH, "$folder/ClipSticker")
             put(MediaStore.Video.Media.IS_PENDING, 1)
         }
-        val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val collection = if (photo) {
+            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        } else {
+            MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        }
         val uri = resolver.insert(collection, values) ?: return false
         return try {
             val out = resolver.openOutputStream(uri)

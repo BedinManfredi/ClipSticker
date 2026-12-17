@@ -164,6 +164,14 @@
     <string name="preview_mode_free">Free section</string>
     <string name="preview_loop_hint">The video repeats every %1$s. The sticker uses one round only, so it does not come out double.</string>
 
+    <string name="preview_save_photo">Save picture</string>
+    <string name="preview_photo_saved">Picture saved in Pictures/ClipSticker.</string>
+    <string name="preview_photo_save_failed">Picture not saved. Try again.</string>
+    <string name="preview_photo_sticker_created">Sticker created (%1$d KB) in %2$s: %3$d/%4$d.</string>
+    <string name="chooser_none">No pack can take this sticker: WhatsApp keeps animated and still stickers in separate packs. Create a new one.</string>
+    <string name="recording_photo">Photo</string>
+    <string name="recording_error_photo">Photo not taken. Try again.</string>
+
     <string name="recording_channel_name">Recording</string>
     <string name="recording_notification_selecting_title">Select the area</string>
     <string name="recording_notification_selecting_text">Move the frame, then tap record</string>
@@ -193,6 +201,7 @@
     <string name="overlay_areas_none">Nothing found</string>
     <string name="overlay_areas_none_hint">No video or picture stands out on this screen</string>
     <string name="overlay_auto">Find the areas for me</string>
+    <string name="overlay_photo">Take a photo of the area</string>
     <string name="overlay_areas_manual">By hand</string>
     <string name="overlay_area_use">%1$d · Tap to use it</string>
     <string name="tile_subtitle_idle">Record area</string>

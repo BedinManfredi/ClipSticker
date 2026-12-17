@@ -1,10 +1,12 @@
 package com.bedinmanfredi.clipsticker.sticker
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.media.MediaMetadataRetriever
+import android.os.Build
 import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlin.math.max
@@ -15,12 +17,19 @@ class StickerException(val reason: Reason) : Exception(reason.name) {
     enum class Reason { NO_FRAMES, TOO_HEAVY, PACK_UNAVAILABLE }
 }
 
-/** Turns a section of a recording into an animated WhatsApp sticker (512x512, max 500 KB, max 10 s). */
+/**
+ * Turns a section of a recording into an animated WhatsApp sticker (512x512, max 500 KB, max 10 s),
+ * or a photo into a still one (512x512, max 100 KB).
+ */
 class StickerMaker(private val packs: StickerPackRepository) {
 
     companion object {
         const val MAX_DURATION_MS = 10_000L
         private const val MAX_BYTES = 500 * 1024
+        private const val MAX_STILL_BYTES = 100 * 1024
+
+        /** WebP qualities tried in order for a still sticker, until the file fits the size limit. */
+        private val STILL_QUALITIES = listOf(90, 80, 70, 60, 50, 40, 30, 20)
         private const val SIZE = 512
         private const val TRAY_SIZE = 96
         private const val EXTRACT_FPS = 12
@@ -65,7 +74,7 @@ class StickerMaker(private val packs: StickerPackRepository) {
                 val webp = AnimatedWebp.encode(selected, SIZE, quality, frameMs)
                 progress(0.7f + 0.3f * (attemptIndex + 1) / ATTEMPTS.size)
                 if (webp.size <= MAX_BYTES) {
-                    val pack = packs.addSticker(packId, webp, trayPng(frames.first()))
+                    val pack = packs.addSticker(packId, webp, trayPng(frames.first()), animated = true)
                         ?: throw StickerException(StickerException.Reason.PACK_UNAVAILABLE)
                     progress(1f)
                     return Result(pack, webp.size, fps)
@@ -75,6 +84,45 @@ class StickerMaker(private val packs: StickerPackRepository) {
         } finally {
             retriever.release()
             frames.forEach { it.recycle() }
+        }
+    }
+
+    /** Still sticker from a photo: the picture fitted and centred on a transparent 512x512 canvas. */
+    @Throws(StickerException::class)
+    fun makeStill(image: File, packId: String): Result {
+        val source = BitmapFactory.decodeFile(image.path) ?: throw StickerException(StickerException.Reason.NO_FRAMES)
+        val canvasBitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        try {
+            val scale = min(SIZE.toFloat() / source.width, SIZE.toFloat() / source.height)
+            val width = max(1, (source.width * scale).roundToInt())
+            val height = max(1, (source.height * scale).roundToInt())
+            val left = (SIZE - width) / 2
+            val top = (SIZE - height) / 2
+            Canvas(canvasBitmap).drawBitmap(
+                source,
+                null,
+                Rect(left, top, left + width, top + height),
+                Paint(Paint.FILTER_BITMAP_FLAG)
+            )
+            @Suppress("DEPRECATION")
+            val format = if (Build.VERSION.SDK_INT >= 30) {
+                Bitmap.CompressFormat.WEBP_LOSSY
+            } else {
+                Bitmap.CompressFormat.WEBP
+            }
+            for (quality in STILL_QUALITIES) {
+                val out = ByteArrayOutputStream()
+                canvasBitmap.compress(format, quality, out)
+                if (out.size() <= MAX_STILL_BYTES) {
+                    val pack = packs.addSticker(packId, out.toByteArray(), trayPng(source), animated = false)
+                        ?: throw StickerException(StickerException.Reason.PACK_UNAVAILABLE)
+                    return Result(pack, out.size(), 0)
+                }
+            }
+            throw StickerException(StickerException.Reason.TOO_HEAVY)
+        } finally {
+            canvasBitmap.recycle()
+            source.recycle()
         }
     }
 

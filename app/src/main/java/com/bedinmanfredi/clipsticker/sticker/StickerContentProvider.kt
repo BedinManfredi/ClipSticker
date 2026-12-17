@@ -85,7 +85,8 @@ class StickerContentProvider : ContentProvider() {
                     // Grows on every change (add, delete, rename), so WhatsApp reloads the pack.
                     pack.version.toString(),
                     0,
-                    1
+                    // animated_sticker_pack: a pack is all animated or all still.
+                    if (pack.animated == false) 0 else 1
                 )
             )
         }

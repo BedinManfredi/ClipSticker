@@ -1,5 +1,6 @@
 package com.bedinmanfredi.clipsticker.recording
 
+import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.hardware.display.DisplayManager
@@ -128,6 +129,12 @@ class AreaDetector(
     private var watchMask: BooleanArray? = null
     private var onPageMoved: (() -> Unit)? = null
 
+    /** True while a [capture] request waits for a clean screen. */
+    private var capturePending = false
+
+    /** Copy of the latest whole screen seen since the request. */
+    private var captureScreen: Bitmap? = null
+
     /** True while a [findNow] request waits for a clean screen. */
     private var findPending = false
 
@@ -194,6 +201,51 @@ class AreaDetector(
                 readScreen(result, readingsLeft - 1, STILL_INTERVAL_MS, onResult)
             }
         }, delayMs)
+    }
+
+    /**
+     * Takes a picture of [area] as it is on screen now. Like [findNow], the caller must have hidden
+     * the overlay first. [onResult] gets null when no screen could be read.
+     */
+    fun capture(area: Rect, extraDelayMs: Long = 0L, onResult: (Bitmap?) -> Unit) {
+        handler.post { capturePending = true }
+        handler.postDelayed({
+            capturePending = false
+            val screen = captureScreen
+            captureScreen = null
+            val picture = screen?.let { crop(it, area) }
+            main.post { onResult(picture) }
+        }, CLEAN_SCREEN_DELAY_MS + extraDelayMs)
+    }
+
+    private fun crop(screen: Bitmap, area: Rect): Bitmap? = try {
+        val left = area.left.coerceIn(0, screen.width - 1)
+        val top = area.top.coerceIn(0, screen.height - 1)
+        val width = area.width().coerceAtMost(screen.width - left)
+        val height = area.height().coerceAtMost(screen.height - top)
+        val cropped = Bitmap.createBitmap(screen, left, top, width, height)
+        if (cropped !== screen) screen.recycle()
+        cropped
+    } catch (e: Exception) {
+        Log.w(TAG, "crop", e)
+        null
+    }
+
+    /** Keeps a copy of the whole screen: the picture is cut out of the last one seen. */
+    private fun keepScreen(image: Image) {
+        val plane = image.planes[0]
+        val buffer = plane.buffer
+        buffer.rewind()
+        // Rows can be wider than the screen (padding), and the last one can be cut short.
+        val width = plane.rowStride / plane.pixelStride
+        val height = buffer.remaining() / plane.rowStride
+        var screen = captureScreen
+        if (screen == null || screen.width != width || screen.height != height) {
+            screen?.recycle()
+            screen = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            captureScreen = screen
+        }
+        screen.copyPixelsFromBuffer(buffer)
     }
 
     /**
@@ -269,6 +321,7 @@ class AreaDetector(
             }
             // Every screen seen after a request replaces the previous one: the last is the cleanest.
             if (findPending) findCandidate = findAreasOn(image)
+            if (capturePending) keepScreen(image)
         } catch (e: Exception) {
             Log.w(TAG, "frame", e)
         } finally {

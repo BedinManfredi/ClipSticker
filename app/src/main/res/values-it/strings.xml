@@ -157,6 +157,14 @@
     <string name="preview_mode_free">Tratto libero</string>
     <string name="preview_loop_hint">Il video si ripete ogni %1$s. Lo sticker usa un giro solo, così non esce doppio.</string>
 
+    <string name="preview_save_photo">Salva immagine</string>
+    <string name="preview_photo_saved">Immagine salvata in Pictures/ClipSticker.</string>
+    <string name="preview_photo_save_failed">Immagine non salvata. Riprova.</string>
+    <string name="preview_photo_sticker_created">Sticker creato (%1$d KB) in %2$s: %3$d/%4$d.</string>
+    <string name="chooser_none">Nessun pacchetto può ricevere questo sticker: WhatsApp tiene separati gli sticker animati e quelli fermi. Creane uno nuovo.</string>
+    <string name="recording_photo">Foto</string>
+    <string name="recording_error_photo">Foto non riuscita. Riprova.</string>
+
     <string name="recording_channel_name">Registrazione</string>
     <string name="recording_notification_selecting_title">Seleziona l\'area</string>
     <string name="recording_notification_selecting_text">Sposta la cornice, poi tocca registra</string>
@@ -186,6 +194,7 @@
     <string name="overlay_areas_none">Niente trovato</string>
     <string name="overlay_areas_none_hint">In questa schermata non spicca nessun video o immagine</string>
     <string name="overlay_auto">Trova le aree da solo</string>
+    <string name="overlay_photo">Fai una foto dell\'area</string>
     <string name="overlay_areas_manual">A mano</string>
     <string name="overlay_area_use">%1$d · Tocca per usarla</string>
     <string name="tile_subtitle_idle">Registra area</string>

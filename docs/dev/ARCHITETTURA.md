@@ -48,6 +48,7 @@ Radice: `com.bedinmanfredi.clipsticker`
 | `recording/RecorderService.kt` | Macchina a stati `IDLE → SELECTING → RECORDING → FINISHING → IDLE`; notifica fissa; apre l'anteprima |
 | `recording/OverlayController.kt` | Due modalità (a mano / Auto, vedi UX.md). A mano, tre finestre overlay: cornice (non toccabile, alpha 0.8; blu in selezione, rossa in registrazione), barra unica con icone e contatore dei secondi, maniglia. Colori fissi presi dai token chiari |
 | `recording/AreaDetector.kt` | Durante la scelta dell'area cattura lo schermo in un `ImageReader` e cerca i rettangoli che continuano a cambiare (video, GIF). Poi cede la cattura al registratore |
+| (foto) | `OverlayController` → `RecorderService.onPhotoClicked` → `AreaDetector.capture`: l'overlay si nasconde, si aspetta lo schermo pulito, si ritaglia l'area dall'ultima schermata e la si salva come PNG tra le registrazioni; poi si apre l'anteprima |
 | `recording/ScreenCropRecorder.kt` | VirtualDisplay (ereditato da `AreaDetector`, o creato se manca) → SurfaceTexture (OES) → shader che ritaglia → encoder H.264 → MediaMuxer |
 | `sticker/StickerMaker.kt` | Estrae fotogrammi, adatta a 512×512, prova fps/qualità fino a stare sotto 500 KB. Errori come `StickerException(Reason)` |
 | `sticker/AnimatedWebp.kt` | Assembla il WebP animato dai WebP statici dell'encoder di sistema |

@@ -55,6 +55,7 @@ import com.bedinmanfredi.clipsticker.sticker.StickerPackRepository
 import com.bedinmanfredi.clipsticker.sticker.WhatsApp
 import com.bedinmanfredi.clipsticker.ui.UiText
 import com.bedinmanfredi.clipsticker.ui.components.ClipCard
+import com.bedinmanfredi.clipsticker.ui.components.FileImage
 import com.bedinmanfredi.clipsticker.ui.components.IconAction
 import com.bedinmanfredi.clipsticker.ui.components.PrimaryButton
 import com.bedinmanfredi.clipsticker.ui.components.ProgressBar
@@ -121,76 +122,18 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                 )
             }
 
-            Box(
-                Modifier.fillMaxWidth().height(300.dp).clip(ClipShapes.card).background(Color.Black),
-                contentAlignment = Alignment.Center
-            ) {
-                AndroidView(
-                    factory = { viewContext ->
-                        VideoView(viewContext).apply {
-                            setVideoPath(viewModel.file.path)
-                            setOnPreparedListener { player ->
-                                player.isLooping = true
-                                player.setVolume(0f, 0f)
-                                start()
-                            }
-                            videoView = this
-                        }
-                    },
-                    onRelease = { it.stopPlayback() }
+            if (state.isPhoto) {
+                FileImage(
+                    file = viewModel.file,
+                    loader = viewModel::photo,
+                    modifier = Modifier.fillMaxWidth().height(300.dp)
                 )
+            } else {
+                PreviewVideo(viewModel.file.path) { videoView = it }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SectionHeader(
-                    title = stringResource(R.string.preview_range_title),
-                    trailing = stringResource(R.string.preview_range_max, seconds(StickerMaker.MAX_DURATION_MS))
-                )
-                val loopMs = state.loopMs
-                if (loopMs != null) {
-                    SegmentedControl(
-                        options = listOf(
-                            RangeMode.ONE_LOOP to stringResource(R.string.preview_mode_loop),
-                            RangeMode.FREE to stringResource(R.string.preview_mode_free)
-                        ),
-                        selected = state.mode,
-                        onSelect = viewModel::setMode
-                    )
-                }
-                RangeStrip(
-                    durationMs = state.durationMs,
-                    windowMs = state.windowMs,
-                    startMs = state.startMs,
-                    enabled = !state.busy && state.maxStartMs > 0,
-                    onStartChange = viewModel::setStart
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(
-                        stringResource(
-                            R.string.preview_range,
-                            seconds(state.startMs),
-                            seconds(state.startMs + state.windowMs)
-                        ),
-                        style = ClipType.bodySmall,
-                        color = colors.onSurfaceVariant
-                    )
-                    Text(
-                        stringResource(R.string.preview_recording_length, seconds(state.durationMs)),
-                        style = ClipType.bodySmall,
-                        color = colors.onSurfaceVariant
-                    )
-                }
-                Text(
-                    if (loopMs != null && state.mode == RangeMode.ONE_LOOP) {
-                        stringResource(R.string.preview_loop_hint, seconds(loopMs))
-                    } else {
-                        stringResource(
-                            if (state.maxStartMs > 0) R.string.preview_range_hint else R.string.preview_range_whole
-                        )
-                    },
-                    style = ClipType.bodySmall,
-                    color = colors.onSurfaceVariant
-                )
+            if (!state.isPhoto) {
+                SectionRange(state, viewModel)
             }
 
             if (state.busy) ProgressBar(progress = state.progress)
@@ -225,7 +168,9 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                     enabled = !state.busy
                 )
                 SecondaryButton(
-                    text = stringResource(R.string.preview_save_video),
+                    text = stringResource(
+                        if (state.isPhoto) R.string.preview_save_photo else R.string.preview_save_video
+                    ),
                     onClick = viewModel::saveVideo,
                     enabled = !state.busy
                 )
@@ -272,6 +217,86 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
     }
 }
 
+@Composable
+private fun PreviewVideo(path: String, onReady: (VideoView) -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().height(300.dp).clip(ClipShapes.card).background(Color.Black),
+        contentAlignment = Alignment.Center
+    ) {
+        AndroidView(
+            factory = { viewContext ->
+                VideoView(viewContext).apply {
+                    setVideoPath(path)
+                    setOnPreparedListener { player ->
+                        player.isLooping = true
+                        player.setVolume(0f, 0f)
+                        start()
+                    }
+                    onReady(this)
+                }
+            },
+            onRelease = { it.stopPlayback() }
+        )
+    }
+}
+
+/** The section of the recording used for the sticker: mode, strip and explanations. */
+@Composable
+private fun SectionRange(state: PreviewUiState, viewModel: PreviewViewModel) {
+    val colors = ClipTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeader(
+            title = stringResource(R.string.preview_range_title),
+            trailing = stringResource(R.string.preview_range_max, seconds(StickerMaker.MAX_DURATION_MS))
+        )
+        val loopMs = state.loopMs
+        if (loopMs != null) {
+            SegmentedControl(
+                options = listOf(
+                    RangeMode.ONE_LOOP to stringResource(R.string.preview_mode_loop),
+                    RangeMode.FREE to stringResource(R.string.preview_mode_free)
+                ),
+                selected = state.mode,
+                onSelect = viewModel::setMode
+            )
+        }
+        RangeStrip(
+            durationMs = state.durationMs,
+            windowMs = state.windowMs,
+            startMs = state.startMs,
+            enabled = !state.busy && state.maxStartMs > 0,
+            onStartChange = viewModel::setStart
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                stringResource(
+                    R.string.preview_range,
+                    seconds(state.startMs),
+                    seconds(state.startMs + state.windowMs)
+                ),
+                style = ClipType.bodySmall,
+                color = colors.onSurfaceVariant
+            )
+            Text(
+                stringResource(R.string.preview_recording_length, seconds(state.durationMs)),
+                style = ClipType.bodySmall,
+                color = colors.onSurfaceVariant
+            )
+        }
+        Text(
+            if (loopMs != null && state.mode == RangeMode.ONE_LOOP) {
+                stringResource(R.string.preview_loop_hint, seconds(loopMs))
+            } else {
+                stringResource(
+                    if (state.maxStartMs > 0) R.string.preview_range_hint else R.string.preview_range_whole
+                )
+            },
+            style = ClipType.bodySmall,
+            color = colors.onSurfaceVariant
+        )
+    }
+}
+
 /** Bottom sheet asking which pack receives the new sticker. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -300,6 +325,13 @@ private fun PackChooserSheet(
             verticalArrangement = Arrangement.spacedBy(Spacing.s)
         ) {
             SectionHeader(title = stringResource(R.string.chooser_title))
+            if (choices.none { !it.full }) {
+                Text(
+                    stringResource(R.string.chooser_none),
+                    style = ClipType.bodySmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
             choices.forEach { choice ->
                 val selected = choice.pack.id == selectedId
                 val border = if (selected) colors.accent else colors.outline

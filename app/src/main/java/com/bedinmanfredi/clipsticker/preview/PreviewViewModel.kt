@@ -2,6 +2,7 @@ package com.bedinmanfredi.clipsticker.preview
 
 import android.app.Application
 import android.content.Intent
+import android.graphics.Bitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -36,6 +37,8 @@ enum class RangeMode {
 }
 
 data class PreviewUiState(
+    /** True for a photo of an area: no section to choose, and the sticker is a still one. */
+    val isPhoto: Boolean = false,
     val durationMs: Long = 0L,
     /** Length of the sticker section: one round in [RangeMode.ONE_LOOP], otherwise up to the WhatsApp limit. */
     val windowMs: Long = 0L,
@@ -70,16 +73,21 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
     private val _uiState = MutableStateFlow(PreviewUiState())
     val uiState: StateFlow<PreviewUiState> = _uiState.asStateFlow()
 
+    private val isPhoto = recordings.isPhoto(file)
+
     init {
         val durationMs = recordings.durationMs(file)
         val windowMs = min(durationMs, StickerMaker.MAX_DURATION_MS)
         _uiState.value = PreviewUiState(
+            isPhoto = isPhoto,
             durationMs = durationMs,
             windowMs = windowMs,
             maxStartMs = (durationMs - windowMs).coerceAtLeast(0L)
         )
-        detectLoop(durationMs)
+        if (!isPhoto) detectLoop(durationMs)
     }
+
+    fun photo(file: File): Bitmap? = recordings.photo(file)
 
     /** Looks for a repetition in the background; when there is one, the section becomes one round. */
     private fun detectLoop(durationMs: Long) {
@@ -127,7 +135,11 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
         viewModelScope.launch {
             _uiState.update { it.copy(busy = true, progress = 0f, message = null) }
             val saved = withContext(Dispatchers.IO) { recordings.saveToGallery(file) }
-            val message = if (saved) R.string.preview_video_saved else R.string.preview_video_save_failed
+            val message = when {
+                !saved -> if (isPhoto) R.string.preview_photo_save_failed else R.string.preview_video_save_failed
+                isPhoto -> R.string.preview_photo_saved
+                else -> R.string.preview_video_saved
+            }
             _uiState.update { it.copy(busy = false, message = UiText(message)) }
         }
     }
@@ -156,7 +168,10 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
 
     private suspend fun loadChoices(preferredId: String?) {
         val choices = withContext(Dispatchers.IO) {
-            packs.packs().map { PackChoice(it, it.stickers.size, it.isFull) }
+            // Only packs that can take this kind of sticker: WhatsApp does not accept mixed packs.
+            packs.packs()
+                .filter { it.animated == null || it.animated == !isPhoto }
+                .map { PackChoice(it, it.stickers.size, it.isFull) }
         }
         val selected = choices.firstOrNull { it.pack.id == preferredId && !it.full }
             ?: choices.firstOrNull { !it.full }
@@ -172,20 +187,20 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
             _uiState.update { it.copy(busy = true, progress = 0f, message = null, packChoices = null) }
             try {
                 val result = withContext(Dispatchers.Default) {
+                    if (isPhoto) return@withContext stickerMaker.makeStill(file, packId)
                     stickerMaker.make(file, current.startMs, current.startMs + current.windowMs, packId) { progress ->
                         _uiState.update { it.copy(progress = progress) }
                     }
                 }
                 val pack = result.pack
                 settings.setLastPackId(pack.id)
-                val message = UiText(
-                    R.string.preview_sticker_created,
-                    result.bytes / 1024,
-                    result.fps,
-                    pack.name,
-                    pack.stickers.size,
-                    StickerPackRepository.MAX_PER_PACK
-                )
+                val count = pack.stickers.size
+                val limit = StickerPackRepository.MAX_PER_PACK
+                val message = if (isPhoto) {
+                    UiText(R.string.preview_photo_sticker_created, result.bytes / 1024, pack.name, count, limit)
+                } else {
+                    UiText(R.string.preview_sticker_created, result.bytes / 1024, result.fps, pack.name, count, limit)
+                }
                 _uiState.update {
                     it.copy(busy = false, message = message, packToAdd = pack.takeIf { p -> p.canAddToWhatsApp })
                 }

@@ -34,7 +34,7 @@ import kotlin.math.roundToInt
  *
  * By hand (default), three overlay windows:
  * - the frame (not touchable, touches go through to the app below), drawn OUTSIDE the recorded area;
- * - the toolbar (move / auto / record-stop with a seconds counter / close), above or below the frame;
+ * - the toolbar (move / auto / photo / record-stop with a seconds counter / close), above or below the frame;
  * - the resize handle on the bottom-right corner (hidden while recording).
  *
  * Auto (the "auto" button): the frame goes away, the screen is read without the overlay on it,
@@ -54,6 +54,9 @@ class OverlayController(
 
         /** The overlay's own windows moved or changed: what the area detector saw is no longer reliable. */
         fun onOverlayMoved()
+
+        /** The user asked for a photo of the area. The frame is already hidden. */
+        fun onPhotoClicked()
 
         /**
          * The user asked for the areas found on screen. The frame is already hidden: answer with
@@ -103,6 +106,9 @@ class OverlayController(
 
     /** Looks for videos and pictures on screen and offers them as areas. */
     private val autoButton = iconButton(R.drawable.ic_auto, Color.WHITE)
+
+    /** Takes a photo of the area instead of recording it. */
+    private val photoButton = iconButton(R.drawable.ic_photo, Color.WHITE)
     private val recButton = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER }
     private val closeButton = iconButton(R.drawable.ic_close, Color.WHITE)
 
@@ -125,6 +131,7 @@ class OverlayController(
         }
         addView(moveButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
         addView(autoButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
+        addView(photoButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
         addView(recButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
         addView(counterView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, buttonSize))
         addView(closeButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
@@ -174,6 +181,14 @@ class OverlayController(
         closeButton.setOnClickListener { listener.onCloseClicked() }
         autoButton.contentDescription = context.getString(R.string.overlay_auto)
         autoButton.setOnClickListener { enterAutoMode() }
+        photoButton.contentDescription = context.getString(R.string.overlay_photo)
+        photoButton.setOnClickListener {
+            if (shown && !recording && !autoMode) {
+                // Out of the way, so that the photo shows only what is underneath.
+                setFrameWindowsVisible(false)
+                listener.onPhotoClicked()
+            }
+        }
         installDrag(moveButton) { start, dx, dy -> start.apply { offset(dx, dy) } }
         installDrag(handleView) { start, dx, dy ->
             Rect(start.left, start.top, start.right + dx, start.bottom + dy)
@@ -187,6 +202,11 @@ class OverlayController(
         wm.addView(toolbar, toolbarParams)
         wm.addView(handleView, handleParams)
         shown = true
+    }
+
+    /** Brings the frame back when a photo could not be taken. */
+    fun restoreAfterPhoto() {
+        if (shown && !autoMode) setFrameWindowsVisible(true)
     }
 
     /** Hides the frame and asks for the areas on screen; they arrive through [showFoundAreas]. */
@@ -360,6 +380,7 @@ class OverlayController(
         recording = value
         if (value) exitAutoMode()
         autoButton.visibility = if (value) View.GONE else View.VISIBLE
+        photoButton.visibility = if (value) View.GONE else View.VISIBLE
         recButton.setImageDrawable(if (value) stopDrawable() else recordDrawable())
         recButton.contentDescription = context.getString(if (value) R.string.overlay_stop else R.string.overlay_record)
         closeButton.visibility = if (value) View.GONE else View.VISIBLE

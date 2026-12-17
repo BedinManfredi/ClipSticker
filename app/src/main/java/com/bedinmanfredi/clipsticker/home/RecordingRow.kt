@@ -29,7 +29,11 @@ fun RecordingRow(
     }
     val detail = stringResource(
         R.string.format_detail_pair,
-        stringResource(R.string.format_seconds, recording.durationMs / 1000f),
+        if (recording.file.extension == "png") {
+            stringResource(R.string.recording_photo)
+        } else {
+            stringResource(R.string.format_seconds, recording.durationMs / 1000f)
+        },
         stringResource(R.string.format_megabytes, recording.sizeBytes / 1_048_576f)
     )
     ListRow(

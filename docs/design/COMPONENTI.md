@@ -59,7 +59,7 @@ Sfondo scurito, componente illuminato con anello `primary`, scheda `surface` (ra
 
 ## Overlay di selezione
 
-- **Barra unica** scura (raggio 8) con icone a linea, ciascuna 44–48 dp: sposta · auto · registra/ferma · chiudi. "Auto" è nascosto durante la registrazione.
+- **Barra unica** scura (raggio 8) con icone a linea, ciascuna 44–48 dp: sposta · auto · foto · registra/ferma · chiudi. "Foto" è nascosto durante la registrazione. "Auto" è nascosto durante la registrazione.
 - **Cornice**: `primary` mentre si sceglie l'area, `recording` mentre si registra. Resta fuori dall'area registrata.
 - **Maniglia** di ridimensionamento tonda sull'angolo in basso a destra (nascosta durante la registrazione).
 - **Contatore dei secondi** accanto al pulsante ferma, visibile solo in registrazione.

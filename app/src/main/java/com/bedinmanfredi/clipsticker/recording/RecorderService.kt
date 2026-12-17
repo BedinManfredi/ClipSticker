@@ -9,6 +9,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
@@ -85,6 +87,8 @@ class RecorderService :
                 when (state) {
                     State.RECORDING -> finishRecording()
                     State.SELECTING -> cleanup()
+                    // A photo in progress cannot complete without the capture.
+                    State.FINISHING -> if (recorder == null) cleanup()
                     else -> Unit
                 }
             }
@@ -206,6 +210,49 @@ class RecorderService :
     override fun onOverlayMoved() {
         areaDetector?.restart()
         areaDetector?.stopWatching()
+    }
+
+    /** Photo of the area: the overlay is hidden, the screen is read clean, the picture opens in the preview. */
+    override fun onPhotoClicked() {
+        if (state != State.SELECTING) return
+        val ov = overlay ?: return
+        val detector = areaDetector
+        val justStarted = detector != null && !detector.isStarted
+        if (detector == null || (justStarted && !detector.start())) {
+            areaDetector = null
+            toast(R.string.recording_error_photo)
+            ov.restoreAfterPhoto()
+            return
+        }
+        state = State.FINISHING
+        refreshTile()
+        detector.capture(Rect(ov.rect), if (justStarted) CAPTURE_START_DELAY_MS else 0L) { picture ->
+            if (state != State.FINISHING) {
+                picture?.recycle()
+                return@capture
+            }
+            if (picture == null) {
+                toast(R.string.recording_error_photo)
+                state = State.SELECTING
+                refreshTile()
+                ov.restoreAfterPhoto()
+                return@capture
+            }
+            val file = RecordingRepository(this).newPhotoFile()
+            Thread {
+                val saved = try {
+                    file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                } catch (_: Exception) {
+                    false
+                }
+                picture.recycle()
+                main.post {
+                    if (state != State.FINISHING) return@post
+                    if (saved) openPreview(file) else toast(R.string.recording_error_photo)
+                    cleanup()
+                }
+            }.start()
+        }
     }
 
     override fun onAutoRequested() {

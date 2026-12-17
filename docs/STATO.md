@@ -41,6 +41,7 @@ Versione 2:
 - [ ] Dopo aver tolto uno sticker, "Aggiungi a WhatsApp" aggiorna il pacchetto in WhatsApp.
 - [ ] Rinomina: WhatsApp aggiorna il nome? (non si sa)
 - [ ] **Un giro**: registrare una GIF per 2–3 giri → l'anteprima deve passare a "Un giro" con la durata giusta e lo sticker non deve uscire doppio. Su un video normale non deve comparire nulla.
+- [ ] **Foto**: il pulsante con la macchina fotografica prende l'area senza cornice e apre l'anteprima con l'immagine; "Crea sticker" propone solo pacchetti vuoti o di sticker fermi; con 3 foto il pacchetto si aggiunge a WhatsApp come pacchetto fermo. Un video non deve poter finire in un pacchetto di foto e viceversa. La foto compare in Registrazioni come "Foto".
 - [ ] **Timer accanto all'ora**: aprendo la cornice dalla tendina il timer non deve più scorrere finché non si tocca "Auto" o non si registra (resta solo l'icona di sistema, non eliminabile).
 - [ ] **Auto mentre si scorre** (dopo la 0.1.18): con le aree a schermo, scorrendo i commenti le aree devono sparire e ricomparire al posto giusto quando la pagina si ferma (difetto della 0.1.18: restavano dov'erano). Verificare che non lampeggino in continuazione a pagina ferma.
 - [ ] **Modalità Auto, bordi e foto** (dopo la 0.1.16): toccando "Auto" devono comparire sia le GIF/video sia le immagini ferme, ciascuna col bordo giusto (niente testo sopra o sotto). Avatar, emoji e testi non devono essere proposti. Da provare anche su una pagina chiara e su una senza sfondo uniforme (lì ci si aspetta "Niente trovato" o solo i video).
@@ -68,7 +69,8 @@ Già aperti:
 | Media | Ridurre l'APK (~20 MB): minify/R8 e shrink delle risorse |
 | Media | Distribuzione semplice per tutti (pagina di download o Play Store) |
 | Media | Avvio da dentro l'app: passo intermedio per scegliere su quale app aprire la cornice (da disegnare) |
-| Bassa | Tour: la schermata dimostrativa mostra ancora la barra senza il pulsante Auto |
+| Bassa | Tour: la schermata dimostrativa mostra ancora la barra a tre pulsanti (mancano Auto e Foto) |
+| Bassa | Mostrare nelle card dei pacchetti se sono di sticker animati o fermi |
 | Bassa | Spostare uno sticker da un pacchetto all'altro |
 | Bassa | Impostazione per spegnere la ricerca automatica delle aree |
 | Bassa | Tracking automatico dell'elemento durante lo scroll |

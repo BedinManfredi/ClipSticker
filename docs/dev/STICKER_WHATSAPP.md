@@ -23,6 +23,12 @@ Dato reale (build-1): clip di 8,5 s → 421 KB a 10 fps.
 
 `OPTION_CLOSEST` decodifica dall'ultimo keyframe a ogni richiesta: l'encoder registra con un keyframe al secondo. Se la generazione risultasse lenta, è il primo punto da ottimizzare (decodifica sequenziale con `MediaCodec`).
 
+## Sticker fermi (da foto)
+
+Il pulsante foto dell'overlay salva un PNG dell'area; "Crea sticker" lo adatta e lo centra su una tela trasparente 512×512 e lo salva in WebP sotto i 100 KB (limite WhatsApp per gli sticker fermi), provando qualità da 90 a 20.
+
+WhatsApp non accetta pacchetti misti: tutti animati o tutti fermi. Il tipo del pacchetto (`animated` in `pack.json`) lo decide il primo sticker aggiunto; un pacchetto vuoto accetta entrambi, e torna vuoto (senza tipo, senza icona) se gli si tolgono tutti gli sticker. "In quale pacchetto?" mostra solo i pacchetti compatibili. Al contratto arriva come `animated_sticker_pack` 1 o 0. I pacchetti creati prima di questa distinzione sono animati.
+
 ## Un giro solo (`LoopDetector`)
 
 Una GIF registrata per più di un giro darebbe uno sticker "doppio". All'apertura dell'anteprima la registrazione (primi 20 s) viene decodificata e ogni fotogramma ridotto a una griglia 16×16 di luminosità, ricampionata ogni 40 ms. Si confronta la registrazione con sé stessa spostata nel tempo: il periodo è il primo spostamento (da 0,4 s) a cui la differenza scende sotto il 35% di quella tipica, dopo essere davvero salita. I multipli del periodo servono ad affinarlo. Niente giro se il video è fermo, non si ripete, o se la parte che si sovrappone è meno del 40%.
