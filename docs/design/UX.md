@@ -33,10 +33,10 @@ Sempre con un pop-up di conferma che dice cosa si perde. Registrazione: se ne es
 
 Due modalità, mai sullo schermo insieme (deciso il 17/12/2026: mostrate insieme, aree e cornice si confondevano; il mockup "7 · Aree trovate da sole" è superato dalla riga "Aree trovate: come distinguerle dalla cornice", variante B).
 
-- **A mano** (predefinita): la cornice di sempre. Nella barra c'è il pulsante "Auto", spento finché non viene trovato un video; quando ce ne sono, si accende e mostra quanti.
-- **Auto**: toccando "Auto" la cornice sparisce e restano solo i video trovati, riempiti di blu con la scritta "N · Tocca per usarla", più una barra "Trovati N video — Tocca quello da registrare" con "A mano". Toccando un video la cornice ci si posiziona sopra e si torna a mano; "A mano" torna alla cornice dov'era.
+- **A mano** (predefinita): la cornice di sempre. Nella barra c'è il pulsante "Auto", sempre disponibile.
+- **Auto**: toccando "Auto" la cornice sparisce e compaiono le aree trovate — video, GIF e anche immagini ferme — riempite di blu con la scritta "N · Tocca per usarla", più una barra "Trovate N aree — Tocca quella da registrare" con "A mano". Toccando un'area la cornice ci si posiziona sopra e si torna a mano; "A mano" torna alla cornice dov'era. Se non c'è niente: "Niente trovato".
 
-L'app non mostra mai le aree da sola: le chiama l'utente.
+L'app non mostra mai le aree da sola: le chiama l'utente. Rispetto al mockup B il pulsante non ha più il pallino col numero: le immagini ferme si possono cercare solo a overlay nascosto, quindi il numero non si sa prima del tocco.
 
 ## Primo avvio (setup)
 

@@ -136,10 +136,9 @@ class RecorderService :
         val ov = OverlayController(this, screenW, screenH, this).also { it.show() }
         overlay = ov
         state = State.SELECTING
-        // Looks for playing videos: the "auto" button of the toolbar offers them. Without it the frame works as usual.
-        areaDetector = AreaDetector(mp, screenW, screenH, densityDpi, ov.minAreaSide, ov::covers) { areas ->
-            if (state == State.SELECTING) overlay?.setFoundAreas(areas)
-        }.takeIf { it.start() }
+        // Watches the screen so that the "auto" button can offer videos and pictures as ready-made areas.
+        areaDetector = AreaDetector(mp, screenW, screenH, densityDpi, ov.minAreaSide, ov.minPictureSide)
+            .takeIf { it.start() }
         refreshTile()
     }
 
@@ -199,6 +198,15 @@ class RecorderService :
 
     override fun onOverlayMoved() {
         areaDetector?.restart()
+    }
+
+    override fun onAutoRequested() {
+        val detector = areaDetector
+        if (detector == null) {
+            overlay?.showFoundAreas(emptyList())
+        } else {
+            detector.findNow { areas -> if (state == State.SELECTING) overlay?.showFoundAreas(areas) }
+        }
     }
 
     // ---

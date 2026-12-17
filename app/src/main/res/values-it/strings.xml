@@ -179,11 +179,13 @@
     <string name="overlay_close">Chiudi</string>
 
     <plurals name="overlay_areas_found">
-        <item quantity="one">Trovato %1$d video</item>
-        <item quantity="other">Trovati %1$d video</item>
+        <item quantity="one">Trovata %1$d area</item>
+        <item quantity="other">Trovate %1$d aree</item>
     </plurals>
-    <string name="overlay_areas_hint">Tocca quello da registrare</string>
-    <string name="overlay_auto_none">Ancora nessun video trovato sullo schermo</string>
+    <string name="overlay_areas_hint">Tocca quella da registrare</string>
+    <string name="overlay_areas_none">Niente trovato</string>
+    <string name="overlay_areas_none_hint">In questa schermata non spicca nessun video o immagine</string>
+    <string name="overlay_auto">Trova le aree da solo</string>
     <string name="overlay_areas_manual">A mano</string>
     <string name="overlay_area_use">%1$d · Tocca per usarla</string>
     <string name="tile_subtitle_idle">Registra area</string>

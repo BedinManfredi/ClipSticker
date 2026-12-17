@@ -186,11 +186,13 @@
     <string name="overlay_close">Close</string>
 
     <plurals name="overlay_areas_found">
-        <item quantity="one">Found %1$d video</item>
-        <item quantity="other">Found %1$d videos</item>
+        <item quantity="one">Found %1$d area</item>
+        <item quantity="other">Found %1$d areas</item>
     </plurals>
     <string name="overlay_areas_hint">Tap the one to record</string>
-    <string name="overlay_auto_none">No video found on screen yet</string>
+    <string name="overlay_areas_none">Nothing found</string>
+    <string name="overlay_areas_none_hint">No video or picture stands out on this screen</string>
+    <string name="overlay_auto">Find the areas for me</string>
     <string name="overlay_areas_manual">By hand</string>
     <string name="overlay_area_use">%1$d · Tap to use it</string>
     <string name="tile_subtitle_idle">Record area</string>

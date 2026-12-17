@@ -16,7 +16,6 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -38,8 +37,9 @@ import kotlin.math.roundToInt
  * - the toolbar (move / auto / record-stop with a seconds counter / close), above or below the frame;
  * - the resize handle on the bottom-right corner (hidden while recording).
  *
- * Auto (the "auto" button, enabled when playing videos were found): the frame goes away and only
- * the found areas are shown, filled; a tap on one puts the frame on it and goes back to "by hand".
+ * Auto (the "auto" button): the frame goes away, the screen is read without the overlay on it,
+ * and only the found areas (videos and pictures) are shown, filled; a tap on one puts the frame on
+ * it and goes back to "by hand".
  */
 class OverlayController(
     private val context: Context,
@@ -54,6 +54,12 @@ class OverlayController(
 
         /** The overlay's own windows moved or changed: what the area detector saw is no longer reliable. */
         fun onOverlayMoved()
+
+        /**
+         * The user asked for the areas found on screen. The frame is already hidden: answer with
+         * [showFoundAreas].
+         */
+        fun onAutoRequested()
     }
 
     private val wm = context.getSystemService(WindowManager::class.java)
@@ -66,6 +72,9 @@ class OverlayController(
 
     /** Smallest side of an area worth suggesting, in pixels. */
     val minAreaSide: Int get() = minSize
+
+    /** Smallest side of a still picture worth suggesting: avatars and icons stay out. */
+    val minPictureSide: Int get() = dp(64)
 
     /** Recorded area in screen coordinates. Replaced (never mutated) on change: the recorder thread reads it. */
     @Volatile
@@ -92,38 +101,8 @@ class OverlayController(
 
     private val moveButton = iconButton(R.drawable.ic_move, Color.WHITE)
 
-    /** Opens the areas found on screen; dimmed until there are some. */
-    private val autoIcon = iconButton(R.drawable.ic_auto, Color.WHITE)
-
-    /** Number of areas found, on the corner of the auto button. */
-    private val autoBadge = TextView(context).apply {
-        setTextColor(Color.WHITE)
-        textSize = 11f
-        typeface = ResourcesCompat.getFont(context, R.font.manrope_extrabold)
-        gravity = Gravity.CENTER
-        includeFontPadding = false
-        minWidth = dp(16)
-        minHeight = dp(16)
-        background = GradientDrawable().apply {
-            cornerRadius = dp(8).toFloat()
-            setColor(selectingColor)
-        }
-        visibility = View.GONE
-    }
-    private val autoButton = FrameLayout(context).apply {
-        addView(autoIcon, FrameLayout.LayoutParams(buttonSize, buttonSize))
-        addView(
-            autoBadge,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                dp(16),
-                Gravity.TOP or Gravity.END
-            ).apply {
-                topMargin = dp(5)
-                marginEnd = dp(4)
-            }
-        )
-    }
+    /** Looks for videos and pictures on screen and offers them as areas. */
+    private val autoButton = iconButton(R.drawable.ic_auto, Color.WHITE)
     private val recButton = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER }
     private val closeButton = iconButton(R.drawable.ic_close, Color.WHITE)
 
@@ -150,9 +129,6 @@ class OverlayController(
         addView(counterView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, buttonSize))
         addView(closeButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
     }
-
-    /** Playing videos found on screen, most recent result. */
-    private var foundAreas: List<Rect> = emptyList()
 
     /** True while the found areas are shown in place of the frame. */
     private var autoMode = false
@@ -196,8 +172,8 @@ class OverlayController(
         recButton.setImageDrawable(recordDrawable())
         recButton.setOnClickListener { if (recording) listener.onStopClicked() else listener.onRecordClicked() }
         closeButton.setOnClickListener { listener.onCloseClicked() }
-        autoButton.setOnClickListener { if (foundAreas.isNotEmpty()) enterAutoMode() }
-        refreshAutoButton()
+        autoButton.contentDescription = context.getString(R.string.overlay_auto)
+        autoButton.setOnClickListener { enterAutoMode() }
         installDrag(moveButton) { start, dx, dy -> start.apply { offset(dx, dy) } }
         installDrag(handleView) { start, dx, dy ->
             Rect(start.left, start.top, start.right + dx, start.bottom + dy)
@@ -213,53 +189,17 @@ class OverlayController(
         shown = true
     }
 
-    /** True where the overlay's own windows (frame border, toolbar, handle) cover the screen. */
-    fun covers(x: Int, y: Int): Boolean {
-        if (autoMode) return false
-        val r = rect
-        val onBorder = x >= r.left - border &&
-            x < r.right + border &&
-            y >= r.top - border &&
-            y < r.bottom + border &&
-            !r.contains(x, y)
-        if (onBorder) return true
-        val onToolbar = x >= toolbarParams.x &&
-            x < toolbarParams.x + toolbar.width &&
-            y >= toolbarParams.y &&
-            y < toolbarParams.y + toolbar.height
-        if (onToolbar) return true
-        return x >= handleParams.x &&
-            x < handleParams.x + handleSize &&
-            y >= handleParams.y &&
-            y < handleParams.y + handleSize
-    }
-
-    /** Latest areas found on screen: they update the auto button, and are shown only on request. */
-    fun setFoundAreas(areas: List<Rect>) {
-        // What is on screen in auto mode stays put until the user chooses.
-        if (autoMode || recording) return
-        foundAreas = areas
-        refreshAutoButton()
-    }
-
-    private fun refreshAutoButton() {
-        val count = foundAreas.size
-        autoIcon.alpha = if (count > 0) 1f else 0.4f
-        autoBadge.text = count.toString()
-        autoBadge.visibility = if (count > 0) View.VISIBLE else View.GONE
-        autoButton.contentDescription = if (count > 0) {
-            context.resources.getQuantityString(R.plurals.overlay_areas_found, count, count)
-        } else {
-            context.getString(R.string.overlay_auto_none)
-        }
-    }
-
-    /** Hides the frame and shows the found areas, filled and numbered: a tap puts the frame on one. */
+    /** Hides the frame and asks for the areas on screen; they arrive through [showFoundAreas]. */
     private fun enterAutoMode() {
         if (!shown || recording || autoMode) return
-        val areas = foundAreas
         autoMode = true
         setFrameWindowsVisible(false)
+        listener.onAutoRequested()
+    }
+
+    /** Shows the found areas, filled and numbered: a tap puts the frame on one. */
+    fun showFoundAreas(areas: List<Rect>) {
+        if (!shown || !autoMode || suggestionViews.isNotEmpty()) return
         areas.forEachIndexed { index, area ->
             val view = AreaView(context, index + 1)
             view.contentDescription = context.getString(R.string.overlay_area_use, index + 1)
@@ -289,7 +229,6 @@ class OverlayController(
             y = screenH - bar.measuredHeight - dp(96)
         }
         addSuggestionWindow(bar, barParams)
-        listener.onOverlayMoved()
     }
 
     /** Back to the frame, wherever [rect] is now. */
@@ -328,13 +267,17 @@ class OverlayController(
     private fun suggestionBar(count: Int): View {
         val bold = ResourcesCompat.getFont(context, R.font.manrope_bold)
         val title = TextView(context).apply {
-            text = context.resources.getQuantityString(R.plurals.overlay_areas_found, count, count)
+            text = if (count > 0) {
+                context.resources.getQuantityString(R.plurals.overlay_areas_found, count, count)
+            } else {
+                context.getString(R.string.overlay_areas_none)
+            }
             setTextColor(Color.WHITE)
             textSize = 15f
             typeface = bold
         }
         val hint = TextView(context).apply {
-            text = context.getString(R.string.overlay_areas_hint)
+            text = context.getString(if (count > 0) R.string.overlay_areas_hint else R.string.overlay_areas_none_hint)
             setTextColor(0xFFC8C8C0.toInt())
             textSize = 13f
             typeface = ResourcesCompat.getFont(context, R.font.manrope_medium)

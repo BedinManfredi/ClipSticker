@@ -16,8 +16,9 @@ import java.nio.ByteBuffer
 import kotlin.math.abs
 
 /**
- * While the user is choosing the area, watches the screen and looks for rectangles where the
- * picture keeps changing (a playing video or GIF), to offer them as ready-made frames.
+ * While the user is choosing the area, watches the screen to offer ready-made frames on request
+ * ([findNow]): rectangles where the picture keeps changing (a playing video or GIF) and still
+ * pictures standing on a flat page background.
  *
  * It owns the screen capture during the selection; when recording starts the same capture is
  * handed over to the recorder ([handOver]), because the system allows one capture per consent.
@@ -28,9 +29,7 @@ class AreaDetector(
     private val screenH: Int,
     private val densityDpi: Int,
     minSidePx: Int,
-    /** True where the overlay's own windows cover the screen: the picture cannot be read there. */
-    private val coveredByOverlay: (x: Int, y: Int) -> Boolean,
-    private val onAreas: (List<Rect>) -> Unit
+    minPictureSidePx: Int
 ) {
     companion object {
         private const val TAG = "AreaDetector"
@@ -52,7 +51,24 @@ class AreaDetector(
         /** More than this share of the screen moving means scrolling or a transition, not a video. */
         private const val MAX_SCREEN_SHARE = 0.6
         private const val MIN_FILL = 0.4
-        private const val MAX_AREAS = 4
+        private const val MAX_AREAS = 6
+
+        /** How long after a request the screen is read: the overlay needs a moment to get out of the way. */
+        private const val CLEAN_SCREEN_DELAY_MS = 350L
+
+        /** The page background must cover at least this share of the screen to be trusted. */
+        private const val MIN_BACKGROUND_SHARE = 0.25
+
+        /** Summed colour difference from the background above which a pixel is content. */
+        private const val CONTENT_DIFFERENCE = 30
+
+        /** Brightness range inside a cell above which the cell has detail (a picture, not a flat panel). */
+        private const val DETAIL_RANGE = 12
+        private const val MIN_PICTURE_FILL = 0.8
+        private const val MIN_PICTURE_DETAIL = 0.3
+
+        /** A moving area this much inside a picture is the same thing. */
+        private const val SAME_AREA_SHARE = 0.6
 
         /** Step, in pixels, used to grow an area up to the edges of the picture it belongs to. */
         private const val EDGE_STEP = 2
@@ -76,6 +92,7 @@ class AreaDetector(
     private val cols = screenW / CELL
     private val rows = screenH / CELL
     private val minCells = (minSidePx + CELL - 1) / CELL
+    private val minPictureCells = (minPictureSidePx + CELL - 1) / CELL
     private var previous = IntArray(cols * rows)
     private var current = IntArray(cols * rows)
     private val hits = IntArray(cols * rows)
@@ -86,8 +103,14 @@ class AreaDetector(
     /** Areas of the previous window, or null when there is nothing to compare with yet. */
     private var lastAreas: List<Rect>? = null
 
-    /** What was last reported (only changes are reported), or null to report the next result anyway. */
-    private var published: List<Rect>? = null
+    /** Moving areas confirmed by two windows in a row, not yet stretched to their picture. */
+    private var movingAreas: List<Rect> = emptyList()
+
+    /** True while a [findNow] request waits for a clean screen. */
+    private var findPending = false
+
+    /** Result computed on the latest screen seen since the request. */
+    private var findCandidate: List<Rect>? = null
 
     @Volatile
     private var restartRequested = false
@@ -118,6 +141,23 @@ class AreaDetector(
      */
     fun restart() {
         restartRequested = true
+    }
+
+    /**
+     * Finds the areas worth a frame on the screen as it is now. The caller must have hidden the
+     * overlay first: the screen is read a moment later, so that the overlay is not in the picture.
+     */
+    fun findNow(onResult: (List<Rect>) -> Unit) {
+        handler.post {
+            findPending = true
+            findCandidate = null
+        }
+        handler.postDelayed({
+            val result = findCandidate ?: emptyList()
+            findPending = false
+            findCandidate = null
+            main.post { onResult(result) }
+        }, CLEAN_SCREEN_DELAY_MS)
     }
 
     /** Detaches the screen capture so the recorder can reuse it. */
@@ -154,17 +194,16 @@ class AreaDetector(
         try {
             val now = SystemClock.elapsedRealtime()
             if (analysing && now - lastSampleMs >= SAMPLE_INTERVAL_MS) {
-                if (restartRequested) {
+                if (restartRequested || now - lastSampleMs > MAX_GAP_MS) {
                     restartRequested = false
-                    published = null
-                    resetWindow(now)
-                } else if (now - lastSampleMs > MAX_GAP_MS) {
                     resetWindow(now)
                 }
                 lastSampleMs = now
                 sample(image)
-                if (now - windowStartMs >= WINDOW_MS) closeWindow(now, image)
+                if (now - windowStartMs >= WINDOW_MS) closeWindow(now)
             }
+            // Every screen seen after a request replaces the previous one: the last is the cleanest.
+            if (findPending) findCandidate = findAreasOn(image)
         } catch (e: Exception) {
             Log.w(TAG, "frame", e)
         } finally {
@@ -210,19 +249,14 @@ class AreaDetector(
         hasPrevious = true
     }
 
-    /** End of a window: the areas are reported once two windows in a row agree, and only if they changed. */
-    private fun closeWindow(now: Long, image: Image) {
-        val areas = findAreas().map { expandToPicture(it, image) }.distinct()
+    /** End of a window: moving areas count once two windows in a row agree on them. */
+    private fun closeWindow(now: Long) {
+        val areas = findMovingAreas()
         val before = lastAreas
-        val stable = before != null && sameAreas(areas, before)
+        if (before != null && sameAreas(areas, before)) movingAreas = areas
         hits.fill(0)
         windowStartMs = now
         lastAreas = areas
-        val reported = published
-        if (stable && (reported == null || !sameAreas(areas, reported))) {
-            published = areas
-            main.post { onAreas(areas) }
-        }
     }
 
     private fun sameAreas(a: List<Rect>, b: List<Rect>): Boolean {
@@ -238,12 +272,145 @@ class AreaDetector(
         }
     }
 
+    /** Still pictures plus moving areas, each fitted to its picture, in reading order. */
+    private fun findAreasOn(image: Image): List<Rect> {
+        val pictures = findPictures(image).map { fitToPicture(it, image) }
+        val moving = movingAreas.map { fitToPicture(it, image) }
+            .filter { area -> pictures.none { overlapShare(area, it) >= SAME_AREA_SHARE } }
+        return (pictures + moving).distinct()
+            .sortedWith(compareBy({ it.top }, { it.left }))
+            .take(MAX_AREAS)
+    }
+
+    /** Share of [area] that lies inside [other]. */
+    private fun overlapShare(area: Rect, other: Rect): Double {
+        val overlap = Rect()
+        if (!overlap.setIntersect(area, other)) return 0.0
+        return overlap.width().toDouble() * overlap.height() / (area.width().toDouble() * area.height())
+    }
+
+    /**
+     * Still pictures: blocks that differ from the page background, are nearly full rectangles and
+     * have detail inside. Text is left out because its lines are thin or ragged; flat panels
+     * because they have no detail. Finds nothing when the page has no dominant background colour.
+     */
+    private fun findPictures(image: Image): List<Rect> {
+        val plane = image.planes[0]
+        val buffer = plane.buffer
+        val rowStride = plane.rowStride
+        val pixelStride = plane.pixelStride
+        val total = cols * rows
+
+        // Background: the most common colour among the cell centres, on a coarse palette.
+        val palette = IntArray(1 shl 15)
+        val half = CELL / 2
+        for (cellY in 0 until rows) {
+            val row = (cellY * CELL + half) * rowStride
+            for (cellX in 0 until cols) {
+                val offset = row + (cellX * CELL + half) * pixelStride
+                val key = ((buffer.get(offset).toInt() and 0xFF) shr 3 shl 10) or
+                    ((buffer.get(offset + 1).toInt() and 0xFF) shr 3 shl 5) or
+                    ((buffer.get(offset + 2).toInt() and 0xFF) shr 3)
+                palette[key]++
+            }
+        }
+        var backgroundKey = 0
+        for (key in palette.indices) if (palette[key] > palette[backgroundKey]) backgroundKey = key
+        if (palette[backgroundKey] < total * MIN_BACKGROUND_SHARE) return emptyList()
+        val backgroundR = ((backgroundKey shr 10) and 31) * 8 + 4
+        val backgroundG = ((backgroundKey shr 5) and 31) * 8 + 4
+        val backgroundB = (backgroundKey and 31) * 8 + 4
+
+        // Five readings per cell: is it content, and does it have detail?
+        val content = BooleanArray(total)
+        val detailed = BooleanArray(total)
+        val near = CELL / 4
+        val far = CELL * 3 / 4
+        val offsetsX = intArrayOf(half, near, far, near, far)
+        val offsetsY = intArrayOf(half, near, near, far, far)
+        for (cellY in 0 until rows) {
+            for (cellX in 0 until cols) {
+                var isContent = false
+                var darkest = Int.MAX_VALUE
+                var brightest = Int.MIN_VALUE
+                for (i in offsetsX.indices) {
+                    val offset = (cellY * CELL + offsetsY[i]) * rowStride + (cellX * CELL + offsetsX[i]) * pixelStride
+                    val r = buffer.get(offset).toInt() and 0xFF
+                    val g = buffer.get(offset + 1).toInt() and 0xFF
+                    val b = buffer.get(offset + 2).toInt() and 0xFF
+                    val difference = abs(r - backgroundR) + abs(g - backgroundG) + abs(b - backgroundB)
+                    if (difference > CONTENT_DIFFERENCE) isContent = true
+                    val brightness = r + g + b
+                    if (brightness < darkest) darkest = brightness
+                    if (brightness > brightest) brightest = brightness
+                }
+                val index = cellY * cols + cellX
+                content[index] = isContent
+                detailed[index] = brightest - darkest > DETAIL_RANGE
+            }
+        }
+
+        // Blocks of touching content cells (sides only: a diagonal touch does not join two blocks).
+        val pictures = ArrayList<Rect>()
+        val queue = IntArray(total)
+        for (start in 0 until total) {
+            if (!content[start]) continue
+            var head = 0
+            var tail = 0
+            queue[tail++] = start
+            content[start] = false
+            var minX = cols
+            var maxX = 0
+            var minY = rows
+            var maxY = 0
+            var count = 0
+            var detail = 0
+            while (head < tail) {
+                val cell = queue[head++]
+                val x = cell % cols
+                val y = cell / cols
+                count++
+                if (detailed[cell]) detail++
+                if (x < minX) minX = x
+                if (x > maxX) maxX = x
+                if (y < minY) minY = y
+                if (y > maxY) maxY = y
+                if (x > 0 && content[cell - 1]) {
+                    content[cell - 1] = false
+                    queue[tail++] = cell - 1
+                }
+                if (x < cols - 1 && content[cell + 1]) {
+                    content[cell + 1] = false
+                    queue[tail++] = cell + 1
+                }
+                if (y > 0 && content[cell - cols]) {
+                    content[cell - cols] = false
+                    queue[tail++] = cell - cols
+                }
+                if (y < rows - 1 && content[cell + cols]) {
+                    content[cell + cols] = false
+                    queue[tail++] = cell + cols
+                }
+            }
+            val width = maxX - minX + 1
+            val height = maxY - minY + 1
+            val bigEnough = width >= minPictureCells && height >= minPictureCells
+            val notWholeScreen = width * height <= total * MAX_SCREEN_SHARE
+            val full = count >= width * height * MIN_PICTURE_FILL
+            val hasDetail = detail >= count * MIN_PICTURE_DETAIL
+            if (bigEnough && notWholeScreen && full && hasDetail) {
+                pictures += Rect(minX * CELL, minY * CELL, (maxX + 1) * CELL, (maxY + 1) * CELL)
+            }
+        }
+        return pictures
+    }
+
     /**
      * A GIF often moves only in one part: grows the moving area until every side touches flat
      * background, so the whole picture is taken. Falls back to the moving area when the picture
      * has no clear edges (the result would cover most of the screen).
      */
-    private fun expandToPicture(area: Rect, image: Image): Rect {
+    private fun fitToPicture(area: Rect, image: Image): Rect {
         val plane = image.planes[0]
         val lines = LineReader(plane.buffer, plane.rowStride, plane.pixelStride)
         var left = area.left
@@ -251,7 +418,7 @@ class AreaDetector(
         var right = area.right
         var bottom = area.bottom
 
-        // The moving area is rounded to whole cells: first pull back sides that ended up on background.
+        // Areas are rounded to whole cells: first pull back sides that ended up on background.
         var trimmed = 0
         while (trimmed < CELL && right - left > CELL * 2 && lines.flatColumn(left, top, bottom)) {
             left += EDGE_STEP
@@ -307,7 +474,6 @@ class AreaDetector(
         private var minimum = 0
         private var maximum = 0
         private var read = 0
-        private var skipped = 0
 
         fun flatRow(y: Int, from: Int, to: Int): Boolean {
             start()
@@ -335,14 +501,9 @@ class AreaDetector(
             minimum = Int.MAX_VALUE
             maximum = Int.MIN_VALUE
             read = 0
-            skipped = 0
         }
 
         private fun add(x: Int, y: Int) {
-            if (coveredByOverlay(x, y)) {
-                skipped++
-                return
-            }
             val offset = y * rowStride + x * pixelStride
             val value = (buffer.get(offset).toInt() and 0xFF) +
                 (buffer.get(offset + 1).toInt() and 0xFF) +
@@ -352,12 +513,11 @@ class AreaDetector(
             read++
         }
 
-        /** A line mostly hidden by the overlay tells nothing: it is not taken as an edge. */
-        private fun isFlat(): Boolean = read > skipped && maximum - minimum <= FLAT_RANGE
+        private fun isFlat(): Boolean = read > 0 && maximum - minimum <= FLAT_RANGE
     }
 
     /** Groups the moving cells into rectangles and keeps the ones that look like a video. */
-    private fun findAreas(): List<Rect> {
+    private fun findMovingAreas(): List<Rect> {
         val total = cols * rows
         val moving = BooleanArray(total) { hits[it] >= MIN_HITS }
         if (moving.count { it } > total * MAX_SCREEN_SHARE) return emptyList()
