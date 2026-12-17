@@ -437,16 +437,16 @@ private fun RangeStrip(
                 RangeHandle(Modifier.align(Alignment.CenterEnd).width(handleWidth))
             }
         }
-        // Playback cursor: white with a dark edge, so it shows on any frame.
+        // Playback cursor: the same blue as the handles, with a light edge so it shows on any frame.
         val cursorMs = positionMs.coerceIn(startMs, startMs + windowMs)
         val cursorOffset = with(density) { (widthPx * cursorMs / durationMs).toDp() }
         Box(
             Modifier
-                .offset(x = cursorOffset - 2.dp)
-                .width(4.dp)
+                .offset(x = cursorOffset - 2.5.dp)
+                .width(5.dp)
                 .fillMaxHeight()
-                .background(Color.White)
-                .border(1.dp, Color.Black.copy(alpha = 0.6f))
+                .background(colors.primary)
+                .border(1.dp, colors.onPrimary)
         )
         if (enabled) {
             Box(
