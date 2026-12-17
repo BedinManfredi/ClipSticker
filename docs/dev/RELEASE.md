@@ -1,0 +1,33 @@
+# Build, release e installazione
+
+## CI
+
+`.github/workflows/build.yml`, a ogni push su `main` che non tocchi solo `.md` o `docs/` (o avvio manuale):
+
+1. JDK 17, Gradle tramite wrapper.
+2. Ricostruisce la chiave da `KEYSTORE_BASE64` ed esegue `./gradlew assembleRelease`.
+3. Pubblica una Release `build-<numero run>` con `ClipSticker.apk`, marcata come latest.
+
+Link fisso all'ultima versione:
+`https://github.com/BedinManfredi/ClipSticker/releases/latest/download/ClipSticker.apk`
+
+## Versioni
+
+`versionCode` = numero della run GitHub (`GITHUB_RUN_NUMBER`), `versionName` = `0.1.<run>`. In locale vale 1.
+
+## Firma
+
+- Chiave: `firma/clipsticker-release.jks`, alias `clipsticker`, password in `firma/keystore.properties`. La cartella è gitignorata e non va mai committata.
+- Secret del repo: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+- Gli aggiornamenti si installano sopra la versione esistente solo se firmati con la stessa chiave: perderla significa far disinstallare l'app a tutti.
+- Senza variabili `CLIPSTICKER_*` la release viene firmata con la chiave debug (utile solo in locale).
+
+## Installazione sul telefono
+
+1. Scaricare l'APK dal link sopra e consentire l'installazione dall'app di origine (browser, file manager).
+2. Il permesso **Mostra sopra altre app** è bloccato per le app installate fuori dal Play Store: Impostazioni → App → ClipSticker → menu ⋮ → **Consenti impostazioni con limitazioni**, poi attivare il permesso.
+3. Riquadro tendina: pulsante nell'app (Android 13+) oppure matita delle Impostazioni rapide → trascinare ClipSticker tra i riquadri attivi.
+
+## Distribuzione futura
+
+Per ora solo GitHub Releases, a scopo di test. Alternative valutate: pagina di download propria (immediata) o Play Store (25 $ una tantum; per account nuovi serve un test chiuso con almeno 12 tester per 14 giorni).
