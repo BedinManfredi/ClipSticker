@@ -76,6 +76,16 @@ fun FrameDemoScreen(counter: String, onNext: () -> Unit, onSkip: () -> Unit) {
                         text = stringResource(R.string.tour_frame_resize_text)
                     )
                     Explanation(
+                        icon = { ChipIcon(R.drawable.ic_auto) },
+                        title = stringResource(R.string.tour_frame_auto_title),
+                        text = stringResource(R.string.tour_frame_auto_text)
+                    )
+                    Explanation(
+                        icon = { ChipIcon(R.drawable.ic_photo) },
+                        title = stringResource(R.string.tour_frame_photo_title),
+                        text = stringResource(R.string.tour_frame_photo_text)
+                    )
+                    Explanation(
                         icon = { Box(Modifier.size(16.dp).background(colors.recording, AppShapes.round)) },
                         title = stringResource(R.string.tour_frame_record_title),
                         text = stringResource(R.string.tour_frame_record_text)
@@ -136,6 +146,8 @@ private fun FakeCapture() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BarSlot { BarIcon(R.drawable.ic_move) }
+                BarSlot { BarIcon(R.drawable.ic_auto) }
+                BarSlot { BarIcon(R.drawable.ic_photo) }
                 BarSlot { Box(Modifier.size(16.dp).background(LightColors.recording, AppShapes.round)) }
                 BarSlot { BarIcon(R.drawable.ic_close) }
             }

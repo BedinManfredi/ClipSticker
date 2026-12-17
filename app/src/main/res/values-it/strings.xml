@@ -107,7 +107,11 @@
     <string name="tour_frame_resize_title">Ridimensiona</string>
     <string name="tour_frame_resize_text">Trascina l\'angolo: viene registrato solo quello che sta dentro.</string>
     <string name="tour_frame_record_title">Registra e ferma</string>
-    <string name="tour_frame_record_text">La cornice diventa rossa e parte il contatore. Tocca di nuovo per fermare.</string>
+    <string name="tour_frame_auto_title">Auto</string>
+    <string name="tour_frame_auto_text">Trova da solo video e immagini sullo schermo. Tocca l\'etichetta di quella che vuoi e la cornice ci si mette sopra.</string>
+    <string name="tour_frame_photo_title">Foto</string>
+    <string name="tour_frame_photo_text">Prende l\'area così com\'è, senza registrare. Diventa uno sticker fermo.</string>
+    <string name="tour_frame_record_text">La cornice diventa rossa e parte il contatore. Tocca di nuovo per fermare. Viene registrato anche il suono dell\'app.</string>
     <string name="tour_pack_title">I tuoi sticker</string>
     <string name="tour_pack_text">Gli sticker che crei finiscono qui, in pacchetti a cui dai tu il nome. Da 3 sticker in su aggiungi un pacchetto a WhatsApp.</string>
 

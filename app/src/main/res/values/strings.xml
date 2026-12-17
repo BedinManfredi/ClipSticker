@@ -114,7 +114,11 @@
     <string name="tour_frame_resize_title">Resize</string>
     <string name="tour_frame_resize_text">Drag the corner: only what is inside gets recorded.</string>
     <string name="tour_frame_record_title">Record and stop</string>
-    <string name="tour_frame_record_text">The frame turns red and the counter starts. Tap again to stop.</string>
+    <string name="tour_frame_auto_title">Auto</string>
+    <string name="tour_frame_auto_text">Finds videos and pictures on the screen by itself. Tap the label of the one you want and the frame moves onto it.</string>
+    <string name="tour_frame_photo_title">Photo</string>
+    <string name="tour_frame_photo_text">Takes the area as it is, without recording. It becomes a still sticker.</string>
+    <string name="tour_frame_record_text">The frame turns red and the counter starts. Tap again to stop. The sound of the app is recorded too.</string>
     <string name="tour_pack_title">Your stickers</string>
     <string name="tour_pack_text">The stickers you create end up here, in packs you name. From 3 stickers on you can add a pack to WhatsApp.</string>
 

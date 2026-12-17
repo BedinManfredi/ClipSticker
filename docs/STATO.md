@@ -41,6 +41,7 @@ L'app si chiamava ClipSticker; ora è **OpenSticker**, ovunque: nome visibile, i
 
 Sticker con suono (compilato, mai provato su un telefono: da qui non si può provare né la cattura né WhatsApp):
 
+- [ ] **Tour, passo 2**: la barra disegnata ha i cinque pulsanti di quella vera (sposta, Auto, foto, registra, chiudi) e sotto ci sono le spiegazioni di Auto e Foto.
 - [ ] **Permesso**: alla prima registrazione Android chiede di poter registrare l'audio (una volta sola). Se si nega, tutto funziona come prima, senza suono.
 - [ ] **Registrazione con suono**: registrando un reel con l'audio, il video nell'anteprima e quello salvato in galleria hanno il suono, in pari con le immagini. Il microfono non deve entrarci.
 - [ ] **Registrazione muta**: senza niente in riproduzione, o con un'app che vieta la cattura, la traccia audio non compare nell'anteprima e tutto resta com'era.
@@ -100,7 +101,6 @@ Già aperti:
 | Media | Ridurre l'APK (~20 MB): minify/R8 e shrink delle risorse |
 | Media | Distribuzione semplice per tutti (pagina di download o Play Store) |
 | Media | Avvio da dentro l'app: passo intermedio per scegliere su quale app aprire la cornice (da disegnare) |
-| Bassa | Tour: la schermata dimostrativa mostra ancora la barra a tre pulsanti (mancano Auto e Foto) |
 | Bassa | Mostrare nelle card dei pacchetti se sono di sticker animati o fermi |
 | Bassa | Spostare uno sticker da un pacchetto all'altro |
 | Bassa | Impostazione per spegnere la ricerca automatica delle aree |
