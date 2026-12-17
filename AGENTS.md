@@ -46,7 +46,7 @@ firma/                                             chiave di firma locale — gi
 - **Debugging:** niente fix speculativi. Prima si isola la causa insieme (log, codice, comportamento sul telefono), poi si corregge.
 - **Commit e test manuali** a lavoro finito, non tra uno step e l'altro.
 - **File temporanei** (piani .md in root, script di prova, test creati solo per verificare): vanno rimossi a fine lavoro.
-- **Build:** non esiste build locale obbligatoria; la verifica di compilazione è la GitHub Action. Ogni push su `main` che tocca codice pubblica una Release installabile (i soli `.md` e `docs/` non avviano la build): non pushare codice che non si vuole distribuire.
+- **Build:** la verifica di compilazione è la GitHub Action, che gira a ogni push su `main` che tocca codice. La Release installabile si pubblica solo avviando la Action a mano (vedi `docs/dev/RELEASE.md`).
 - **Aggiornare `docs/STATO.md`** a fine di ogni lavoro (cosa è cambiato, cosa resta da verificare sul telefono).
 - **Aggiornare i doc `docs/dev/`** quando cambia un flusso, un limite o una convenzione descritta lì.
 

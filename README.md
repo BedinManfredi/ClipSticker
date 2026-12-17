@@ -22,7 +22,7 @@ Requires Android 10 or later.
 
 ## Development
 
-Every push to `main` builds the APK with GitHub Actions and publishes a Release.
+Every push to `main` is built by GitHub Actions; a Release is published when the workflow is started manually.
 Locally: open the folder in Android Studio or run `./gradlew assembleDebug`.
 
 Project rules and documentation (in Italian): [`AGENTS.md`](AGENTS.md) and [`docs/`](docs/).

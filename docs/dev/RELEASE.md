@@ -2,11 +2,10 @@
 
 ## CI
 
-`.github/workflows/build.yml`, a ogni push su `main` che non tocchi solo `.md` o `docs/` (o avvio manuale):
+`.github/workflows/build.yml`:
 
-1. JDK 17, Gradle tramite wrapper.
-2. Ricostruisce la chiave da `KEYSTORE_BASE64` ed esegue `./gradlew assembleRelease`.
-3. Pubblica una Release `build-<numero run>` con `ClipSticker.apk`, marcata come latest.
+- **A ogni push su `main`** che non tocchi solo `.md` o `docs/`: compila (`./gradlew assembleRelease`) come controllo. Non pubblica niente.
+- **Avvio manuale** (GitHub → Actions → Build APK → Run workflow): compila e pubblica una Release `build-<numero run>` con `ClipSticker.apk`, marcata come latest.
 
 Link fisso all'ultima versione:
 `https://github.com/BedinManfredi/ClipSticker/releases/latest/download/ClipSticker.apk`

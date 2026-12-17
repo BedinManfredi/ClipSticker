@@ -13,11 +13,11 @@ Per l'interfaccia: prima il mockup, poi il codice. Nell'implementazione ci si at
 - Solo `main`. Nessun branch.
 - Commit in italiano, frase breve che dice cosa cambia.
 - Commit a lavoro finito, non a ogni passo.
-- Ogni push su `main` che tocca codice pubblica una Release: non si pusha codice che non si vuole distribuire.
+- Ogni push su `main` che tocca codice viene compilato dalla Action. La Release si pubblica solo avviando la Action a mano, a lavoro provato.
 
 ## Controlli automatici (CI)
 
-- Build di release.
+- Build di release a ogni push (solo controllo, nessuna pubblicazione).
 - **ktlint**: se lo stile non è rispettato, la build fallisce. *(Da aggiungere alla Action insieme al refactor.)*
 - detekt: non per ora; si valuta più avanti.
 

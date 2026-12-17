@@ -1,5 +1,7 @@
 name: Build APK
 
+# Every push to main is compiled as a check.
+# A Release is published only when the workflow is started by hand (Actions > Build APK > Run workflow).
 on:
   push:
     branches: [main]
@@ -24,7 +26,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Chiave di firma
+      - name: Signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
@@ -44,10 +46,11 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk ClipSticker.apk
 
       - name: Release
+        if: github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: ClipSticker 0.1.${{ github.run_number }}
-          body: "Installa scaricando ClipSticker.apk qui sotto."
+          body: "Download ClipSticker.apk below to install."
           files: ClipSticker.apk
           make_latest: true

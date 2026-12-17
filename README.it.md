@@ -22,7 +22,7 @@ Requisiti: Android 10 o superiore.
 
 ## Sviluppo
 
-Ogni push su `main` compila l'APK con GitHub Actions e pubblica una Release.
+Ogni push su `main` viene compilato da GitHub Actions; la Release si pubblica avviando la Action a mano.
 In locale: apri la cartella con Android Studio oppure `./gradlew assembleDebug`.
 
 Regole del progetto e documentazione: [`AGENTS.md`](AGENTS.md) e [`docs/`](docs/).
