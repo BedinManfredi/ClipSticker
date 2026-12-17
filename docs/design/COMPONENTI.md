@@ -1,0 +1,53 @@
+# Componenti
+
+Catalogo dei pezzi riutilizzabili. **Regola:** le schermate si compongono solo con questi; se serve qualcosa di nuovo, prima si aggiunge qui (e in `ui/components/`), poi si usa.
+
+## Pulsanti
+
+| Tipo | Aspetto | Uso |
+|---|---|---|
+| **Primario** | Pieno `primary`, testo bianco, raggio 8, altezza ≥ 48 | L'azione principale. **Uno solo per schermata** |
+| **Secondario** | Trasparente, bordo 2 dp `primary`, testo `primary` | Azioni alternative (es. "Aggiungi a WhatsApp") |
+| **Testo** | Solo testo `primary` | Azioni minori ("Più tardi", "Salta", "Apri", "Elimina") |
+
+Il pulsante che avvia una registrazione mostra il pallino `recording` prima del testo.
+
+## Card
+
+Fondo `surface`, bordo 1 dp `outline`, raggio 12, padding 16. Niente ombra.
+
+## Riga di lista
+
+Card con: miniatura 44 dp (raggio 8) · titolo `body` 700 + dettaglio `bodySmall` · azione testo a destra.
+
+## Miniatura sticker
+
+Quadrata, fondo `primaryContainer`, raggio 12, in griglia a 3 colonne con spazio 8.
+
+## Stato vuoto
+
+Testo `body` secondario che dice cosa manca e come rimediare, più eventuale pulsante. Mai una schermata bianca.
+
+## Messaggi
+
+- **Esito breve** (salvato, aggiunto): messaggio temporaneo in basso.
+- **Errore**: vicino al punto in cui è successo, con il formato descritto in `UX.md`.
+
+## Avanzamento
+
+Barra lineare `primary` per ogni attesa oltre il mezzo secondo (es. generazione sticker). Mai uno schermo fermo.
+
+## Passi (primo avvio)
+
+Etichetta "Passo N di 3" + tre segmenti (pieni `primary` fino al passo corrente, `outline` gli altri).
+
+## Scheda del tour
+
+Sfondo scurito, componente illuminato con anello `primary`, scheda `surface` (raggio 12) con titolo, testo, contatore "N di M", "Salta" (testo) e "Avanti" (primario).
+
+## Overlay di selezione
+
+- **Barra unica** scura (raggio 8) con icone a linea, ciascuna 44–48 dp: sposta · registra/ferma · chiudi.
+- **Cornice**: `primary` mentre si sceglie l'area, `recording` mentre si registra. Resta fuori dall'area registrata.
+- **Maniglia** di ridimensionamento tonda sull'angolo in basso a destra (nascosta durante la registrazione).
+- **Contatore dei secondi** accanto al pulsante ferma, visibile solo in registrazione.

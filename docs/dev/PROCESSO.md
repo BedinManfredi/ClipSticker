@@ -1,0 +1,35 @@
+# Processo di lavoro
+
+## Flusso
+
+1. **Fase 1 — piano.** Per ogni lavoro non banale: cosa si fa, come, domande aperte. Si aspetta la conferma.
+2. **Fase 2 — esecuzione.** Un pezzo alla volta, con un punto di verifica dopo ciascuno.
+3. **Chiusura.** Vedi la checklist qui sotto.
+
+Per l'interfaccia: prima il mockup, poi il codice. Nell'implementazione ci si attiene al mockup approvato; dove il mockup non copre un caso, lo si segnala.
+
+## Git
+
+- Solo `main`. Nessun branch.
+- Commit in italiano, frase breve che dice cosa cambia.
+- Commit a lavoro finito, non a ogni passo.
+- Ogni push su `main` che tocca codice pubblica una Release: non si pusha codice che non si vuole distribuire.
+
+## Controlli automatici (CI)
+
+- Build di release.
+- **ktlint**: se lo stile non è rispettato, la build fallisce. *(Da aggiungere alla Action insieme al refactor.)*
+- detekt: non per ora; si valuta più avanti.
+
+## Debug
+
+Nessuna modifica al codice finché la causa non è isolata. Prima si analizza il comportamento sul telefono e il codice coinvolto, poi si corregge. Niente fix a tentativi.
+
+## Checklist di fine lavoro
+
+- [ ] Il codice rispetta token, componenti e convenzioni.
+- [ ] Nessun testo scritto nel codice; stringhe aggiunte in italiano e in inglese.
+- [ ] File temporanei rimossi (piani, script e test creati solo per verificare).
+- [ ] `docs/STATO.md` aggiornato: cosa è cambiato, cosa va verificato sul telefono.
+- [ ] Documenti in `docs/dev/` e `docs/design/` aggiornati se è cambiata una regola o un flusso.
+- [ ] Build verde sulla Action.

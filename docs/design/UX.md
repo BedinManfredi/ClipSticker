@@ -1,0 +1,68 @@
+# UX: flussi, testi, errori
+
+## Schermate
+
+| Schermata | Azione principale |
+|---|---|
+| Primo avvio (3 passi + fine) | Concedere il permesso del passo |
+| Home | Registra un'area |
+| Overlay di selezione (sopra le altre app) | Registra / ferma |
+| Anteprima | Salva video oppure Crea sticker |
+| Impostazioni | — (tema, lingua di sistema, rivedi il tour) |
+
+## Primo avvio (setup)
+
+Si fa una volta sola, un passo per schermata, con barra "Passo N di 3":
+
+1. **Sopra le altre app** — obbligatorio, nessun "Più tardi". Include il riquadro d'aiuto "Se Android blocca l'interruttore" con i tre passaggi per *Consenti impostazioni con limitazioni* (necessario per le app installate fuori dal Play Store).
+2. **Notifiche** — spiegare che servono solo per il pulsante Stop. Rimandabile.
+3. **Riquadro nella tendina** — rimandabile.
+4. **Tutto pronto** — primario "Registra un'area", secondario "Vai alla home".
+
+I passi rimandati restano segnalati nella home finché non vengono completati.
+
+## Tour guidato
+
+- **Solo dentro l'app.** Niente tour disegnato sopra le altre app.
+- Sulla home: evidenzia il pulsante "Registra un'area" e la card del pacchetto (con la regola dei 3 sticker per WhatsApp).
+- Per il riquadro di selezione: una **schermata dimostrativa** interna con una cattura finta, che mostra cornice, barra e maniglia con la spiegazione di ciascuno (sposta, ridimensiona, registra/ferma). Opzionale: renderla provabile, trascinando davvero la cornice senza registrare nulla.
+- Breve: 4–5 schede al massimo. Sempre saltabile. **Riapribile dalle impostazioni.**
+- Nel canvas dei mockup i passi 2–4 del tour sono disegnati sopra "un'altra app": quella versione è stata scartata, vale la schermata dimostrativa.
+
+## Testi
+
+- Tono diretto, frasi corte, si dà del **tu**.
+- **Lessico fisso**, mai sinonimi:
+
+| Si dice | Non si dice |
+|---|---|
+| sticker | adesivo, figurina |
+| registrazione | clip, cattura, video (se non è il file salvato) |
+| pacchetto | raccolta, set, pack |
+| area / cornice | riquadro di selezione, zona, box |
+| riquadro (nella tendina) | tile, widget, tessera |
+| tendina | barra delle notifiche, impostazioni rapide |
+
+- Pulsanti: verbo all'imperativo ("Registra un'area", "Crea sticker", "Salva video").
+- Solo l'iniziale maiuscola, mai tutto maiuscolo.
+- Nessun testo scritto nel codice: tutti nelle risorse, in italiano e in inglese (vedi `docs/dev/CONVENZIONI.md`).
+
+## Errori
+
+Ogni messaggio dice **cosa è successo** e **cosa fare adesso**, in parole normali.
+
+- Sì: "Sticker troppo pesante. Scegli un tratto più corto."
+- No: "Errore: WebP size exceeded (512 KB)".
+
+Niente codici, niente nomi tecnici, niente colpa all'utente.
+
+## Attese
+
+Ogni operazione oltre il mezzo secondo mostra una barra di avanzamento. Mai uno schermo fermo.
+
+## Accessibilità
+
+- Contrasto del testo ≥ 4,5:1.
+- Aree di tocco ≥ 48 dp.
+- Ogni icona senza testo ha una descrizione per i lettori di schermo.
+- Il colore non è mai l'unico segnale: la registrazione è indicata da cornice rossa **e** contatore.

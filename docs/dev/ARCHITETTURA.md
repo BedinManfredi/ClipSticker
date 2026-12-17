@@ -47,3 +47,44 @@ Pulsante in MainActivity ───────────┴─> ProjectionRequ
 - **Avvio dell'anteprima dal servizio.** Consentito perché l'app ha il permesso overlay e una finestra overlay visibile: l'activity va avviata **prima** di rimuovere gli overlay. C'è comunque una notifica di riserva "Registrazione pronta".
 - **Fotogrammi.** VirtualDisplay produce fotogrammi solo quando lo schermo cambia; i timestamp sono reali, quindi le pause restano pause.
 - **Audio.** Non registrato.
+
+---
+
+# Architettura obiettivo (decisa il 17/12/2026, da applicare)
+
+Quanto sopra descrive il codice **com'è oggi**: un package unico, con la logica dentro le schermate. La struttura decisa è questa; il refactor è in backlog.
+
+## Strati (MVVM)
+
+Non c'è un server: gli strati vivono tutti nel dispositivo.
+
+| Strato | Ruolo | Paragone web |
+|---|---|---|
+| **Screen** (Compose) | Disegna lo stato e inoltra gli eventi. Nessuna logica | Componenti |
+| **ViewModel** | Tiene lo stato della schermata (`UiState`), riceve gli eventi, chiama i repository | Store |
+| **Repository** | Legge e scrive i dati sul dispositivo (file, MediaStore, preferenze) | Back-end / API |
+| **Service** | Codice che gira senza schermate aperte: la registrazione | — |
+
+Lo stato scende (ViewModel → Screen), gli eventi salgono (Screen → ViewModel). Le schermate non toccano mai file o API di sistema direttamente.
+
+## Package per funzionalità
+
+```
+com.bedinmanfredi.clipsticker
+├── recording/     service, overlay, recorder (crop live), tile, richiesta consenso
+├── sticker/       creazione sticker, WebP animato, pacchetti, provider WhatsApp
+├── home/          HomeScreen + HomeViewModel
+├── preview/       PreviewScreen + PreviewViewModel
+├── onboarding/    primo avvio e tour
+├── settings/      tema, rivedi il tour
+├── data/          repository condivisi (registrazioni, preferenze)
+└── ui/
+    ├── theme/     token: colori, tipografia, spaziature, forme
+    └── components/ componenti riutilizzabili (vedi docs/design/COMPONENTI.md)
+```
+
+## Regole
+
+- Una funzionalità non importa le schermate di un'altra; ciò che è condiviso sta in `data/` o `ui/`.
+- L'overlay non è Compose (sono View in finestre di sistema): usa comunque gli stessi token.
+- Preferenze (tema, primo avvio completato) in DataStore.

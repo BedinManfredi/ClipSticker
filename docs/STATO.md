@@ -10,6 +10,10 @@ _Ultimo aggiornamento: 17/12/2026 — build-1_
 - Creazione sticker: clip da 8,5 s → 421 KB, 10 fps, salvato nel pacchetto "ClipSticker".
 - Aggiunta del pacchetto a WhatsApp: gli sticker compaiono, animazione e qualità buone, area rispettata.
 
+## Deciso, non ancora applicato al codice
+
+Il 17/12/2026 sono state fissate tutte le regole del progetto (vedi `docs/design/` e `docs/dev/`): identità minimal con blu cobalto, Manrope, griglia da 8, componenti, primo avvio a passi, tour interno, lessico, architettura MVVM per funzionalità, codice in inglese, interfaccia in italiano e inglese, ktlint. Il codice attuale (build-1) **non le rispetta ancora**.
+
 ## Da verificare
 
 - [ ] Aggiornamento automatico del pacchetto in WhatsApp dopo nuovi sticker.
@@ -17,12 +21,14 @@ _Ultimo aggiornamento: 17/12/2026 — build-1_
 - [ ] Salva video in galleria.
 - [ ] Pulsante "Aggiungi il riquadro alla tendina" (non ha funzionato al primo tentativo: verificare se compare il popup).
 - [ ] Tempo di generazione dello sticker su clip lunghe.
+- [ ] Riquadro nella tendina: su Pixel 8 mostra solo l'icona, senza testo. Causa non ancora isolata (ipotesi: riquadro aggiunto in formato piccolo).
 
 ## Backlog
 
 | Priorità | Voce |
 |---|---|
-| Alta | Revisione UI/UX: oggi l'app non è chiara (home, anteprima, overlay). Da progettare prima di implementare |
+| Alta | Applicare le regole al codice, in ordine: 1) refactor in package + MVVM e stringhe nelle risorse (it/en), 2) tema e token, 3) componenti e nuove schermate (home, anteprima, impostazioni), 4) nuovo overlay, 5) primo avvio e tour, 6) ktlint nella CI |
+| Alta | Validare la palette scura (oggi solo proposta in `DESIGN_TOKENS.md`) e i mockup di anteprima, impostazioni e schermata dimostrativa del tour |
 | Media | Sticker con audio: WhatsApp li supporta, ma da capire se un'app esterna può fornirli; oggi non registriamo audio |
 | Media | Ridurre l'APK (~18 MB): minify/R8 e shrink delle risorse |
 | Media | Distribuzione semplice per tutti (pagina di download o Play Store) |

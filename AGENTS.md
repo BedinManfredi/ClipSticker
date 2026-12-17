@@ -10,7 +10,13 @@ Leggere questo file per intero prima di qualsiasi modifica, poi il documento di 
 | File | Quando leggerlo |
 |---|---|
 | `docs/STATO.md` | Sempre: stato attuale, cosa è verificato sul telefono, backlog |
-| `docs/dev/ARCHITETTURA.md` | Qualsiasi modifica al codice: componenti, flussi, thread, file |
+| `docs/dev/ARCHITETTURA.md` | Qualsiasi modifica al codice: com'è oggi e architettura obiettivo (MVVM, package per funzionalità) |
+| `docs/dev/CONVENZIONI.md` | Prima di scrivere codice: lingua, stringhe, stile Kotlin, dipendenze |
+| `docs/dev/PROCESSO.md` | Flusso di lavoro, git, CI, checklist di fine lavoro |
+| `docs/design/IDENTITA.md` | Carattere dell'app e principi guida |
+| `docs/design/DESIGN_TOKENS.md` | Qualsiasi lavoro di interfaccia: colori, font, spaziature, forme |
+| `docs/design/COMPONENTI.md` | Prima di creare o stilare un elemento dell'interfaccia |
+| `docs/design/UX.md` | Flussi, primo avvio, tour, testi e lessico, errori |
 | `docs/dev/STICKER_WHATSAPP.md` | Sticker, WebP, pacchetti, ContentProvider, limiti WhatsApp |
 | `docs/dev/RELEASE.md` | Build, CI, firma, versioni, installazione |
 
@@ -33,7 +39,8 @@ firma/                                             chiave di firma locale — gi
 
 ## Regole di lavoro
 
-- **Lingua:** italiano per testi UI, commenti, commit e documenti.
+- **Lingua:** codice e commenti in inglese; testi dell'interfaccia nelle risorse, in italiano e inglese; documenti di sviluppo e commit in italiano; `README.md` in inglese con `README.it.md`. Dettagli in `docs/dev/CONVENZIONI.md`.
+- **Interfaccia:** solo token e componenti del design system (`docs/design/`). Prima il mockup, poi il codice.
 - **Branch:** si lavora direttamente su `main`. Non creare branch.
 - **Piano prima di eseguire:** per lavori non banali Fase 1 (piano, domande) → conferma → Fase 2 (esecuzione).
 - **Debugging:** niente fix speculativi. Prima si isola la causa insieme (log, codice, comportamento sul telefono), poi si corregge.
