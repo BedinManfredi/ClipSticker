@@ -78,13 +78,16 @@ class AreaDetector(
         private const val STILL_TOLERANCE = 4
 
         /**
-         * Share of the screen that must change at once, away from the areas on show, to say that
-         * the page underneath moved (a scroll), not just that something small is animating.
+         * To tell a scroll from videos playing, the screen is split in blocks of this many cells
+         * per side: a scroll changes something in many blocks at once, a video only in its own.
          */
-        private const val PAGE_MOVED_SHARE = 0.015
+        private const val BLOCK = 15
 
-        /** A single change spread over this share of the screen is the page moving, not a video. */
-        private const val PAGE_WIDE_SHARE = 0.45
+        /** Changed cells that make a block count. */
+        private const val BLOCK_MIN_CHANGES = 3
+
+        /** Share of the blocks changing at once that means the page underneath moved. */
+        private const val PAGE_MOVED_SHARE = 0.3
 
         /** A moving area this much inside a picture is the same thing. */
         private const val SAME_AREA_SHARE = 0.6
@@ -130,6 +133,14 @@ class AreaDetector(
 
     /** Cells covered by the areas on show (and their bar) while watching for the page to move, or null. */
     private var watchMask: BooleanArray? = null
+    private var watchCovered: List<Rect> = emptyList()
+
+    /** Moving areas that already caused a refresh of the areas on show: they do not cause another. */
+    private var refreshedFor: List<Rect> = emptyList()
+    private val blockCols = (cols + BLOCK - 1) / BLOCK
+    private val blockRows = (rows + BLOCK - 1) / BLOCK
+    private val blockChanges = IntArray(blockCols * blockRows)
+    private val blockChangesUncovered = IntArray(blockCols * blockRows)
     private var onPageMoved: (() -> Unit)? = null
 
     /** True while a [capture] request waits for a clean screen. */
@@ -267,6 +278,7 @@ class AreaDetector(
         }
         handler.post {
             watchMask = mask
+            watchCovered = covered
             onPageMoved = onMoved
             // The areas appearing on screen must not count as a change.
             hasPrevious = false
@@ -351,11 +363,8 @@ class AreaDetector(
         val near = CELL / 4
         val far = CELL * 3 / 4
         val mask = watchMask
-        var changedUncovered = 0
-        var minX = cols
-        var maxX = -1
-        var minY = rows
-        var maxY = -1
+        blockChanges.fill(0)
+        blockChangesUncovered.fill(0)
         for (cellY in 0 until rows) {
             val rowA = (cellY * CELL + near) * rowStride
             val rowB = (cellY * CELL + far) * rowStride
@@ -372,27 +381,21 @@ class AreaDetector(
                 current[index] = value
                 if (hasPrevious && abs(value - previous[index]) >= MIN_CHANGE) {
                     hits[index]++
-                    if (mask != null && !mask[index]) changedUncovered++
-                    if (cellX < minX) minX = cellX
-                    if (cellX > maxX) maxX = cellX
-                    if (cellY < minY) minY = cellY
-                    if (cellY > maxY) maxY = cellY
+                    val block = (cellY / BLOCK) * blockCols + cellX / BLOCK
+                    blockChanges[block]++
+                    if (mask != null && !mask[index]) blockChangesUncovered[block]++
                 }
             }
         }
-        val total = cols * rows
-        // A change spread over most of the screen is the page moving: what was moving before is gone.
-        if (maxX >= minX && (maxX - minX + 1) * (maxY - minY + 1) > total * PAGE_WIDE_SHARE) {
+        val pageMoved = blockChanges.size * PAGE_MOVED_SHARE
+        // The page moved: what was moving before is somewhere else now.
+        if (blockChanges.count { it >= BLOCK_MIN_CHANGES } > pageMoved) {
             movingAreas = emptyList()
+            refreshedFor = emptyList()
             lastAreas = null
             hits.fill(0)
         }
-        if (mask != null && changedUncovered > total * PAGE_MOVED_SHARE) {
-            val moved = onPageMoved
-            watchMask = null
-            onPageMoved = null
-            if (moved != null) main.post(moved)
-        }
+        if (mask != null && blockChangesUncovered.count { it >= BLOCK_MIN_CHANGES } > pageMoved) notifyPageMoved()
         val swap = previous
         previous = current
         current = swap
@@ -403,10 +406,33 @@ class AreaDetector(
     private fun closeWindow(now: Long) {
         val areas = findMovingAreas()
         val before = lastAreas
-        if (before != null && sameAreas(areas, before)) movingAreas = areas
+        if (before != null && sameAreas(areas, before)) {
+            movingAreas = areas
+            refreshForNewVideos(areas)
+        }
         hits.fill(0)
         windowStartMs = now
         lastAreas = areas
+    }
+
+    /**
+     * With areas on show: a video noticed only now (it takes a couple of seconds of watching) and
+     * not among them asks for a refresh, once.
+     */
+    private fun refreshForNewVideos(moving: List<Rect>) {
+        if (watchMask == null) return
+        val covered = watchCovered
+        val fresh = moving.filter { area -> covered.none { overlapShare(area, it) >= SAME_AREA_SHARE } }
+        if (fresh.isEmpty() || sameAreas(fresh, refreshedFor)) return
+        refreshedFor = fresh
+        notifyPageMoved()
+    }
+
+    private fun notifyPageMoved() {
+        val moved = onPageMoved
+        watchMask = null
+        onPageMoved = null
+        if (moved != null) main.post(moved)
     }
 
     private fun sameAreas(a: List<Rect>, b: List<Rect>, tolerance: Int = CELL * 2): Boolean {
