@@ -29,7 +29,6 @@ data class PreviewUiState(
     val windowMs: Long = 0L,
     val maxStartMs: Long = 0L,
     val startMs: Long = 0L,
-    val stickerMode: Boolean = false,
     val busy: Boolean = false,
     val progress: Float = 0f,
     val message: UiText? = null,
@@ -58,10 +57,6 @@ class PreviewViewModel(
             windowMs = windowMs,
             maxStartMs = (durationMs - windowMs).coerceAtLeast(0L),
         )
-    }
-
-    fun enterStickerMode() {
-        _uiState.update { it.copy(stickerMode = true, message = null) }
     }
 
     fun setStart(startMs: Long) {
@@ -120,6 +115,10 @@ class PreviewViewModel(
                 _uiState.update { it.copy(busy = false, message = UiText(R.string.preview_error_generic)) }
             }
         }
+    }
+
+    fun deleteRecording() {
+        recordings.delete(file)
     }
 
     fun onWhatsAppResult(resultCode: Int, data: Intent?) {

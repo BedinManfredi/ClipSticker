@@ -1,6 +1,8 @@
 package com.bedinmanfredi.clipsticker.sticker
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import java.io.File
 
 /** One sticker pack on disk: filesDir/stickers/pack<N>/sNNN.webp plus tray.png. */
@@ -39,6 +41,10 @@ class StickerPackRepository(context: Context) {
             ?: emptyList()
 
     fun find(id: String): StickerPack? = packs().firstOrNull { it.id == id }
+
+    /** Small still image of a sticker (first frame), or null when the file can't be read. */
+    fun thumbnail(sticker: File): Bitmap? =
+        BitmapFactory.decodeFile(sticker.path, BitmapFactory.Options().apply { inSampleSize = 3 })
 
     fun addSticker(webp: ByteArray, trayPng: ByteArray): StickerPack = synchronized(LOCK) {
         val last = packs().lastOrNull()

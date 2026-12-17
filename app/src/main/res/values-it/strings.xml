@@ -6,30 +6,16 @@
     <string name="common_whatsapp_rejected">WhatsApp ha rifiutato il pacchetto: %1$s</string>
 
     <string name="home_overlay_permission_text">Serve il permesso \"Mostra sopra altre app\" per mostrare la cornice.</string>
-    <string name="home_overlay_permission_action">Concedi</string>
     <string name="home_notifications_text">Consenti le notifiche per vedere il pulsante Stop durante la registrazione.</string>
-    <string name="home_notifications_action">Consenti</string>
-    <string name="home_start_recording">Avvia registrazione</string>
-    <string name="home_add_tile">Aggiungi il riquadro alla tendina</string>
-    <string name="home_add_tile_hint">Puoi aggiungere il riquadro ClipSticker dalla matita della tendina.</string>
-    <string name="home_tile_added">Riquadro aggiunto</string>
-    <string name="home_tile_already_added">Il riquadro è già nella tendina</string>
-    <string name="home_stickers_title">Sticker</string>
     <string name="home_stickers_empty">Nessuno sticker. Fai una registrazione e tocca \"Crea sticker\".</string>
-    <string name="home_pack_count">%1$d/%2$d sticker</string>
     <string name="home_pack_missing">WhatsApp accetta pacchetti da almeno %1$d sticker: ne mancano %2$d.</string>
     <string name="home_recordings_title">Registrazioni</string>
     <string name="home_recordings_empty">Ancora nessuna registrazione.</string>
-    <string name="home_recording_delete">Elimina</string>
 
     <string name="preview_title">Anteprima</string>
     <string name="preview_not_found">Registrazione non trovata.</string>
-    <string name="preview_duration">Durata: %1$s</string>
     <string name="preview_save_video">Salva video</string>
     <string name="preview_create_sticker">Crea sticker</string>
-    <string name="preview_sticker_range_title">Tratto per lo sticker (max %1$s)</string>
-    <string name="preview_sticker_range">Da %1$s a %2$s</string>
-    <string name="preview_generate_sticker">Genera sticker</string>
     <string name="preview_video_saved">Video salvato in Movies/ClipSticker.</string>
     <string name="preview_video_save_failed">Video non salvato. Riprova.</string>
     <string name="preview_sticker_created">Sticker creato (%1$d KB, %2$d fps) in %3$s: %4$d/%5$d.</string>
@@ -37,7 +23,47 @@
     <string name="preview_error_too_heavy">Sticker troppo pesante. Scegli un tratto più corto o registra un\'area più piccola.</string>
     <string name="preview_error_no_frames">Registrazione illeggibile. Rifalla.</string>
     <string name="preview_error_generic">Sticker non creato. Riprova.</string>
-    <string name="preview_close">Chiudi</string>
+
+    <string name="common_back">Indietro</string>
+    <string name="common_grant">Concedi</string>
+    <string name="common_allow">Consenti</string>
+
+    <string name="home_headline_first">Ritaglia lo schermo.</string>
+    <string name="home_headline_second">Fanne uno sticker.</string>
+    <string name="home_record_area">Registra un\'area</string>
+    <string name="home_settings">Impostazioni</string>
+    <string name="home_pack_title">Pacchetto</string>
+    <string name="home_recording_open">Apri</string>
+
+    <string name="preview_delete">Elimina registrazione</string>
+    <string name="preview_range_title">Tratto per lo sticker</string>
+    <string name="preview_range_max">max %1$s</string>
+    <string name="preview_range">Da %1$s a %2$s</string>
+    <string name="preview_recording_length">Registrazione: %1$s</string>
+    <string name="preview_range_hint">Trascina la finestra blu per scegliere il tratto. Il video salvato resta intero.</string>
+    <string name="preview_range_whole">Lo sticker usa tutta la registrazione.</string>
+
+    <string name="settings_title">Impostazioni</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_system">Sistema</string>
+    <string name="settings_theme_light">Chiaro</string>
+    <string name="settings_theme_dark">Scuro</string>
+    <string name="settings_setup">Configurazione</string>
+    <string name="settings_overlay_title">Sopra le altre app</string>
+    <string name="settings_overlay_granted">Permesso concesso</string>
+    <string name="settings_overlay_missing">Serve per mostrare la cornice</string>
+    <string name="settings_status_on">Attivo</string>
+    <string name="settings_notifications_title">Notifiche</string>
+    <string name="settings_notifications_text">Servono per il pulsante Stop</string>
+    <string name="settings_tile_title">Riquadro nella tendina</string>
+    <string name="settings_tile_text">Avvia una registrazione da qualsiasi app</string>
+    <string name="settings_tile_hint">Aggiungilo dalla matita della tendina</string>
+    <string name="settings_tile_add">Aggiungi</string>
+    <string name="settings_tile_added">Riquadro aggiunto</string>
+    <string name="settings_tile_already_added">Il riquadro è già nella tendina</string>
+    <string name="settings_app">App</string>
+    <string name="settings_language_title">Lingua</string>
+    <string name="settings_language_text">Segue la lingua del telefono</string>
 
     <string name="recording_channel_name">Registrazione</string>
     <string name="recording_notification_selecting_title">Seleziona l\'area</string>

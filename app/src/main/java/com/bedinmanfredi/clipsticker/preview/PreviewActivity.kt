@@ -6,7 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.bedinmanfredi.clipsticker.R
-import com.bedinmanfredi.clipsticker.ui.theme.ClipTheme
+import com.bedinmanfredi.clipsticker.ui.theme.ClipAppTheme
 import java.io.File
 
 class PreviewActivity : ComponentActivity() {
@@ -25,6 +25,6 @@ class PreviewActivity : ComponentActivity() {
             return
         }
         // PreviewViewModel reads EXTRA_PATH from its SavedStateHandle (filled from the intent extras).
-        setContent { ClipTheme { PreviewScreen(onBack = ::finish) } }
+        setContent { ClipAppTheme { PreviewScreen(onBack = ::finish) } }
     }
 }

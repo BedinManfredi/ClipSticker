@@ -2,6 +2,7 @@ package com.bedinmanfredi.clipsticker.data
 
 import android.content.ContentValues
 import android.content.Context
+import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.os.Environment
 import android.provider.MediaStore
@@ -12,6 +13,10 @@ import java.util.Locale
 
 /** Recordings are MP4 files kept in the app's private storage until the user exports them. */
 class RecordingRepository(context: Context) {
+
+    private companion object {
+        const val THUMBNAIL_SIZE = 160
+    }
 
     private val appContext = context.applicationContext
 
@@ -38,6 +43,19 @@ class RecordingRepository(context: Context) {
             retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
         } catch (_: Exception) {
             0L
+        } finally {
+            retriever.release()
+        }
+    }
+
+    /** Small first-frame thumbnail, or null when the file can't be read. */
+    fun thumbnail(file: File): Bitmap? {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(file.path)
+            retriever.getScaledFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, THUMBNAIL_SIZE, THUMBNAIL_SIZE)
+        } catch (_: Exception) {
+            null
         } finally {
             retriever.release()
         }
