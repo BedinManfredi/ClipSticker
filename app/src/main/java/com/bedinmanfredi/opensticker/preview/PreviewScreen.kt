@@ -127,6 +127,32 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
     val videoAudible = state.waveform != null && custom == null && customAudible
     val customStartMs = state.customStartMs
     val customLengthMs = state.customLengthMs
+    val customOffsetMs = state.customOffsetMs
+
+    /** Keeps the custom sound in step with the video: it plays only where it was placed. */
+    fun followVideo(sinceSectionStartMs: Long) {
+        val player = customPlayer ?: return
+        try {
+            val into = sinceSectionStartMs - customOffsetMs
+            val shouldPlay = customAudible && into >= 0 && into < customLengthMs
+            if (shouldPlay && !player.isPlaying) {
+                player.seekTo((customStartMs + into).toInt())
+                player.start()
+            } else if (!shouldPlay && player.isPlaying) {
+                player.pause()
+            }
+        } catch (_: IllegalStateException) {
+            // The player was released in the meantime.
+        }
+    }
+
+    fun silenceCustomSound() {
+        try {
+            if (customPlayer?.isPlaying == true) customPlayer.pause()
+        } catch (_: IllegalStateException) {
+            // The player was released in the meantime.
+        }
+    }
 
     /** Starts the custom sound again from the beginning of its piece. */
     fun restartCustomSound() {
@@ -144,19 +170,30 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
     }
 
     // Playback loops over the section chosen for the sticker.
-    LaunchedEffect(state.startMs, state.windowMs, videoView, customPlayer, customStartMs, customAudible) {
+    LaunchedEffect(
+        state.startMs,
+        state.windowMs,
+        videoView,
+        customPlayer,
+        customStartMs,
+        customLengthMs,
+        customOffsetMs,
+        customAudible
+    ) {
         val view = videoView ?: return@LaunchedEffect
         val start = state.startMs.toInt()
         view.seekTo(start)
         view.start()
-        restartCustomSound()
+        silenceCustomSound()
         while (true) {
             delay(50)
             val position = view.currentPosition
             positionMs = position.toLong()
             if (position >= start + state.windowMs || position < start - 300) {
                 view.seekTo(start)
-                restartCustomSound()
+                silenceCustomSound()
+            } else {
+                followVideo((position - start).toLong())
             }
         }
     }

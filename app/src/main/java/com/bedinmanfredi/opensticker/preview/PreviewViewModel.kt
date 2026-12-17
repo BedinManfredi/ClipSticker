@@ -63,6 +63,10 @@ data class PreviewUiState(
     val soundStartMs: Long = 0L,
     /** Length of the sound of a photo sticker: a photo has no length of its own. */
     val photoSoundMs: Long = 4_000L,
+    /** How much of a sound shorter than the video section is used (the rest is cut with the handles). */
+    val soundUseMs: Long = Long.MAX_VALUE,
+    /** Where in the video section a sound shorter than it begins. */
+    val soundOffsetMs: Long = 0L,
     /** True while a picked sound is being read. */
     val soundLoading: Boolean = false,
     /** The microphone recording in progress, or null. */
@@ -78,9 +82,26 @@ data class PreviewUiState(
     /** True once the recording has been deleted: the screen should close. */
     val deleted: Boolean = false
 ) {
+    /**
+     * True when the custom sound is shorter than the video section: it is then shown whole on the
+     * section, to be placed and shortened, instead of being scrolled under a window.
+     */
+    val soundPlaceable: Boolean
+        get() = customSound?.let { !isPhoto && it.durationMs <= windowMs } ?: false
+
     /** Length of the piece of [customSound] that goes into the sticker. */
     val customLengthMs: Long
-        get() = customSound?.let { min(if (isPhoto) photoSoundMs else windowMs, it.durationMs) } ?: 0L
+        get() = customSound?.let {
+            when {
+                isPhoto -> min(photoSoundMs, it.durationMs)
+                soundPlaceable -> min(soundUseMs, it.durationMs).coerceAtLeast(min(MIN_SOUND_USE_MS, it.durationMs))
+                else -> min(windowMs, it.durationMs)
+            }
+        } ?: 0L
+
+    /** Where in the video section the sound begins: only a sound shorter than the section can start later. */
+    val customOffsetMs: Long
+        get() = if (soundPlaceable) soundOffsetMs.coerceIn(0L, (windowMs - customLengthMs).coerceAtLeast(0L)) else 0L
 
     /** Start of that piece, kept inside the sound whatever the section of the video became. */
     val customStartMs: Long
@@ -89,6 +110,9 @@ data class PreviewUiState(
 
 /** [name] is the file name, or null for a microphone take. [peaks] holds one loudness value every [peakStepMs]. */
 class CustomSound(val file: File, val name: String?, val durationMs: Long, val peaks: List<Float>, val peakStepMs: Long)
+
+/** Shortest piece of a sound that can be kept when shortening it. */
+const val MIN_SOUND_USE_MS = 300L
 
 data class MicUiState(val levels: List<Float> = emptyList(), val elapsedMs: Long = 0L)
 
@@ -238,6 +262,21 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
         }
     }
 
+    /**
+     * Places a sound shorter than the video section: which piece of it is used ([startMs] for
+     * [lengthMs]) and where in the section it begins ([offsetMs]).
+     */
+    fun setSoundPlacement(startMs: Long, lengthMs: Long, offsetMs: Long) {
+        _uiState.update {
+            val custom = it.customSound
+            if (it.busy || custom == null || !it.soundPlaceable) return@update it
+            val start = startMs.coerceIn(0L, (custom.durationMs - MIN_SOUND_USE_MS).coerceAtLeast(0L))
+            val length = lengthMs.coerceIn(min(MIN_SOUND_USE_MS, custom.durationMs), custom.durationMs - start)
+            val offset = offsetMs.coerceIn(0L, (it.windowMs - length).coerceAtLeast(0L))
+            it.copy(soundStartMs = start, soundUseMs = length, soundOffsetMs = offset)
+        }
+    }
+
     private var micRecorder: MicRecorder? = null
 
     /** Starts recording from the microphone. The permission has been granted by now. */
@@ -294,7 +333,16 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
             return
         }
         val sound = CustomSound(file, name, peaks.durationMs, peaks.values, peaks.stepMs)
-        _uiState.update { it.copy(soundLoading = false, customSound = sound, soundStartMs = 0L, soundOn = true) }
+        _uiState.update {
+            it.copy(
+                soundLoading = false,
+                customSound = sound,
+                soundStartMs = 0L,
+                soundUseMs = Long.MAX_VALUE,
+                soundOffsetMs = 0L,
+                soundOn = true
+            )
+        }
     }
 
     override fun onCleared() {
@@ -375,7 +423,8 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
                         custom != null -> StickerSound.Clip(
                             custom.file,
                             current.customStartMs,
-                            current.customStartMs + current.customLengthMs
+                            current.customStartMs + current.customLengthMs,
+                            current.customOffsetMs
                         )
                         current.waveform != null -> StickerSound.Clip(file, current.startMs, endMs)
                         else -> null

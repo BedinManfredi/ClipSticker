@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Environment
@@ -21,6 +22,9 @@ class RecordingRepository(context: Context) {
 
     private companion object {
         const val THUMBNAIL_SIZE = 160
+
+        /** Pictures brought in from the phone are scaled down to this side: a sticker is 512 px. */
+        private const val MAX_IMPORTED_SIDE = 2048
     }
 
     private val appContext = context.applicationContext
@@ -38,6 +42,53 @@ class RecordingRepository(context: Context) {
     }
 
     fun isPhoto(file: File): Boolean = file.extension == "png"
+
+    /**
+     * Copies a video or a picture chosen from the phone among the recordings, so it can be turned
+     * into a sticker like one of them. Returns null when it is neither, or cannot be read.
+     */
+    fun importMedia(uri: Uri): File? = try {
+        val resolver = appContext.contentResolver
+        val type = resolver.getType(uri).orEmpty()
+        when {
+            type.startsWith("video/") -> {
+                val file = newFile()
+                val copied = try {
+                    resolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } } != null
+                } catch (_: Exception) {
+                    false
+                }
+                // A file that is not really a video is of no use among the recordings.
+                if (copied && durationMs(file) > 0L) {
+                    file
+                } else {
+                    file.delete()
+                    null
+                }
+            }
+            type.startsWith("image/") -> {
+                val source = ImageDecoder.createSource(resolver, uri)
+                val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    val longest = maxOf(info.size.width, info.size.height)
+                    if (longest > MAX_IMPORTED_SIDE) {
+                        val scale = MAX_IMPORTED_SIDE.toFloat() / longest
+                        decoder.setTargetSize(
+                            (info.size.width * scale).toInt().coerceAtLeast(1),
+                            (info.size.height * scale).toInt().coerceAtLeast(1)
+                        )
+                    }
+                }
+                newPhotoFile().also { file ->
+                    file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    bitmap.recycle()
+                }
+            }
+            else -> null
+        }
+    } catch (_: Exception) {
+        null
+    }
 
     fun list(): List<File> = dir().listFiles { f -> f.extension == "mp4" || f.extension == "png" }
         ?.sortedByDescending { it.lastModified() }

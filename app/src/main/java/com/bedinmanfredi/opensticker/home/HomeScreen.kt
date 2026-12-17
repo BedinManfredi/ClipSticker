@@ -24,12 +24,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bedinmanfredi.opensticker.R
+import com.bedinmanfredi.opensticker.preview.NewStickerActivity
 import com.bedinmanfredi.opensticker.preview.PreviewActivity
 import com.bedinmanfredi.opensticker.recording.ProjectionRequestActivity
 import com.bedinmanfredi.opensticker.settings.SettingsActivity
 import com.bedinmanfredi.opensticker.ui.components.AppCard
 import com.bedinmanfredi.opensticker.ui.components.IconAction
 import com.bedinmanfredi.opensticker.ui.components.PrimaryButton
+import com.bedinmanfredi.opensticker.ui.components.SecondaryButton
 import com.bedinmanfredi.opensticker.ui.components.SectionHeader
 import com.bedinmanfredi.opensticker.ui.components.TextAction
 import com.bedinmanfredi.opensticker.ui.theme.AppShapes
@@ -89,6 +91,15 @@ fun HomeScreen(
             )
             Text(
                 stringResource(R.string.home_tile_hint),
+                style = AppType.bodySmall,
+                color = colors.onSurfaceVariant
+            )
+            SecondaryButton(
+                text = stringResource(R.string.home_from_gallery),
+                onClick = { context.startActivity(Intent(context, NewStickerActivity::class.java)) }
+            )
+            Text(
+                stringResource(R.string.home_from_gallery_hint),
                 style = AppType.bodySmall,
                 color = colors.onSurfaceVariant
             )

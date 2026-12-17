@@ -45,6 +45,17 @@
     <string name="preview_sound_mic_denied">Senza il permesso per il microfono non posso registrare. Puoi usare un file.</string>
     <string name="preview_sound_mic_failed">Non riesco a usare il microfono adesso. Riprova.</string>
     <string name="preview_sound_back_to_recording">Torna al suono della registrazione</string>
+    <string name="preview_sound_part">%1$s di %2$s</string>
+    <string name="preview_sound_move">‹ sposta il suono ›</string>
+    <string name="preview_sound_place_hint">Il suono parte a %1$s del tratto. Trascina il blocco blu per spostarlo, tira le sue maniglie per usarne solo un pezzo.</string>
+    <string name="home_from_gallery">Crea da galleria</string>
+    <string name="home_from_gallery_hint">Parti da un video o da una foto che hai già sul telefono.</string>
+    <string name="new_sticker_title">Nuovo sticker</string>
+    <string name="new_sticker_pick">Scegli un video o una foto</string>
+    <string name="new_sticker_pick_detail">Dal telefono</string>
+    <string name="new_sticker_loading">Preparo il file…</string>
+    <string name="new_sticker_hint">Prima scegli il video o la foto. Con un video compare la striscia per scegliere il tratto; con una foto no. Poi puoi aggiungere il suono.</string>
+    <string name="new_sticker_failed">Non riesco a usare questo file. Prova con un altro video o un\'altra foto.</string>
     <string name="pack_sticker_has_sound">Con suono</string>
     <string name="preview_error_too_heavy">Sticker troppo pesante. Scegli un tratto più corto o registra un\'area più piccola.</string>
     <string name="preview_error_no_frames">Registrazione illeggibile. Rifalla.</string>

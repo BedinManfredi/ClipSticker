@@ -41,6 +41,8 @@ L'app si chiamava ClipSticker; ora è **OpenSticker**, ovunque: nome visibile, i
 
 Sticker con suono (compilato, mai provato su un telefono: da qui non si può provare né la cattura né WhatsApp):
 
+- [ ] **Suono più corto del tratto** (mockup "Suono più corto del video", confermati il 17/12/2026): con un file o una registrazione col microfono più corti del tratto, la traccia mostra il tratto come riga grigia e il suono come blocco blu; il blocco si trascina dove deve partire, le maniglie lo accorciano da un lato o dall'altro; l'anteprima suona solo in quel punto. Nello sticker prima del suono c'è silenzio: **da verificare in WhatsApp** che animazione e suono partano insieme, altrimenti la posizione non torna.
+- [ ] **Crea da galleria** (mockup "Sticker da un video o una foto già sul telefono", confermato il 17/12/2026): in Registra, "Crea da galleria" apre "Nuovo sticker" con il riquadro "Scegli un video o una foto"; dopo la scelta si apre l'anteprima di sempre (striscia del tratto solo con un video) e il file compare in Registrazioni. Da provare con video lunghi o pesanti, video girati in verticale e foto grandi.
 - [ ] **Auto su sfondo sfocato** (dopo la 0.1.55): aprendo uno sticker o un'immagine a tutto schermo dai commenti di Instagram (pagina sfocata dietro), "Auto" deve trovare l'immagine con i bordi giusti. Prima diceva "Niente trovato": aloni e immagine diventavano un blocco unico non rettangolare. La ricerca nuova (dai bordi dritti e netti) parte solo quando quella di sempre non trova niente, quindi i casi che già funzionavano non cambiano. Da controllare che su pagine senza immagini non proponga riquadri a caso (schede, pannelli).
 - [ ] **Cambia suono** (mockup "Suono dello sticker", approvati il 17/12/2026; scritto e compilato, mai provato su un telefono):
   - sopra l'onda c'è "Suono della registrazione" e "Cambia suono"; il pannello ha solo "Da un file" e "Registra con il microfono";
@@ -102,6 +104,9 @@ Già aperti:
 - **Perché minimo 3 sticker:** è un limite di WhatsApp, non dell'app.
 
 ## Backlog
+
+- Inquadratura dentro lo sticker (richiesta del 17/12/2026, da progettare con mockup): poter ingrandire e spostare con due dita il video o la foto dentro il riquadro quadrato dello sticker.
+- Crea da galleria: il suono si può aggiungere solo dopo aver scelto il video o la foto (semplificazione proposta e non contestata).
 
 - Suono cambiato a mano: vale solo finché l'anteprima resta aperta (il file scelto e la registrazione col microfono stanno nella cache e non vengono ricordati con la registrazione).
 - Sticker con suono: il permesso audio è chiesto dal solo dialogo di sistema, senza un passo di spiegazione nel primo avvio; non c'è modo di richiederlo dall'app dopo un rifiuto (solo dalle impostazioni di Android).

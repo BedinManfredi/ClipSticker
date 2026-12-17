@@ -24,17 +24,29 @@ object StickerSound {
     private const val DEFAULT_PRE_SKIP = 312
     private const val TIMEOUT_US = 10_000L
 
-    /** A piece of a sound file: the recording itself, a file the user picked or a microphone take. */
-    class Clip(val file: File, val startMs: Long, val endMs: Long)
+    /**
+     * A piece of a sound file: the recording itself, a file the user picked or a microphone take.
+     * [delayMs] is the silence before it, when the sound starts after the beginning of the sticker.
+     */
+    class Clip(val file: File, val startMs: Long, val endMs: Long, val delayMs: Long = 0L)
 
     /** The clip as an ".opus" file, or null when there is no usable sound. */
     fun make(clip: Clip): ByteArray? = try {
-        val endMs = minOf(clip.endMs, clip.startMs + MAX_DURATION_MS)
+        val delayMs = clip.delayMs.coerceIn(0L, MAX_DURATION_MS)
+        val endMs = minOf(clip.endMs, clip.startMs + MAX_DURATION_MS - delayMs)
         val pcm = RecordingAudio.section(clip.file, clip.startMs, endMs)
         if (pcm == null) {
             null
         } else {
-            val samples = RecordingAudio.resample(pcm.samples, pcm.sampleRate, RATE)
+            val sound = RecordingAudio.resample(pcm.samples, pcm.sampleRate, RATE)
+            val silence = (delayMs * RATE / 1000).toInt()
+            val samples = if (silence ==
+                0
+            ) {
+                sound
+            } else {
+                ShortArray(silence + sound.size).also { sound.copyInto(it, silence) }
+            }
             encode(samples)?.takeIf { it.size <= MAX_BYTES }
         }
     } catch (_: Exception) {

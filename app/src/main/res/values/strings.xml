@@ -51,6 +51,17 @@
     <string name="preview_sound_mic_denied">Without the microphone permission I can\'t record. You can use a file.</string>
     <string name="preview_sound_mic_failed">I can\'t use the microphone right now. Try again.</string>
     <string name="preview_sound_back_to_recording">Back to the sound of the recording</string>
+    <string name="preview_sound_part">%1$s of %2$s</string>
+    <string name="preview_sound_move">‹ move the sound ›</string>
+    <string name="preview_sound_place_hint">The sound starts at %1$s of the section. Drag the blue block to move it, pull its handles to use only a piece.</string>
+    <string name="home_from_gallery">Create from gallery</string>
+    <string name="home_from_gallery_hint">Start from a video or a picture you already have on the phone.</string>
+    <string name="new_sticker_title">New sticker</string>
+    <string name="new_sticker_pick">Choose a video or a picture</string>
+    <string name="new_sticker_pick_detail">From the phone</string>
+    <string name="new_sticker_loading">Preparing the file…</string>
+    <string name="new_sticker_hint">Choose the video or the picture first. With a video the strip to choose the section appears; with a picture it does not. Then you can add the sound.</string>
+    <string name="new_sticker_failed">I can\'t use this file. Try another video or picture.</string>
     <string name="pack_sticker_has_sound">With sound</string>
     <string name="preview_error_too_heavy">Sticker too heavy. Pick a shorter section or record a smaller area.</string>
     <string name="preview_error_no_frames">Couldn\'t read the recording. Record it again.</string>
