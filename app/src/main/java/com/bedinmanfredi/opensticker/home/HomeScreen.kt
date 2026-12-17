@@ -2,8 +2,6 @@ package com.bedinmanfredi.opensticker.home
 
 import android.content.Intent
 import android.graphics.Bitmap
-import android.net.Uri
-import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +25,7 @@ import com.bedinmanfredi.opensticker.R
 import com.bedinmanfredi.opensticker.preview.PreviewActivity
 import com.bedinmanfredi.opensticker.recording.ProjectionRequestActivity
 import com.bedinmanfredi.opensticker.settings.SettingsActivity
+import com.bedinmanfredi.opensticker.ui.SystemSettings
 import com.bedinmanfredi.opensticker.ui.components.AppCard
 import com.bedinmanfredi.opensticker.ui.components.IconAction
 import com.bedinmanfredi.opensticker.ui.components.PrimaryButton
@@ -98,11 +97,7 @@ fun HomeScreen(
             SetupCard(
                 text = stringResource(R.string.home_overlay_permission_text),
                 action = stringResource(R.string.common_grant),
-                onClick = {
-                    context.startActivity(
-                        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
-                    )
-                }
+                onClick = { SystemSettings.openAppPage(context) }
             )
         }
         if (!state.notificationsGranted) {

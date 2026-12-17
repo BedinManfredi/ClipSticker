@@ -4,11 +4,8 @@ import android.Manifest
 import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.graphics.drawable.Icon
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,6 +33,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bedinmanfredi.opensticker.R
 import com.bedinmanfredi.opensticker.data.ThemeMode
 import com.bedinmanfredi.opensticker.recording.RecordTileService
+import com.bedinmanfredi.opensticker.ui.SystemSettings
 import com.bedinmanfredi.opensticker.ui.components.AppCard
 import com.bedinmanfredi.opensticker.ui.components.ListRow
 import com.bedinmanfredi.opensticker.ui.components.ScreenHeader
@@ -97,12 +95,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = viewModel(
                             StatusLabel(stringResource(R.string.settings_status_on))
                         } else {
                             TextAction(text = stringResource(R.string.common_grant), onClick = {
-                                context.startActivity(
-                                    Intent(
-                                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                        Uri.parse("package:${context.packageName}")
-                                    )
-                                )
+                                SystemSettings.openAppPage(context)
                             })
                         }
                     }
