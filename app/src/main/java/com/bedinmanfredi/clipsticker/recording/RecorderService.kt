@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.service.quicksettings.TileService
 import android.util.DisplayMetrics
 import android.view.Display
@@ -41,6 +42,8 @@ class RecorderService :
         private const val CHANNEL = "recording"
         private const val NOTIFICATION_ID = 1
         private const val READY_NOTIFICATION_ID = 2
+        private const val QUICK_REFRESH_MS = 1_000L
+        private const val MAX_QUICK_REFRESHES = 3
 
         @Volatile
         var state: State = State.IDLE
@@ -67,6 +70,9 @@ class RecorderService :
     private var overlay: OverlayController? = null
     private var recorder: ScreenCropRecorder? = null
     private var areaDetector: AreaDetector? = null
+
+    /** Times in a row the found areas had to be refreshed right after being shown. */
+    private var quickRefreshes = 0
     private var outFile: File? = null
     private var screenW = 0
     private var screenH = 0
@@ -198,14 +204,35 @@ class RecorderService :
 
     override fun onOverlayMoved() {
         areaDetector?.restart()
+        areaDetector?.stopWatching()
     }
 
     override fun onAutoRequested() {
+        quickRefreshes = 0
+        findAreas(whenStill = false)
+    }
+
+    /**
+     * Finds the areas and shows them; then, if the page underneath is scrolled, takes them away
+     * and finds them again once it stops.
+     */
+    private fun findAreas(whenStill: Boolean) {
         val detector = areaDetector
         if (detector == null) {
             overlay?.showFoundAreas(emptyList())
-        } else {
-            detector.findNow { areas -> if (state == State.SELECTING) overlay?.showFoundAreas(areas) }
+            return
+        }
+        detector.findNow(whenStill) { areas ->
+            if (state != State.SELECTING) return@findNow
+            val covered = overlay?.showFoundAreas(areas) ?: return@findNow
+            val shownAt = SystemClock.elapsedRealtime()
+            // Something that never stops moving outside the areas would refresh them forever: give up.
+            if (quickRefreshes >= MAX_QUICK_REFRESHES) return@findNow
+            detector.watchPage(covered) {
+                quickRefreshes =
+                    if (SystemClock.elapsedRealtime() - shownAt < QUICK_REFRESH_MS) quickRefreshes + 1 else 0
+                if (overlay?.clearFoundAreas() == true) findAreas(whenStill = true)
+            }
         }
     }
 

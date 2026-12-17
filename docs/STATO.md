@@ -9,6 +9,7 @@ _Ultimo aggiornamento: 17/12/2026 — Versione 2 compilata, da provare sul telef
 - Registrazione dell'area selezionata: il video corrisponde esattamente al riquadro.
 - Creazione sticker: clip da 8,5 s → 421 KB, 10 fps, salvato nel pacchetto "ClipSticker".
 - Aggiunta del pacchetto a WhatsApp: gli sticker compaiono, animazione e qualità buone, area rispettata.
+- Versione 0.1.18: bordi giusti e foto riconosciute ("molto meglio"). Difetto: scorrendo la pagina sotto, le aree restavano dov'erano.
 - Versione 0.1.16 (modalità Auto): funziona, ma l'area saliva fino al testo sopra la GIF (la barra dell'overlay copriva il bordo) e le foto non venivano considerate → corretti dopo.
 - Versione 0.1.14: provata, "tutto perfetto"; l'area prende la GIF intera. Unico difetto: le aree proposte si confondevano con la cornice → sostituite dalla modalità Auto.
 - Versione 0.1.12 (Versione 2): provata, funziona. Le aree vengono trovate, ma solo sulla parte in movimento della GIF (corretto nella 0.1.14).
@@ -40,6 +41,7 @@ Versione 2:
 - [ ] Dopo aver tolto uno sticker, "Aggiungi a WhatsApp" aggiorna il pacchetto in WhatsApp.
 - [ ] Rinomina: WhatsApp aggiorna il nome? (non si sa)
 - [ ] **Un giro**: registrare una GIF per 2–3 giri → l'anteprima deve passare a "Un giro" con la durata giusta e lo sticker non deve uscire doppio. Su un video normale non deve comparire nulla.
+- [ ] **Auto mentre si scorre** (dopo la 0.1.18): con le aree a schermo, scorrendo i commenti le aree devono sparire e ricomparire al posto giusto quando la pagina si ferma (difetto della 0.1.18: restavano dov'erano). Verificare che non lampeggino in continuazione a pagina ferma.
 - [ ] **Modalità Auto, bordi e foto** (dopo la 0.1.16): toccando "Auto" devono comparire sia le GIF/video sia le immagini ferme, ciascuna col bordo giusto (niente testo sopra o sotto). Avatar, emoji e testi non devono essere proposti. Da provare anche su una pagina chiara e su una senza sfondo uniforme (lì ci si aspetta "Niente trovato" o solo i video).
 - [ ] **Registrazione dopo la modifica alla cattura**: il video deve uscire come prima (stessa area, niente schermo nero), sia toccando un'area proposta sia a mano.
 

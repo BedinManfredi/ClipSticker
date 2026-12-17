@@ -197,9 +197,12 @@ class OverlayController(
         listener.onAutoRequested()
     }
 
-    /** Shows the found areas, filled and numbered: a tap puts the frame on one. */
-    fun showFoundAreas(areas: List<Rect>) {
-        if (!shown || !autoMode || suggestionViews.isNotEmpty()) return
+    /**
+     * Shows the found areas, filled and numbered: a tap puts the frame on one. Returns the parts
+     * of the screen now covered (areas and bar), or null when nothing was shown.
+     */
+    fun showFoundAreas(areas: List<Rect>): List<Rect>? {
+        if (!shown || !autoMode || suggestionViews.isNotEmpty()) return null
         areas.forEachIndexed { index, area ->
             val view = AreaView(context, index + 1)
             view.contentDescription = context.getString(R.string.overlay_area_use, index + 1)
@@ -229,6 +232,20 @@ class OverlayController(
             y = screenH - bar.measuredHeight - dp(96)
         }
         addSuggestionWindow(bar, barParams)
+        val barArea = Rect(
+            barParams.x,
+            barParams.y,
+            barParams.x + bar.measuredWidth,
+            barParams.y + bar.measuredHeight
+        )
+        return areas + barArea
+    }
+
+    /** Takes the found areas off the screen, staying in auto mode. False when not in auto mode. */
+    fun clearFoundAreas(): Boolean {
+        if (!shown || !autoMode) return false
+        hideSuggestions()
+        return true
     }
 
     /** Back to the frame, wherever [rect] is now. */

@@ -67,6 +67,19 @@ class AreaDetector(
         private const val MIN_PICTURE_FILL = 0.8
         private const val MIN_PICTURE_DETAIL = 0.3
 
+        /** Pause between two readings of the screen when waiting for it to stop moving. */
+        private const val STILL_INTERVAL_MS = 250L
+        private const val STILL_MAX_READINGS = 10
+
+        /**
+         * Share of the screen that must change at once, away from the areas on show, to say that
+         * the page underneath moved (a scroll), not just that something small is animating.
+         */
+        private const val PAGE_MOVED_SHARE = 0.015
+
+        /** A single change spread over this share of the screen is the page moving, not a video. */
+        private const val PAGE_WIDE_SHARE = 0.45
+
         /** A moving area this much inside a picture is the same thing. */
         private const val SAME_AREA_SHARE = 0.6
 
@@ -105,6 +118,10 @@ class AreaDetector(
 
     /** Moving areas confirmed by two windows in a row, not yet stretched to their picture. */
     private var movingAreas: List<Rect> = emptyList()
+
+    /** Cells covered by the areas on show (and their bar) while watching for the page to move, or null. */
+    private var watchMask: BooleanArray? = null
+    private var onPageMoved: (() -> Unit)? = null
 
     /** True while a [findNow] request waits for a clean screen. */
     private var findPending = false
@@ -146,18 +163,60 @@ class AreaDetector(
     /**
      * Finds the areas worth a frame on the screen as it is now. The caller must have hidden the
      * overlay first: the screen is read a moment later, so that the overlay is not in the picture.
+     * With [whenStill] it keeps reading until two readings in a row agree, i.e. until the page
+     * underneath has stopped moving.
      */
-    fun findNow(onResult: (List<Rect>) -> Unit) {
+    fun findNow(whenStill: Boolean = false, onResult: (List<Rect>) -> Unit) {
         handler.post {
-            findPending = true
-            findCandidate = null
+            readScreen(null, if (whenStill) STILL_MAX_READINGS else 0, CLEAN_SCREEN_DELAY_MS, onResult)
         }
+    }
+
+    private fun readScreen(previous: List<Rect>?, readingsLeft: Int, delayMs: Long, onResult: (List<Rect>) -> Unit) {
+        findPending = true
+        findCandidate = null
         handler.postDelayed({
-            val result = findCandidate ?: emptyList()
-            findPending = false
-            findCandidate = null
-            main.post { onResult(result) }
-        }, CLEAN_SCREEN_DELAY_MS)
+            // No new screen since the last reading means nothing moved.
+            val seen = findCandidate
+            val result = seen ?: previous ?: emptyList()
+            val still = previous != null && (seen == null || sameAreas(result, previous))
+            if (readingsLeft <= 0 || still) {
+                findPending = false
+                findCandidate = null
+                main.post { onResult(result) }
+            } else {
+                readScreen(result, readingsLeft - 1, STILL_INTERVAL_MS, onResult)
+            }
+        }, delayMs)
+    }
+
+    /**
+     * While areas are on show: calls [onMoved] once, as soon as the page underneath moves (a
+     * scroll), so that they can be taken away and found again. [covered] are the screen parts
+     * hidden by what is on show, where changes do not count (a GIF keeps playing under its area).
+     */
+    fun watchPage(covered: List<Rect>, onMoved: () -> Unit) {
+        val mask = BooleanArray(cols * rows)
+        for (area in covered) {
+            val fromX = (area.left / CELL - 1).coerceAtLeast(0)
+            val toX = (area.right / CELL + 1).coerceAtMost(cols - 1)
+            val fromY = (area.top / CELL - 1).coerceAtLeast(0)
+            val toY = (area.bottom / CELL + 1).coerceAtMost(rows - 1)
+            for (y in fromY..toY) for (x in fromX..toX) mask[y * cols + x] = true
+        }
+        handler.post {
+            watchMask = mask
+            onPageMoved = onMoved
+            // The areas appearing on screen must not count as a change.
+            hasPrevious = false
+        }
+    }
+
+    fun stopWatching() {
+        handler.post {
+            watchMask = null
+            onPageMoved = null
+        }
     }
 
     /** Detaches the screen capture so the recorder can reuse it. */
@@ -218,7 +277,10 @@ class AreaDetector(
         lastAreas = null
     }
 
-    /** Reads two pixels per cell and counts the cells that changed since the previous sample. */
+    /**
+     * Reads two pixels per cell and counts the cells that changed since the previous sample. Also
+     * notices when the whole page moves.
+     */
     private fun sample(image: Image) {
         val plane = image.planes[0]
         val buffer = plane.buffer
@@ -226,6 +288,12 @@ class AreaDetector(
         val pixelStride = plane.pixelStride
         val near = CELL / 4
         val far = CELL * 3 / 4
+        val mask = watchMask
+        var changedUncovered = 0
+        var minX = cols
+        var maxX = -1
+        var minY = rows
+        var maxY = -1
         for (cellY in 0 until rows) {
             val rowA = (cellY * CELL + near) * rowStride
             val rowB = (cellY * CELL + far) * rowStride
@@ -240,8 +308,28 @@ class AreaDetector(
                     (buffer.get(offsetB + 2).toInt() and 0xFF)
                 val index = cellY * cols + cellX
                 current[index] = value
-                if (hasPrevious && abs(value - previous[index]) >= MIN_CHANGE) hits[index]++
+                if (hasPrevious && abs(value - previous[index]) >= MIN_CHANGE) {
+                    hits[index]++
+                    if (mask != null && !mask[index]) changedUncovered++
+                    if (cellX < minX) minX = cellX
+                    if (cellX > maxX) maxX = cellX
+                    if (cellY < minY) minY = cellY
+                    if (cellY > maxY) maxY = cellY
+                }
             }
+        }
+        val total = cols * rows
+        // A change spread over most of the screen is the page moving: what was moving before is gone.
+        if (maxX >= minX && (maxX - minX + 1) * (maxY - minY + 1) > total * PAGE_WIDE_SHARE) {
+            movingAreas = emptyList()
+            lastAreas = null
+            hits.fill(0)
+        }
+        if (mask != null && changedUncovered > total * PAGE_MOVED_SHARE) {
+            val moved = onPageMoved
+            watchMask = null
+            onPageMoved = null
+            if (moved != null) main.post(moved)
         }
         val swap = previous
         previous = current
