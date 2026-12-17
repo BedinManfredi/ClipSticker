@@ -63,4 +63,4 @@ Sfondo scurito, componente illuminato con anello `primary`, scheda `surface` (ra
 - **Cornice**: `primary` mentre si sceglie l'area, `recording` mentre si registra. Resta fuori dall'area registrata.
 - **Maniglia** di ridimensionamento tonda sull'angolo in basso a destra (nascosta durante la registrazione).
 - **Contatore dei secondi** accanto al pulsante ferma, visibile solo in registrazione.
-- **Aree trovate (modalità Auto)**: rettangolo riempito `primary` al 38%, senza bordo (il bordo è della cornice), con un'etichetta bianca al centro "N · Tocca per usarla" (solo il numero se l'area è stretta); barra scura in basso con titolo, suggerimento e pulsante a contorno "A mano". Mai insieme alla cornice.
+- **Aree trovate (modalità Auto)**: rettangolo riempito `primary` al 38%, senza bordo (il bordo è della cornice), non toccabile; al centro un'etichetta bianca "N · Tocca per usarla" (solo il numero se l'area è stretta), alta almeno 48 dp, che è l'unico punto che seleziona l'area; barra scura in basso con titolo, suggerimento e pulsante a contorno "A mano". Mai insieme alla cornice.

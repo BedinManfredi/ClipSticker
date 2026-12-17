@@ -15,6 +15,7 @@ import android.os.SystemClock
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -25,6 +26,7 @@ import androidx.core.content.res.ResourcesCompat
 import com.bedinmanfredi.clipsticker.R
 import com.bedinmanfredi.clipsticker.ui.theme.LightClipColors
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -224,19 +226,26 @@ class OverlayController(
     fun showFoundAreas(areas: List<Rect>): List<Rect>? {
         if (!shown || !autoMode || suggestionViews.isNotEmpty()) return null
         areas.forEachIndexed { index, area ->
-            val view = AreaView(context, index + 1)
-            view.contentDescription = context.getString(R.string.overlay_area_use, index + 1)
-            view.setOnClickListener {
-                rect = clampMove(Rect(area))
-                exitAutoMode()
-            }
-            val areaParams = params(touchable = true).apply {
+            // The tint lets touches through, so the page underneath can still be scrolled on it
+            // (like the frame, it must stay translucent for that). Only the label takes the tap.
+            val tintParams = params(touchable = false).apply {
+                alpha = 0.8f
                 x = area.left
                 y = area.top
                 width = area.width()
                 height = area.height()
             }
-            addSuggestionWindow(view, areaParams)
+            addSuggestionWindow(AreaTint(context), tintParams)
+
+            val label = areaLabel(index + 1, area)
+            label.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+            val labelParams = params(touchable = true).apply {
+                width = label.measuredWidth
+                height = label.measuredHeight
+                x = area.centerX() - label.measuredWidth / 2
+                y = area.centerY() - label.measuredHeight / 2
+            }
+            addSuggestionWindow(label, labelParams)
         }
 
         val bar = suggestionBar(areas.size)
@@ -283,6 +292,52 @@ class OverlayController(
         frameView.visibility = visibility
         toolbar.visibility = visibility
         handleView.visibility = visibility
+    }
+
+    /** The label at the centre of a found area: tapping it puts the frame on the area. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun areaLabel(number: Int, area: Rect): View {
+        val full = context.getString(R.string.overlay_area_use, number)
+        val label = TextView(context).apply {
+            setTextColor(toolbarColor)
+            textSize = 14f
+            typeface = ResourcesCompat.getFont(context, R.font.manrope_bold)
+            gravity = Gravity.CENTER
+            minHeight = buttonSize
+            minWidth = buttonSize
+            setPadding(dp(12), 0, dp(12), 0)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(8).toFloat()
+                setColor(Color.WHITE)
+            }
+            contentDescription = full
+        }
+        // Narrow areas get the number alone.
+        label.text = full
+        label.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        if (label.measuredWidth + dp(24) > area.width()) label.text = number.toString()
+
+        // A tap, not a swipe: a finger that moves is trying to scroll the page.
+        val slop = ViewConfiguration.get(context).scaledTouchSlop
+        var downX = 0f
+        var downY = 0f
+        label.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.rawX
+                    downY = event.rawY
+                }
+                MotionEvent.ACTION_UP -> {
+                    val moved = max(abs(event.rawX - downX), abs(event.rawY - downY))
+                    if (moved <= slop) {
+                        rect = clampMove(Rect(area))
+                        exitAutoMode()
+                    }
+                }
+            }
+            true
+        }
+        return label
     }
 
     private fun addSuggestionWindow(view: View, layoutParams: WindowManager.LayoutParams) {
@@ -520,41 +575,15 @@ class OverlayController(
         setSize(dp(16), dp(16))
     }
 
-    /** A found area in auto mode: filled, with a label inviting to tap it. Clearly not the frame. */
-    private inner class AreaView(context: Context, private val number: Int) : View(context) {
+    /** A found area in auto mode: filled, clearly not the frame. */
+    private inner class AreaTint(context: Context) : View(context) {
         private val fill = Paint().apply {
             color = selectingColor
-            alpha = 97
+            alpha = 120
         }
-        private val pill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-        private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = toolbarColor
-            textAlign = Paint.Align.CENTER
-            textSize = dp(14).toFloat()
-            typeface = ResourcesCompat.getFont(context, R.font.manrope_bold)
-        }
-        private val fullText = context.getString(R.string.overlay_area_use, number)
 
         override fun onDraw(canvas: Canvas) {
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
-            // Narrow areas get the number alone.
-            val padding = dp(12).toFloat()
-            val text = if (label.measureText(fullText) + padding * 4 <= width) fullText else number.toString()
-            val halfWidth = label.measureText(text) / 2 + padding
-            val halfHeight = dp(18).toFloat()
-            val centerX = width / 2f
-            val centerY = height / 2f
-            val radius = dp(8).toFloat()
-            canvas.drawRoundRect(
-                centerX - halfWidth,
-                centerY - halfHeight,
-                centerX + halfWidth,
-                centerY + halfHeight,
-                radius,
-                radius,
-                pill
-            )
-            canvas.drawText(text, centerX, centerY - (label.ascent() + label.descent()) / 2, label)
         }
     }
 
