@@ -41,6 +41,7 @@ L'app si chiamava ClipSticker; ora è **OpenSticker**, ovunque: nome visibile, i
 
 Sticker con suono (compilato, mai provato su un telefono: da qui non si può provare né la cattura né WhatsApp):
 
+- [ ] **Auto su sfondo sfocato** (dopo la 0.1.55): aprendo uno sticker o un'immagine a tutto schermo dai commenti di Instagram (pagina sfocata dietro), "Auto" deve trovare l'immagine con i bordi giusti. Prima diceva "Niente trovato": aloni e immagine diventavano un blocco unico non rettangolare. La ricerca nuova (dai bordi dritti e netti) parte solo quando quella di sempre non trova niente, quindi i casi che già funzionavano non cambiano. Da controllare che su pagine senza immagini non proponga riquadri a caso (schede, pannelli).
 - [ ] **Cambia suono** (mockup "Suono dello sticker", approvati il 17/12/2026; scritto e compilato, mai provato su un telefono):
   - sopra l'onda c'è "Suono della registrazione" e "Cambia suono"; il pannello ha solo "Da un file" e "Registra con il microfono";
   - da un file: l'onda è ingrandita, la finestra blu resta ferma e l'audio scorre sotto col dito; i tempi ai lati e la barretta seguono; l'anteprima suona il pezzo scelto in pari col video;

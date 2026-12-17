@@ -15,6 +15,8 @@ import android.os.SystemClock
 import android.util.Log
 import java.nio.ByteBuffer
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 
 /**
  * While the user is choosing the area, watches the screen to offer ready-made frames on request
@@ -32,7 +34,7 @@ class AreaDetector(
     private val screenH: Int,
     private val densityDpi: Int,
     minSidePx: Int,
-    minPictureSidePx: Int
+    private val minPictureSidePx: Int
 ) {
     companion object {
         private const val TAG = "AreaDetector"
@@ -100,6 +102,29 @@ class AreaDetector(
 
         /** Pixels skipped between two readings along a line. */
         private const val LINE_STRIDE = 4
+
+        // Pictures found by their frame (when the page has no flat background).
+        /** One reading every this many pixels along a line. */
+        private const val EDGE_SAMPLE = 4
+
+        /** Change in brightness (sum of red, green, blue) across a line that counts as a sharp side. */
+        private const val EDGE_CONTRAST = 60
+
+        /** Readings in a row that may be missing along a side without breaking it. */
+        private const val EDGE_MAX_GAP = 24
+
+        /** Share of a side that must be sharp. */
+        private const val EDGE_MIN_COVER = 0.6
+
+        /** Share of the top and bottom sides that must be covered by one horizontal line. */
+        private const val SIDE_MIN_COVER = 0.7
+
+        /** Pixels a top or bottom line may be away from where the vertical sides end. */
+        private const val EDGE_TOLERANCE = 10
+
+        /** Share of each vertical side that the two must have in common. */
+        private const val SIDES_AGREE = 0.8
+        private const val MAX_EDGES = 600
     }
 
     private val thread = HandlerThread("clip-areas").apply { start() }
@@ -449,7 +474,14 @@ class AreaDetector(
 
     /** Still pictures plus moving areas, each fitted to its picture, in reading order. */
     private fun findAreasOn(image: Image): List<Rect> {
-        val pictures = findPictures(image).map { fitToPicture(it, image) }
+        // Pages with a flat background first; when that finds nothing (e.g. a picture opened over
+        // a blurred page), pictures are looked for by their straight, sharp sides instead.
+        val onFlatPage = findPictures(image)
+        val pictures = if (onFlatPage.isNotEmpty()) {
+            onFlatPage.map { fitToPicture(it, image) }
+        } else {
+            findFramedPictures(image)
+        }
         val moving = movingAreas.map { fitToPicture(it, image) }
             .filter { area -> pictures.none { overlapShare(area, it) >= SAME_AREA_SHARE } }
         return (pictures + moving).distinct()
@@ -578,6 +610,145 @@ class AreaDetector(
             }
         }
         return pictures
+    }
+
+    /** A straight sharp line on the screen: [line] is its x (vertical) or y (horizontal), in pixels. */
+    private class Edge(val line: Int, val from: Int, val to: Int)
+
+    /**
+     * Pictures recognised by their frame: four straight sides where the screen changes sharply,
+     * with detail inside. Works when the page behind is not one flat colour, for example a
+     * picture opened full screen over a blurred page. Text and blurred shapes have no long
+     * straight sides; flat panels have no detail.
+     */
+    private fun findFramedPictures(image: Image): List<Rect> {
+        val plane = image.planes[0]
+        val buffer = plane.buffer
+        val rowStride = plane.rowStride
+        val pixelStride = plane.pixelStride
+
+        fun brightness(x: Int, y: Int): Int {
+            val offset = y * rowStride + x * pixelStride
+            return (buffer.get(offset).toInt() and 0xFF) +
+                (buffer.get(offset + 1).toInt() and 0xFF) +
+                (buffer.get(offset + 2).toInt() and 0xFF)
+        }
+
+        val minSamples = minPictureSidePx / EDGE_SAMPLE
+        val samplesDown = screenH / EDGE_SAMPLE
+        val samplesAcross = screenW / EDGE_SAMPLE
+        val sharp = BooleanArray(max(samplesDown, samplesAcross))
+
+        val vertical = ArrayList<Edge>()
+        for (x in 2 until screenW - 1) {
+            for (sample in 0 until samplesDown) {
+                val y = sample * EDGE_SAMPLE
+                sharp[sample] = abs(brightness(x + 1, y) - brightness(x - 2, y)) >= EDGE_CONTRAST
+            }
+            addEdges(sharp, samplesDown, x, minSamples, vertical)
+        }
+        val horizontal = ArrayList<Edge>()
+        for (y in 2 until screenH - 1) {
+            for (sample in 0 until samplesAcross) {
+                val x = sample * EDGE_SAMPLE
+                sharp[sample] = abs(brightness(x, y + 1) - brightness(x, y - 2)) >= EDGE_CONTRAST
+            }
+            addEdges(sharp, samplesAcross, y, minSamples, horizontal)
+        }
+        // A busy screen is not worth the time: no picture stands out there anyway.
+        if (vertical.size > MAX_EDGES || horizontal.size > MAX_EDGES) return emptyList()
+
+        /** True when a horizontal edge runs along most of the side at height [y], between [left] and [right]. */
+        fun hasSide(y: Int, left: Int, right: Int): Boolean = horizontal.any { edge ->
+            abs(edge.line - y) <= EDGE_TOLERANCE &&
+                min(edge.to, right) - max(edge.from, left) >= (right - left) * SIDE_MIN_COVER
+        }
+
+        val candidates = ArrayList<Rect>()
+        for (leftEdge in vertical) {
+            for (rightEdge in vertical) {
+                if (rightEdge.line - leftEdge.line < minPictureSidePx) continue
+                val top = max(leftEdge.from, rightEdge.from)
+                val bottom = min(leftEdge.to, rightEdge.to)
+                val height = bottom - top
+                if (height < minPictureSidePx) continue
+                // The two sides must be about the same stretch of the screen.
+                if (height < (leftEdge.to - leftEdge.from) * SIDES_AGREE) continue
+                if (height < (rightEdge.to - rightEdge.from) * SIDES_AGREE) continue
+                if (hasSide(top, leftEdge.line, rightEdge.line) && hasSide(bottom, leftEdge.line, rightEdge.line)) {
+                    candidates += Rect(leftEdge.line, top, rightEdge.line, bottom)
+                }
+            }
+        }
+
+        val pictures = ArrayList<Rect>()
+        val maxArea = screenW.toLong() * screenH * MAX_SCREEN_SHARE
+        for (rect in candidates.sortedByDescending { it.width().toLong() * it.height() }) {
+            if (rect.width().toLong() * rect.height() > maxArea) continue
+            // Soft sides give several lines next to each other: keep one picture for each place.
+            if (pictures.any { overlapShare(rect, it) >= SAME_AREA_SHARE }) continue
+            if (detailShare(rect, ::brightness) < MIN_PICTURE_DETAIL) continue
+            pictures += rect
+            if (pictures.size == MAX_AREAS) break
+        }
+        return pictures
+    }
+
+    /**
+     * Adds to [edges] the stretches of [sharp] long enough to be the side of a picture. Short
+     * holes are bridged (a dark part of the picture against a dark page), as long as the line
+     * stays sharp for most of its length.
+     */
+    private fun addEdges(sharp: BooleanArray, count: Int, line: Int, minSamples: Int, edges: MutableList<Edge>) {
+        var start = -1
+        var last = -1
+        var hits = 0
+        fun close() {
+            val length = last - start + 1
+            if (start >= 0 && length >= minSamples && hits >= length * EDGE_MIN_COVER) {
+                edges += Edge(line, start * EDGE_SAMPLE, (last + 1) * EDGE_SAMPLE)
+            }
+        }
+        for (sample in 0 until count) {
+            if (!sharp[sample]) continue
+            if (start < 0 || sample - last > EDGE_MAX_GAP + 1) {
+                close()
+                start = sample
+                hits = 0
+            }
+            last = sample
+            hits++
+        }
+        close()
+    }
+
+    /** Share of the cells of [area] that have detail inside (a flat panel has none). */
+    private fun detailShare(area: Rect, brightness: (Int, Int) -> Int): Double {
+        val near = CELL / 4
+        val far = CELL * 3 / 4
+        val half = CELL / 2
+        val offsetsX = intArrayOf(half, near, far, near, far)
+        val offsetsY = intArrayOf(half, near, near, far, far)
+        var cells = 0
+        var detailed = 0
+        var y = area.top
+        while (y + CELL <= area.bottom) {
+            var x = area.left
+            while (x + CELL <= area.right) {
+                var darkest = Int.MAX_VALUE
+                var brightest = Int.MIN_VALUE
+                for (i in offsetsX.indices) {
+                    val value = brightness(x + offsetsX[i], y + offsetsY[i])
+                    if (value < darkest) darkest = value
+                    if (value > brightest) brightest = value
+                }
+                cells++
+                if (brightest - darkest > DETAIL_RANGE) detailed++
+                x += CELL
+            }
+            y += CELL
+        }
+        return if (cells == 0) 0.0 else detailed.toDouble() / cells
     }
 
     /**
