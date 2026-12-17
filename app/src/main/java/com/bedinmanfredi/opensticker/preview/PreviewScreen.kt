@@ -2,8 +2,10 @@ package com.bedinmanfredi.opensticker.preview
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.media.MediaPlayer
 import android.widget.Toast
 import android.widget.VideoView
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,6 +29,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -41,6 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
@@ -49,6 +55,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,6 +79,7 @@ import com.bedinmanfredi.opensticker.ui.components.TextFieldDialog
 import com.bedinmanfredi.opensticker.ui.theme.AppShapes
 import com.bedinmanfredi.opensticker.ui.theme.AppTheme
 import com.bedinmanfredi.opensticker.ui.theme.AppType
+import com.bedinmanfredi.opensticker.ui.theme.Sizes
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
 import kotlin.math.abs
 import kotlinx.coroutines.delay
@@ -98,7 +106,8 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
     // Once the sticker exists there is nothing left to do here: on to the pack that holds it.
     LaunchedEffect(state.createdIn) {
         val pack = state.createdIn ?: return@LaunchedEffect
-        Toast.makeText(context, context.getString(R.string.preview_sticker_added, pack.name), Toast.LENGTH_LONG).show()
+        val added = if (state.soundLost) R.string.preview_sticker_added_silent else R.string.preview_sticker_added
+        Toast.makeText(context, context.getString(added, pack.name), Toast.LENGTH_LONG).show()
         context.startActivity(Intent(context, PackActivity::class.java).putExtra(PackActivity.EXTRA_PACK_ID, pack.id))
         onBack()
     }
@@ -141,7 +150,7 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                     modifier = Modifier.fillMaxWidth().height(300.dp)
                 )
             } else {
-                PreviewVideo(viewModel.file.path) { videoView = it }
+                PreviewVideo(viewModel.file.path, audible = state.waveform != null && state.soundOn) { videoView = it }
             }
 
             if (!state.isPhoto) {
@@ -211,7 +220,17 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
 }
 
 @Composable
-private fun PreviewVideo(path: String, onReady: (VideoView) -> Unit) {
+private fun PreviewVideo(path: String, audible: Boolean, onReady: (VideoView) -> Unit) {
+    var player by remember { mutableStateOf<MediaPlayer?>(null) }
+    val currentAudible by rememberUpdatedState(audible)
+    // The preview sounds like the sticker will: silent when its sound is off.
+    LaunchedEffect(audible, player) {
+        try {
+            player?.setVolume(if (audible) 1f else 0f, if (audible) 1f else 0f)
+        } catch (_: IllegalStateException) {
+            // The player was released in the meantime.
+        }
+    }
     Box(
         Modifier.fillMaxWidth().height(300.dp).clip(AppShapes.card).background(Color.Black),
         contentAlignment = Alignment.Center
@@ -220,15 +239,20 @@ private fun PreviewVideo(path: String, onReady: (VideoView) -> Unit) {
             factory = { viewContext ->
                 VideoView(viewContext).apply {
                     setVideoPath(path)
-                    setOnPreparedListener { player ->
-                        player.isLooping = true
-                        player.setVolume(0f, 0f)
+                    setOnPreparedListener { prepared ->
+                        prepared.isLooping = true
+                        val volume = if (currentAudible) 1f else 0f
+                        prepared.setVolume(volume, volume)
+                        player = prepared
                         start()
                     }
                     onReady(this)
                 }
             },
-            onRelease = { it.stopPlayback() }
+            onRelease = {
+                player = null
+                it.stopPlayback()
+            }
         )
     }
 }
@@ -262,6 +286,17 @@ private fun SectionRange(state: PreviewUiState, viewModel: PreviewViewModel, pos
             enabled = !state.busy,
             onRangeChange = viewModel::setRange
         )
+        val waveform = state.waveform
+        if (waveform != null) {
+            SoundTrack(
+                waveform = waveform,
+                soundOn = state.soundOn,
+                startFraction = state.startMs.toFloat() / state.durationMs.coerceAtLeast(1L),
+                endFraction = (state.startMs + state.windowMs).toFloat() / state.durationMs.coerceAtLeast(1L),
+                enabled = !state.busy,
+                onToggle = viewModel::toggleSound
+            )
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 stringResource(
@@ -488,6 +523,71 @@ private fun RangeStrip(
 }
 
 private enum class RangeGrab { START, END, MOVE }
+
+/**
+ * Sound of the recording under the strip: a button that turns the sticker sound on and off, and
+ * the loudness along the recording, blue where it falls inside the section of the sticker.
+ */
+@Composable
+private fun SoundTrack(
+    waveform: List<Float>,
+    soundOn: Boolean,
+    startFraction: Float,
+    endFraction: Float,
+    enabled: Boolean,
+    onToggle: () -> Unit
+) {
+    val colors = AppTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(
+                Modifier
+                    .size(Sizes.minTouchTarget)
+                    .clip(AppShapes.button)
+                    .background(if (soundOn) colors.primary else colors.outline)
+                    .clickable(
+                        enabled = enabled,
+                        role = Role.Switch,
+                        onClickLabel = stringResource(
+                            if (soundOn) R.string.preview_sound_turn_off else R.string.preview_sound_turn_on
+                        ),
+                        onClick = onToggle
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(if (soundOn) R.drawable.ic_sound_on else R.drawable.ic_sound_off),
+                    contentDescription = stringResource(
+                        if (soundOn) R.string.preview_sound_turn_off else R.string.preview_sound_turn_on
+                    ),
+                    modifier = Modifier.size(Sizes.icon),
+                    tint = if (soundOn) colors.onPrimary else colors.onSurfaceVariant
+                )
+            }
+            Canvas(Modifier.weight(1f).height(36.dp)) {
+                val slot = size.width / waveform.size
+                val barWidth = slot * 0.6f
+                val smallest = 3.dp.toPx()
+                waveform.forEachIndexed { index, level ->
+                    val middle = (index + 0.5f) / waveform.size
+                    val inside = middle >= startFraction && middle <= endFraction
+                    val barHeight = (size.height * level).coerceAtLeast(smallest)
+                    drawRoundRect(
+                        color = if (soundOn && inside) colors.primary else colors.outline,
+                        topLeft = Offset(index * slot + (slot - barWidth) / 2, (size.height - barHeight) / 2),
+                        size = Size(barWidth, barHeight),
+                        cornerRadius = CornerRadius(barWidth / 2)
+                    )
+                }
+            }
+        }
+        Text(
+            stringResource(if (soundOn) R.string.preview_sound_on_hint else R.string.preview_sound_off_hint),
+            style = AppType.bodySmall,
+            color = colors.onSurfaceVariant
+        )
+    }
+}
 
 /** Side handle of the section: a filled bar with a grip line, to show it can be pulled. */
 @Composable

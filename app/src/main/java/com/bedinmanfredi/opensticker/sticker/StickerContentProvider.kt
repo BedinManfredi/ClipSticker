@@ -42,6 +42,9 @@ class StickerContentProvider : ContentProvider() {
             "sticker_emoji",
             "sticker_accessibility_text"
         )
+
+        /** Optional column, read by WhatsApp versions that play sticker sounds. */
+        private const val SOUND_COLUMN = "sticker_sound_file_name"
     }
 
     private val matcher = UriMatcher(UriMatcher.NO_MATCH).apply {
@@ -68,8 +71,14 @@ class StickerContentProvider : ContentProvider() {
             STICKERS -> {
                 val pack = repository.find(uri.lastPathSegment ?: "")
                 val accessibilityText = ctx.getString(R.string.sticker_accessibility_text)
-                MatrixCursor(STICKER_COLUMNS).apply {
-                    pack?.stickers?.forEach { addRow(arrayOf<Any>(it.name, "🎬,😂", accessibilityText)) }
+                // The sound column is declared only by packs that have sounds: the others stay
+                // exactly as WhatsApp has always read them.
+                val withSounds = pack?.hasSounds == true
+                MatrixCursor(if (withSounds) STICKER_COLUMNS + SOUND_COLUMN else STICKER_COLUMNS).apply {
+                    pack?.stickers?.forEach { sticker ->
+                        val row = arrayOf<Any?>(sticker.name, "🎬,😂", accessibilityText)
+                        addRow(if (withSounds) row + pack?.soundOf(sticker)?.name else row)
+                    }
                 }
             }
             else -> null
@@ -96,7 +105,11 @@ class StickerContentProvider : ContentProvider() {
         METADATA -> "vnd.android.cursor.dir/vnd.$AUTHORITY.metadata"
         METADATA_SINGLE -> "vnd.android.cursor.item/vnd.$AUTHORITY.metadata"
         STICKERS -> "vnd.android.cursor.dir/vnd.$AUTHORITY.stickers"
-        ASSET -> if (uri.lastPathSegment?.endsWith(".png") == true) "image/png" else "image/webp"
+        ASSET -> when (uri.lastPathSegment?.substringAfterLast('.')) {
+            "png" -> "image/png"
+            StickerSound.EXTENSION -> "audio/ogg"
+            else -> "image/webp"
+        }
         else -> null
     }
 

@@ -46,10 +46,18 @@ class SettingsRepository(context: Context) {
         dataStore.edit { it[LAST_PACK_ID] = id }
     }
 
+    /** True once the permission to record the phone's sound has been asked: it is asked only once. */
+    val audioPermissionAsked: Flow<Boolean> = dataStore.data.map { it[AUDIO_PERMISSION_ASKED] ?: false }
+
+    suspend fun setAudioPermissionAsked() {
+        dataStore.edit { it[AUDIO_PERMISSION_ASKED] = true }
+    }
+
     private companion object {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val TOUR_DONE = booleanPreferencesKey("tour_done")
         val LAST_PACK_ID = stringPreferencesKey("last_pack_id")
+        val AUDIO_PERMISSION_ASKED = booleanPreferencesKey("audio_permission_asked")
     }
 }

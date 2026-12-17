@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,9 +12,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bedinmanfredi.opensticker.R
@@ -46,6 +51,7 @@ import com.bedinmanfredi.opensticker.ui.components.TextFieldDialog
 import com.bedinmanfredi.opensticker.ui.theme.AppShapes
 import com.bedinmanfredi.opensticker.ui.theme.AppTheme
 import com.bedinmanfredi.opensticker.ui.theme.AppType
+import com.bedinmanfredi.opensticker.ui.theme.Sizes
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
 import java.io.File
 
@@ -124,6 +130,19 @@ fun PackScreen(onBack: () -> Unit, viewModel: PackViewModel = viewModel()) {
                         FileImage(file = sticker, loader = viewModel::thumbnail, modifier = Modifier.fillMaxSize())
                         if (selected.isNotEmpty()) {
                             SelectionMark(isSelected, Modifier.align(Alignment.TopEnd).padding(Spacing.s))
+                        }
+                        if (pack?.soundOf(sticker) != null) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_sound_on),
+                                contentDescription = stringResource(R.string.pack_sticker_has_sound),
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(Spacing.s)
+                                    .size(Sizes.icon)
+                                    .background(colors.surface, CircleShape)
+                                    .padding(4.dp),
+                                tint = colors.onBackground
+                            )
                         }
                     }
                 }

@@ -29,6 +29,29 @@ Il pulsante foto dell'overlay salva un PNG dell'area; "Crea sticker" lo adatta e
 
 WhatsApp non accetta pacchetti misti: tutti animati o tutti fermi. Il tipo del pacchetto (`animated` in `pack.json`) lo decide il primo sticker aggiunto; un pacchetto vuoto accetta entrambi, e torna vuoto (senza tipo, senza icona) se gli si tolgono tutti gli sticker. "In quale pacchetto?" mostra solo i pacchetti compatibili. Al contratto arriva come `animated_sticker_pack` 1 o 0. I pacchetti creati prima di questa distinzione sono animati.
 
+## Sticker con suono
+
+Ogni sticker può avere un suono, che WhatsApp riproduce quando lo si tocca in chat. Un pacchetto può mescolare sticker con e senza suono.
+
+Regole di WhatsApp (README ufficiale, dicembre 2026):
+
+- Serve WhatsApp per Android **2.26.48.10 o successivo**; le versioni precedenti ignorano i suoni e aggiungono il pacchetto muto.
+- Formato: Opus in Ogg con estensione `.opus` (consigliato) oppure AAC `.m4a` senza edit list. Massimo **10 s** e **256 KB** (consigliato ≤100 KB), meglio mono.
+- Il file `.opus` non deve avere buchi nelle posizioni (granule) delle pagine Ogg.
+- **Se un solo suono non supera i controlli, WhatsApp rifiuta l'intero pacchetto.**
+- È segnalato (WhatsApp/stickers #1185) che WhatsApp Business 2.26.48.77 rifiuta i pacchetti che dichiarano suoni.
+
+Come lo facciamo:
+
+- **Registrazione** (`PlaybackAudioEncoder`): insieme al video si cattura sempre l'audio in riproduzione sul telefono (`AudioPlaybackCapture`, mai il microfono), AAC mono 48 kHz nello stesso MP4. Serve il permesso `RECORD_AUDIO`, chiesto una volta alla prima registrazione; se manca, o se il telefono rifiuta la cattura, la registrazione è solo video. Le app possono vietare la cattura: in quel caso arriva silenzio.
+- **Anteprima** (`RecordingAudio.waveform`): se la traccia c'è e non è silenzio, sotto i fotogrammi compare la traccia audio con il pulsante acceso/spento (acceso di partenza). Una traccia tutta in silenzio è trattata come assente.
+- **Sticker** (`StickerSound`): l'audio del tratto scelto viene decodificato, ricodificato in Opus mono 32 kbps (`MediaCodec`, circa 40 KB per 10 s) e impacchettato in Ogg da `OggOpus`, scritto a mano per avere posizioni continue. Se qualcosa non torna il suono si scarta e lo sticker esce muto, con un avviso: meglio muto che un pacchetto rifiutato.
+- **Pacchetto**: il suono è `sNNN.opus` accanto a `sNNN.webp`. Il provider aggiunge la colonna `sticker_sound_file_name` **solo** ai pacchetti che hanno almeno un suono (gli altri restano identici a prima) e serve il file da `stickers_asset/<pack>/<file>`. Aggiungere o togliere uno sticker fa già crescere `image_data_version`.
+
+Gli sticker fermi (da foto) non hanno suono: una foto non ha audio registrato.
+
+`OggOpus` è stato verificato fuori dal telefono reimpacchettando pacchetti Opus veri: ffmpeg legge e decodifica il file, con pagine, posizioni e durata uguali a quelle del file di riferimento. Il resto (cattura, codificatore Opus di Android, WhatsApp) va provato sul telefono.
+
 ## Un giro solo (`LoopDetector`)
 
 Una GIF registrata per più di un giro darebbe uno sticker "doppio". All'apertura dell'anteprima la registrazione (primi 20 s) viene decodificata e ogni fotogramma ridotto a una griglia 16×16 di luminosità, ricampionata ogni 40 ms. Si confronta la registrazione con sé stessa spostata nel tempo: il periodo è il primo spostamento (da 0,4 s) a cui la differenza scende sotto il 35% di quella tipica, dopo essere davvero salita. I multipli del periodo servono ad affinarlo. Niente giro se il video è fermo, non si ripete, o se la parte che si sovrappone è meno del 40%.

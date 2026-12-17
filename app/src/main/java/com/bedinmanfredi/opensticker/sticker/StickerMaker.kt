@@ -46,11 +46,20 @@ class StickerMaker(private val packs: StickerPackRepository) {
         )
     }
 
-    class Result(val pack: StickerPack, val bytes: Int, val fps: Int)
+    /** [soundLost] is true when a sound was asked for but could not be made: the sticker is silent. */
+    class Result(val pack: StickerPack, val bytes: Int, val fps: Int, val soundLost: Boolean = false)
 
     @Throws(StickerException::class)
-    fun make(video: File, startMs: Long, endMs: Long, packId: String, progress: (Float) -> Unit): Result {
+    fun make(
+        video: File,
+        startMs: Long,
+        endMs: Long,
+        packId: String,
+        withSound: Boolean,
+        progress: (Float) -> Unit
+    ): Result {
         val durationMs = (endMs - startMs).coerceIn(200L, MAX_DURATION_MS)
+        val sound = if (withSound) StickerSound.make(video, startMs, startMs + durationMs) else null
         val frames = ArrayList<Bitmap>()
         val retriever = MediaMetadataRetriever()
         try {
@@ -74,10 +83,10 @@ class StickerMaker(private val packs: StickerPackRepository) {
                 val webp = AnimatedWebp.encode(selected, SIZE, quality, frameMs)
                 progress(0.7f + 0.3f * (attemptIndex + 1) / ATTEMPTS.size)
                 if (webp.size <= MAX_BYTES) {
-                    val pack = packs.addSticker(packId, webp, trayPng(frames.first()), animated = true)
+                    val pack = packs.addSticker(packId, webp, trayPng(frames.first()), animated = true, sound = sound)
                         ?: throw StickerException(StickerException.Reason.PACK_UNAVAILABLE)
                     progress(1f)
-                    return Result(pack, webp.size, fps)
+                    return Result(pack, webp.size, fps, soundLost = withSound && sound == null)
                 }
             }
             throw StickerException(StickerException.Reason.TOO_HEAVY)

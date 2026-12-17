@@ -22,6 +22,12 @@
     <string name="preview_video_saved">Video saved in Movies/OpenSticker.</string>
     <string name="preview_video_save_failed">Couldn\'t save the video. Try again.</string>
     <string name="preview_sticker_added">Sticker added to %1$s</string>
+    <string name="preview_sticker_added_silent">Sticker added to %1$s, without sound: the sound couldn\'t be prepared.</string>
+    <string name="preview_sound_turn_off">Turn the sticker sound off</string>
+    <string name="preview_sound_turn_on">Turn the sticker sound on</string>
+    <string name="preview_sound_on_hint">Sound on: the sticker plays it when tapped in a chat. Needs a recent WhatsApp.</string>
+    <string name="preview_sound_off_hint">Sound off: the sticker comes out silent.</string>
+    <string name="pack_sticker_has_sound">With sound</string>
     <string name="preview_error_too_heavy">Sticker too heavy. Pick a shorter section or record a smaller area.</string>
     <string name="preview_error_no_frames">Couldn\'t read the recording. Record it again.</string>
     <string name="preview_error_generic">Couldn\'t create the sticker. Try again.</string>

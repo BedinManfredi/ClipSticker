@@ -7,7 +7,8 @@ import java.io.File
 import org.json.JSONObject
 
 /**
- * One sticker pack on disk: filesDir/stickers/pack<N>/ with sNNN.webp files, tray.png and pack.json.
+ * One sticker pack on disk: filesDir/stickers/pack<N>/ with sNNN.webp files (and sNNN.opus for those
+ * with a sound), tray.png and pack.json.
  * [version] grows on every change, so WhatsApp knows it has to reload the pack.
  *
  * WhatsApp does not accept packs that mix animated and still stickers: [animated] is decided by
@@ -19,6 +20,12 @@ data class StickerPack(val index: Int, val dir: File, val name: String, val vers
     val stickers: List<File>
         get() = dir.listFiles { f -> f.extension == "webp" }?.sortedBy { it.name } ?: emptyList()
     val isFull: Boolean get() = stickers.size >= StickerPackRepository.MAX_PER_PACK
+
+    /** Sound played when the sticker is tapped in a chat, or null for a silent sticker. */
+    fun soundOf(sticker: File): File? =
+        File(dir, "${sticker.nameWithoutExtension}.${StickerSound.EXTENSION}").takeIf { it.exists() }
+
+    val hasSounds: Boolean get() = stickers.any { soundOf(it) != null }
 
     /** True when a sticker of that kind can go into this pack. */
     fun accepts(animatedSticker: Boolean): Boolean = !isFull && (animated == null || animated == animatedSticker)
@@ -70,7 +77,9 @@ class StickerPackRepository(context: Context) {
 
     fun deleteSticker(id: String, sticker: File) = synchronized(LOCK) {
         val pack = readPacks().firstOrNull { it.id == id } ?: return@synchronized
+        val sound = pack.soundOf(sticker)
         if (sticker.parentFile != pack.dir || !sticker.delete()) return@synchronized
+        sound?.delete()
         // An emptied pack can take either kind again; its icon belonged to the old stickers.
         val empty = pack.stickers.isEmpty()
         if (empty) pack.tray.delete()
@@ -79,20 +88,28 @@ class StickerPackRepository(context: Context) {
 
     /**
      * Adds a sticker to the pack. Returns the updated pack, or null if the pack is missing, full
-     * or holds stickers of the other kind.
+     * or holds stickers of the other kind. [sound] is an ".opus" file, or null for a silent sticker.
      */
-    fun addSticker(id: String, webp: ByteArray, trayPng: ByteArray, animated: Boolean): StickerPack? =
-        synchronized(LOCK) {
-            val pack = readPacks().firstOrNull { it.id == id } ?: return@synchronized null
-            if (!pack.accepts(animated)) return@synchronized null
-            val lastNumber = pack.stickers
-                .mapNotNull { it.nameWithoutExtension.removePrefix("s").toIntOrNull() }
-                .maxOrNull() ?: 0
-            File(pack.dir, "s%03d.webp".format(lastNumber + 1)).writeBytes(webp)
-            if (!pack.tray.exists()) pack.tray.writeBytes(trayPng)
-            writeMeta(pack.dir, pack.name, pack.version + 1, animated)
-            pack.copy(version = pack.version + 1, animated = animated)
-        }
+    fun addSticker(
+        id: String,
+        webp: ByteArray,
+        trayPng: ByteArray,
+        animated: Boolean,
+        sound: ByteArray? = null
+    ): StickerPack? = synchronized(LOCK) {
+        val pack = readPacks().firstOrNull { it.id == id } ?: return@synchronized null
+        if (!pack.accepts(animated)) return@synchronized null
+        val lastNumber = pack.stickers
+            .mapNotNull { it.nameWithoutExtension.removePrefix("s").toIntOrNull() }
+            .maxOrNull() ?: 0
+        val name = "s%03d".format(lastNumber + 1)
+        // The sound goes first: the sticker file is what makes the pair visible.
+        if (sound != null) File(pack.dir, "$name.${StickerSound.EXTENSION}").writeBytes(sound)
+        File(pack.dir, "$name.webp").writeBytes(webp)
+        if (!pack.tray.exists()) pack.tray.writeBytes(trayPng)
+        writeMeta(pack.dir, pack.name, pack.version + 1, animated)
+        pack.copy(version = pack.version + 1, animated = animated)
+    }
 
     /** Small still image of a sticker (first frame), or null when the file can't be read. */
     fun thumbnail(sticker: File): Bitmap? =

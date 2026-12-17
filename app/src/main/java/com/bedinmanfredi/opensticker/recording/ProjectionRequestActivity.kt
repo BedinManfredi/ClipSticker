@@ -1,6 +1,8 @@
 package com.bedinmanfredi.opensticker.recording
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.os.Build
@@ -9,8 +11,12 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
 import com.bedinmanfredi.opensticker.MainActivity
 import com.bedinmanfredi.opensticker.R
+import com.bedinmanfredi.opensticker.data.SettingsRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /** Transparent activity: asks for the screen capture consent and starts the recorder service. */
 class ProjectionRequestActivity : ComponentActivity() {
@@ -21,6 +27,10 @@ class ProjectionRequestActivity : ComponentActivity() {
             RecorderService.start(this, result.resultCode, data)
         }
         finish()
+    }
+
+    private val audioLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        askForCapture()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,14 +46,28 @@ class ProjectionRequestActivity : ComponentActivity() {
             return
         }
         if (savedInstanceState == null) {
-            val manager = getSystemService(MediaProjectionManager::class.java)
-            // From Android 14 we force the whole screen: the frame coordinates must match the capture.
-            val intent = if (Build.VERSION.SDK_INT >= 34) {
-                manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
-            } else {
-                manager.createScreenCaptureIntent()
+            val settings = SettingsRepository(this)
+            lifecycleScope.launch {
+                val granted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                // Asked once only: without it recordings simply have no sound.
+                if (!granted && !settings.audioPermissionAsked.first()) {
+                    settings.setAudioPermissionAsked()
+                    audioLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                } else {
+                    askForCapture()
+                }
             }
-            launcher.launch(intent)
         }
+    }
+
+    private fun askForCapture() {
+        val manager = getSystemService(MediaProjectionManager::class.java)
+        // From Android 14 we force the whole screen: the frame coordinates must match the capture.
+        val intent = if (Build.VERSION.SDK_INT >= 34) {
+            manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+        } else {
+            manager.createScreenCaptureIntent()
+        }
+        launcher.launch(intent)
     }
 }

@@ -19,6 +19,8 @@ Video in alto; sotto, "Tratto per lo sticker": una striscia con i fotogrammi del
 
 Se il video si ripete compare il selettore "Un giro / Tratto libero", già su "Un giro": lo sticker usa un giro esatto, così non esce doppio.
 
+**Suono** (mockup "C · Traccia audio", scelto il 17/12/2026): se la registrazione ha audio, sotto la striscia dei fotogrammi c'è la traccia audio: a sinistra il pulsante altoparlante (blu = acceso, è lo stato di partenza), a destra l'onda, blu dentro il tratto scelto e grigia fuori; da spento è tutta grigia e l'anteprima si riproduce muta. Sotto, una riga dice cosa succede ("Suono acceso: lo sticker suona quando lo tocchi in chat"). Se la registrazione non ha audio la traccia non compare. Fuori dal mockup: nel pacchetto, gli sticker con suono hanno un piccolo altoparlante in basso a sinistra.
+
 Appena lo sticker è creato l'anteprima si chiude e si apre il pacchetto che lo contiene, con il messaggio breve "Sticker aggiunto a <nome>": da lì si aggiunge a WhatsApp. (Prima si restava nell'anteprima con "Crea sticker" ancora toccabile.)
 
 "Crea sticker" apre dal basso "In quale pacchetto?": elenco dei pacchetti (preselezionato l'ultimo usato, quelli pieni non selezionabili), "Nuovo pacchetto" e la conferma.

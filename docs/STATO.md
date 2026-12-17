@@ -39,6 +39,16 @@ L'app si chiamava ClipSticker; ora è **OpenSticker**, ovunque: nome visibile, i
 
 ## Da verificare
 
+Sticker con suono (compilato, mai provato su un telefono: da qui non si può provare né la cattura né WhatsApp):
+
+- [ ] **Permesso**: alla prima registrazione Android chiede di poter registrare l'audio (una volta sola). Se si nega, tutto funziona come prima, senza suono.
+- [ ] **Registrazione con suono**: registrando un reel con l'audio, il video nell'anteprima e quello salvato in galleria hanno il suono, in pari con le immagini. Il microfono non deve entrarci.
+- [ ] **Registrazione muta**: senza niente in riproduzione, o con un'app che vieta la cattura, la traccia audio non compare nell'anteprima e tutto resta com'era.
+- [ ] **Traccia audio nell'anteprima**: sotto i fotogrammi compare il pulsante altoparlante con l'onda; le barre sono blu dentro il tratto scelto; toccando il pulsante l'onda diventa grigia e l'anteprima ammutolisce.
+- [ ] **Sticker con suono in WhatsApp** (serve WhatsApp 2.26.48.10 o successivo): il pacchetto si aggiunge e toccando lo sticker in chat si sente il suono del tratto scelto. Se WhatsApp rifiuta il pacchetto, provare a togliere lo sticker con suono: se così passa, il difetto è nel file audio.
+- [ ] **Pacchetto con e senza suono**: sticker con e senza suono nello stesso pacchetto; nel pacchetto quelli con suono hanno l'altoparlante in basso a sinistra.
+- [ ] **Video senza fotogrammi nuovi**: registrare una pagina ferma con musica sotto e fermare subito: la registrazione deve comunque salvarsi.
+
 - [ ] **Invia segnalazione**: dopo un arresto, il pop-up offre "Invia segnalazione"; la segnalazione compare in Sentry con versione e modello del telefono.
 
 Versione 2:
@@ -80,6 +90,9 @@ Già aperti:
 - **Perché minimo 3 sticker:** è un limite di WhatsApp, non dell'app.
 
 ## Backlog
+
+- Sticker con suono: unire un audio e un video presi separatamente (idea di Manfredi, da progettare); suono anche per gli sticker fermi, scegliendo un file audio.
+- Sticker con suono: il permesso audio è chiesto dal solo dialogo di sistema, senza un passo di spiegazione nel primo avvio; non c'è modo di richiederlo dall'app dopo un rifiuto (solo dalle impostazioni di Android).
 
 | Priorità | Voce |
 |---|---|

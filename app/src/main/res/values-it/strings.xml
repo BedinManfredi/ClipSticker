@@ -16,6 +16,12 @@
     <string name="preview_video_saved">Video salvato in Movies/OpenSticker.</string>
     <string name="preview_video_save_failed">Video non salvato. Riprova.</string>
     <string name="preview_sticker_added">Sticker aggiunto a %1$s</string>
+    <string name="preview_sticker_added_silent">Sticker aggiunto a %1$s, senza suono: non è stato possibile prepararlo.</string>
+    <string name="preview_sound_turn_off">Spegni il suono dello sticker</string>
+    <string name="preview_sound_turn_on">Accendi il suono dello sticker</string>
+    <string name="preview_sound_on_hint">Suono acceso: lo sticker suona quando lo tocchi in chat. Serve un WhatsApp recente.</string>
+    <string name="preview_sound_off_hint">Suono spento: lo sticker esce muto.</string>
+    <string name="pack_sticker_has_sound">Con suono</string>
     <string name="preview_error_too_heavy">Sticker troppo pesante. Scegli un tratto più corto o registra un\'area più piccola.</string>
     <string name="preview_error_no_frames">Registrazione illeggibile. Rifalla.</string>
     <string name="preview_error_generic">Sticker non creato. Riprova.</string>

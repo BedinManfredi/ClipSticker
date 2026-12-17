@@ -9,6 +9,7 @@ import com.bedinmanfredi.opensticker.R
 import com.bedinmanfredi.opensticker.data.RecordingRepository
 import com.bedinmanfredi.opensticker.data.SettingsRepository
 import com.bedinmanfredi.opensticker.sticker.LoopDetector
+import com.bedinmanfredi.opensticker.sticker.RecordingAudio
 import com.bedinmanfredi.opensticker.sticker.StickerException
 import com.bedinmanfredi.opensticker.sticker.StickerMaker
 import com.bedinmanfredi.opensticker.sticker.StickerPack
@@ -47,6 +48,12 @@ data class PreviewUiState(
     /** Small frames of the recording, drawn along the strip. */
     val stripFrames: List<Bitmap> = emptyList(),
     val startMs: Long = 0L,
+    /** Loudness along the recording, for the sound track; null when the recording has no sound. */
+    val waveform: List<Float>? = null,
+    /** Whether the sticker takes the sound of its section. Only matters when there is a [waveform]. */
+    val soundOn: Boolean = true,
+    /** True when the last sticker was meant to have a sound but came out silent. */
+    val soundLost: Boolean = false,
     val busy: Boolean = false,
     val progress: Float = 0f,
     val message: UiText? = null,
@@ -89,6 +96,12 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
             viewModelScope.launch {
                 val frames = withContext(Dispatchers.IO) { recordings.stripFrames(file, STRIP_FRAMES) }
                 _uiState.update { it.copy(stripFrames = frames) }
+            }
+            viewModelScope.launch {
+                val waveform = withContext(Dispatchers.Default) {
+                    RecordingAudio.waveform(file, durationMs, WAVEFORM_BARS)
+                }
+                _uiState.update { it.copy(waveform = waveform) }
             }
         }
     }
@@ -148,7 +161,12 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
 
     private companion object {
         const val STRIP_FRAMES = 8
+        const val WAVEFORM_BARS = 48
         const val MIN_SECTION_MS = 500L
+    }
+
+    fun toggleSound() {
+        _uiState.update { if (it.busy) it else it.copy(soundOn = !it.soundOn) }
     }
 
     fun showMessage(message: UiText) {
@@ -213,14 +231,16 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
             try {
                 val result = withContext(Dispatchers.Default) {
                     if (isPhoto) return@withContext stickerMaker.makeStill(file, packId)
-                    stickerMaker.make(file, current.startMs, current.startMs + current.windowMs, packId) { progress ->
+                    val withSound = current.waveform != null && current.soundOn
+                    val endMs = current.startMs + current.windowMs
+                    stickerMaker.make(file, current.startMs, endMs, packId, withSound) { progress ->
                         _uiState.update { it.copy(progress = progress) }
                     }
                 }
                 val pack = result.pack
                 settings.setLastPackId(pack.id)
                 // Stays busy: the screen is about to leave for the pack.
-                _uiState.update { it.copy(createdIn = pack) }
+                _uiState.update { it.copy(createdIn = pack, soundLost = result.soundLost) }
             } catch (e: StickerException) {
                 val message = when (e.reason) {
                     StickerException.Reason.TOO_HEAVY -> R.string.preview_error_too_heavy

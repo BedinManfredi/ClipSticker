@@ -43,6 +43,8 @@ class ScreenCropRecorder(
     private val outFile: File,
     /** Screen capture already running (started while choosing the area), or null to start one. */
     private val existingDisplay: VirtualDisplay?,
+    /** Also record what the phone is playing (needs the record-audio permission). */
+    private val captureAudio: Boolean,
     private val cropProvider: () -> Rect
 ) {
     companion object {
@@ -101,6 +103,14 @@ class ScreenCropRecorder(
     private var muxer: MediaMuxer? = null
     private var trackIndex = -1
     private var muxerStarted = false
+
+    /** The video and the sound are written from two threads. */
+    private val muxerLock = Any()
+    private var audio: PlaybackAudioEncoder? = null
+    private var audioTrackIndex = -1
+
+    @Volatile
+    private var videoStartNanos = -1L
     private val bufferInfo = MediaCodec.BufferInfo()
 
     private var eglDisplay: EGLDisplay = EGL14.EGL_NO_DISPLAY
@@ -144,14 +154,18 @@ class ScreenCropRecorder(
             try {
                 virtualDisplay?.release()
                 virtualDisplay = null
+                audio?.stop()
+                audio = null
                 encoder?.let {
                     it.signalEndOfInputStream()
                     drain(true)
                 }
-                if (muxerStarted) {
-                    muxer?.stop()
-                    muxerStarted = false
-                    ok = frames > 0
+                synchronized(muxerLock) {
+                    if (muxerStarted) {
+                        muxerStarted = false
+                        muxer?.stop()
+                        ok = frames > 0
+                    }
                 }
             } catch (t: Throwable) {
                 Log.e(TAG, "stop", t)
@@ -199,6 +213,13 @@ class ScreenCropRecorder(
             null,
             null
         )
+        if (captureAudio) {
+            audio = PlaybackAudioEncoder.start(projection, { videoStartNanos }) { buffer, info ->
+                synchronized(muxerLock) {
+                    if (muxerStarted && audioTrackIndex >= 0) muxer?.writeSampleData(audioTrackIndex, buffer, info)
+                }
+            }
+        }
     }
 
     private fun onFrame() {
@@ -208,7 +229,10 @@ class ScreenCropRecorder(
             st.updateTexImage()
             st.getTransformMatrix(stMatrix)
             val ts = st.timestamp
-            if (firstTimestamp < 0) firstTimestamp = ts
+            if (firstTimestamp < 0) {
+                firstTimestamp = ts
+                videoStartNanos = System.nanoTime()
+            }
 
             val r = cropProvider()
             GLES20.glViewport(0, 0, outW, outH)
@@ -255,10 +279,13 @@ class ScreenCropRecorder(
                     if (!endOfStream || ++idle > 200) return
                 }
                 index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                    if (!muxerStarted) {
-                        trackIndex = mux.addTrack(enc.outputFormat)
-                        mux.start()
-                        muxerStarted = true
+                    synchronized(muxerLock) {
+                        if (!muxerStarted) {
+                            trackIndex = mux.addTrack(enc.outputFormat)
+                            if (audio != null) audioTrackIndex = mux.addTrack(PlaybackAudioEncoder.trackFormat)
+                            mux.start()
+                            muxerStarted = true
+                        }
                     }
                 }
                 index >= 0 -> {
@@ -267,10 +294,12 @@ class ScreenCropRecorder(
                         return
                     }
                     if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) bufferInfo.size = 0
-                    if (bufferInfo.size > 0 && muxerStarted) {
-                        buffer.position(bufferInfo.offset)
-                        buffer.limit(bufferInfo.offset + bufferInfo.size)
-                        mux.writeSampleData(trackIndex, buffer, bufferInfo)
+                    synchronized(muxerLock) {
+                        if (bufferInfo.size > 0 && muxerStarted) {
+                            buffer.position(bufferInfo.offset)
+                            buffer.limit(bufferInfo.offset + bufferInfo.size)
+                            mux.writeSampleData(trackIndex, buffer, bufferInfo)
+                        }
                     }
                     enc.releaseOutputBuffer(index, false)
                     if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
@@ -340,6 +369,8 @@ class ScreenCropRecorder(
     }
 
     private fun releaseAll() {
+        audio?.stop()
+        audio = null
         try {
             virtualDisplay?.release()
         } catch (_: Throwable) {}
