@@ -109,6 +109,12 @@
     <string name="tour_pack_title">Il tuo pacchetto</string>
     <string name="tour_pack_text">Gli sticker che crei finiscono qui. Da 3 in su puoi aggiungere il pacchetto a WhatsApp, poi si aggiorna da solo.</string>
 
+    <string name="update_title">C\'è una versione nuova</string>
+    <string name="update_text">È uscita ClipSticker %1$s. Scaricala e installala sopra questa: sticker e registrazioni restano.</string>
+    <string name="update_download">Scarica</string>
+    <string name="update_later">Più tardi</string>
+    <string name="update_open_failed">Download non aperto. Riprova dal browser.</string>
+
     <string name="recording_channel_name">Registrazione</string>
     <string name="recording_notification_selecting_title">Seleziona l\'area</string>
     <string name="recording_notification_selecting_text">Sposta la cornice, poi tocca registra</string>

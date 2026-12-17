@@ -53,9 +53,10 @@ Radice: `com.bedinmanfredi.clipsticker`
 | `onboarding/OnboardingActivity.kt`, `OnboardingScreen.kt`, `OnboardingViewModel.kt` | Primo avvio: un permesso per passo (sopra le altre app, notifiche, riquadro), saltando quelli già soddisfatti. La home lo apre finché non è completato |
 | `onboarding/FrameDemoScreen.kt` | Passo del tour che spiega la cornice su una cattura finta |
 | `data/RecordingRepository.kt` | MP4 in `filesDir/recordings`, durata, miniatura, copia in `Movies/ClipSticker` |
+| `data/UpdateRepository.kt` | Controllo dell'ultima Release su GitHub (provvisorio, vedi RELEASE.md) |
 | `data/SettingsRepository.kt` | Preferenze in DataStore: tema, primo avvio completato, tour completato |
 | `ui/UiText.kt` | Messaggio per l'utente come risorsa |
-| `ui/components/` | Componenti riutilizzabili: `Buttons.kt` (primario, secondario, testo, pallino), `Surfaces.kt` (card, intestazione di sezione, riga), `Controls.kt` (icona-azione, intestazione di schermata, selettore a segmenti, avanzamento), `FileImage.kt` (miniature caricate fuori dal thread principale), `Spotlight.kt` (scheda del tour con elemento illuminato) |
+| `ui/components/` | Componenti riutilizzabili: `Buttons.kt` (primario, secondario, testo, pallino), `Surfaces.kt` (card, intestazione di sezione, riga), `Controls.kt` (icona-azione, intestazione di schermata, selettore a segmenti, avanzamento), `FileImage.kt` (miniature caricate fuori dal thread principale), `Spotlight.kt` (scheda del tour con elemento illuminato), `Dialog.kt` (pop-up) |
 | `ui/theme/Color.kt`, `Type.kt`, `Dimens.kt`, `Theme.kt` | Token del design system: palette chiara/scura (`ClipTheme.colors`), stili di testo Manrope (`ClipType`), `Spacing`, `ClipShapes`, `Sizes`. Gli stessi valori alimentano anche il tema Material. `AppTheme.kt`: `ClipAppTheme`, radice di ogni activity, applica il tema scelto nelle impostazioni |
 
 Testi: `res/values/strings.xml` (inglese, riserva) e `res/values-it/strings.xml` (italiano).

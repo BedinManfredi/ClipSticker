@@ -54,6 +54,7 @@ import com.bedinmanfredi.clipsticker.sticker.StickerPack
 import com.bedinmanfredi.clipsticker.sticker.StickerPackRepository
 import com.bedinmanfredi.clipsticker.sticker.WhatsApp
 import com.bedinmanfredi.clipsticker.ui.components.ClipCard
+import com.bedinmanfredi.clipsticker.ui.components.ClipDialog
 import com.bedinmanfredi.clipsticker.ui.components.FileImage
 import com.bedinmanfredi.clipsticker.ui.components.IconAction
 import com.bedinmanfredi.clipsticker.ui.components.ListRow
@@ -112,6 +113,26 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
                 }
             }
         )
+
+        // The update pop-up waits for setup and tour to be out of the way.
+        val update = state.availableUpdate
+        if (update != null && state.onboardingDone && state.tourStep == null) {
+            ClipDialog(
+                title = stringResource(R.string.update_title),
+                text = stringResource(R.string.update_text, update.versionName),
+                confirmLabel = stringResource(R.string.update_download),
+                onConfirm = {
+                    viewModel.dismissUpdate()
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.downloadUrl)))
+                    } catch (_: Exception) {
+                        toast(context, context.getString(R.string.update_open_failed))
+                    }
+                },
+                dismissLabel = stringResource(R.string.update_later),
+                onDismiss = viewModel::dismissUpdate
+            )
+        }
 
         val tourStep = state.tourStep
         if (tourStep != null) {

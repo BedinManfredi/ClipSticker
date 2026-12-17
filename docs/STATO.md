@@ -20,6 +20,7 @@ Il 17/12/2026 sono state fissate tutte le regole del progetto (vedi `docs/design
 4. Overlay: barra unica con icone, cornice blu/rossa, contatore dei secondi.
 5. Primo avvio a passi e tour guidato dentro l'app (con schermata dimostrativa della cornice).
 6. ktlint nella CI.
+7. Avviso di versione nuova all'avvio (provvisorio, finché non c'è uno store).
 
 Scostamenti dai mockup, da confermare:
 
@@ -41,6 +42,7 @@ Dopo il refactor (l'app deve comportarsi come prima):
 - [ ] Anteprima: finestra blu trascinabile su una registrazione più lunga di 10 s; elimina registrazione.
 - [ ] Overlay: barra con icone, cornice blu poi rossa, contatore, maniglia.
 - [ ] Primo avvio: compare al primo lancio dopo l'aggiornamento, salta i permessi già concessi, non ricompare dopo "Tutto pronto".
+- [ ] Avviso di versione nuova: con una Release più recente pubblicata, all'avvio compare il pop-up e "Scarica" apre il download.
 - [ ] Tour: parte dopo il primo avvio, anello sul pulsante giusto, scheda leggibile; "Rivedi il tour" dalle impostazioni.
 
 Già aperti:
@@ -52,6 +54,8 @@ Già aperti:
 - [ ] Tempo di generazione dello sticker su clip lunghe.
 
 ## Note
+
+- **Privacy:** l'app ora usa internet, ma solo per chiedere a GitHub qual è l'ultima versione. Non invia dati.
 
 - **Riquadro nella tendina senza testo (Pixel 8):** non è un difetto dell'app. In "Modifica riquadri" il riquadro ClipSticker entra in formato piccolo (solo icona); allargandolo da lì compare il testo (verificato). Il primo avvio lo spiega.
 

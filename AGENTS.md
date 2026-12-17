@@ -30,9 +30,9 @@ Leggere questo file per intero prima di qualsiasi modifica, poi il documento di 
 ## Struttura
 
 ```
-app/src/main/java/com/bedinmanfredi/clipsticker/   tutto il codice (package unico)
+app/src/main/java/com/bedinmanfredi/clipsticker/   codice, un package per funzionalità (vedi ARCHITETTURA.md)
 app/src/main/res/                                  icone vettoriali, stringhe
-.github/workflows/build.yml                        build + Release a ogni push su main
+.github/workflows/build.yml                        controllo a ogni push su main; Release con avvio manuale
 docs/                                              documentazione (vedi sopra)
 firma/                                             chiave di firma locale — gitignorata, MAI committare
 ```
@@ -47,6 +47,7 @@ firma/                                             chiave di firma locale — gi
 - **Commit e test manuali** a lavoro finito, non tra uno step e l'altro.
 - **File temporanei** (piani .md in root, script di prova, test creati solo per verificare): vanno rimossi a fine lavoro.
 - **Build:** la verifica di compilazione è la GitHub Action, che gira a ogni push su `main` che tocca codice. La Release installabile si pubblica solo avviando la Action a mano (vedi `docs/dev/RELEASE.md`).
+- **Avviso di versione nuova:** esiste solo finché l'app si distribuisce da GitHub. Quando va su uno store pubblico si rimuove, insieme al permesso `INTERNET` (vedi `docs/dev/RELEASE.md`).
 - **Aggiornare `docs/STATO.md`** a fine di ogni lavoro (cosa è cambiato, cosa resta da verificare sul telefono).
 - **Aggiornare i doc `docs/dev/`** quando cambia un flusso, un limite o una convenzione descritta lì.
 

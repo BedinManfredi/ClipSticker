@@ -33,6 +33,10 @@ Testo `body` secondario che dice cosa manca e come rimediare, più eventuale pul
 - **Esito breve** (salvato, aggiunto): messaggio temporaneo in basso.
 - **Errore**: vicino al punto in cui è successo, con il formato descritto in `UX.md`.
 
+## Pop-up
+
+Card al centro su sfondo scurito: titolo, testo breve, un'azione principale e una via d'uscita a testo. Solo per cose che non possono stare nella schermata (es. avviso di versione nuova).
+
 ## Avanzamento
 
 Barra lineare `primary` per ogni attesa oltre il mezzo secondo (es. generazione sticker). Mai uno schermo fermo.

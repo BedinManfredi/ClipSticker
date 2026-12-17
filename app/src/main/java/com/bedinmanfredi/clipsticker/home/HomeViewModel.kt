@@ -8,8 +8,10 @@ import android.os.Build
 import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.bedinmanfredi.clipsticker.data.AvailableUpdate
 import com.bedinmanfredi.clipsticker.data.RecordingRepository
 import com.bedinmanfredi.clipsticker.data.SettingsRepository
+import com.bedinmanfredi.clipsticker.data.UpdateRepository
 import com.bedinmanfredi.clipsticker.sticker.StickerPack
 import com.bedinmanfredi.clipsticker.sticker.StickerPackRepository
 import java.io.File
@@ -30,7 +32,9 @@ data class HomeUiState(
     /** False only once the stored flag has been read and the setup was never completed. */
     val onboardingDone: Boolean = true,
     /** Current step of the guided tour, or null when the tour is not running. */
-    val tourStep: TourStep? = null
+    val tourStep: TourStep? = null,
+    /** A newer release to offer, or null. */
+    val availableUpdate: AvailableUpdate? = null
 )
 
 enum class TourStep { RECORD, FRAME_DEMO, PACK }
@@ -50,6 +54,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val recordings = RecordingRepository(application)
     private val packs = StickerPackRepository(application)
     private val settings = SettingsRepository(application)
+    private val updates = UpdateRepository(application)
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -66,6 +71,19 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
         }
+        checkForUpdate()
+    }
+
+    private fun checkForUpdate() {
+        viewModelScope.launch {
+            val update = withContext(Dispatchers.IO) { updates.check() }
+            _uiState.update { it.copy(availableUpdate = update) }
+        }
+    }
+
+    /** Hides the update pop-up until the next app start. */
+    fun dismissUpdate() {
+        _uiState.update { it.copy(availableUpdate = null) }
     }
 
     fun nextTourStep() {

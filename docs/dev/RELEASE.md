@@ -27,6 +27,14 @@ Link fisso all'ultima versione:
 2. Il permesso **Mostra sopra altre app** è bloccato per le app installate fuori dal Play Store: Impostazioni → App → ClipSticker → menu ⋮ → **Consenti impostazioni con limitazioni**, poi attivare il permesso.
 3. Riquadro tendina: pulsante nell'app (Android 13+) oppure matita delle Impostazioni rapide → trascinare ClipSticker tra i riquadri attivi.
 
+## Avviso di versione nuova (provvisorio)
+
+Finché l'app si distribuisce da GitHub non c'è aggiornamento automatico. All'avvio la home chiede a GitHub l'ultima Release (`data/UpdateRepository.kt`): se il numero del tag `build-<N>` è maggiore del `versionCode` installato, mostra un pop-up "C'è una versione nuova" con **Scarica** (apre il link dell'APK nel browser) e **Più tardi** (lo nasconde fino al prossimo avvio). L'installazione resta manuale. Il controllo fallisce in silenzio se non c'è rete.
+
+Vincoli da non rompere: il tag della Release deve restare `build-<N>` con N = `versionCode` (entrambi il numero della run), e il file deve chiamarsi `ClipSticker.apk`.
+
+**Regola:** questa logica esiste solo finché l'app non è su uno store pubblico. Il giorno della pubblicazione sullo store si rimuovono `UpdateRepository`, il pop-up nella home, le stringhe `update_*` e il permesso `INTERNET` (agli aggiornamenti pensa lo store).
+
 ## Distribuzione futura
 
 Per ora solo GitHub Releases, a scopo di test. Alternative valutate: pagina di download propria (immediata) o Play Store (25 $ una tantum; per account nuovi serve un test chiuso con almeno 12 tester per 14 giorni).

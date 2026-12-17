@@ -116,6 +116,12 @@
     <string name="tour_pack_title">Your pack</string>
     <string name="tour_pack_text">The stickers you create end up here. From 3 stickers on you can add the pack to WhatsApp, then it updates by itself.</string>
 
+    <string name="update_title">A new version is available</string>
+    <string name="update_text">ClipSticker %1$s is out. Download it and install it over this one: your stickers and recordings stay.</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Later</string>
+    <string name="update_open_failed">Couldn\'t open the download. Try again from the browser.</string>
+
     <string name="recording_channel_name">Recording</string>
     <string name="recording_notification_selecting_title">Select the area</string>
     <string name="recording_notification_selecting_text">Move the frame, then tap record</string>
