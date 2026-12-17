@@ -176,6 +176,12 @@
         <item quantity="other">Eliminare %1$d registrazioni?</item>
     </plurals>
 
+    <string name="crash_title">L\'app si è chiusa per un errore</string>
+    <string name="crash_text">Copia i dettagli e mandali a chi sviluppa l\'app: dicono esattamente dove si è rotta. Niente viene inviato in automatico.</string>
+    <string name="crash_copy">Copia dettagli</string>
+    <string name="crash_close">Chiudi</string>
+    <string name="crash_copied">Dettagli copiati</string>
+
     <string name="recording_channel_name">Registrazione</string>
     <string name="recording_notification_selecting_title">Seleziona l\'area</string>
     <string name="recording_notification_selecting_text">Sposta la cornice, poi tocca registra</string>

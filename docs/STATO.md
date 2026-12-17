@@ -32,6 +32,10 @@ Scostamenti dai mockup, da confermare:
 - Registrazioni: il cestino è su ogni riga.
 - Il pacchetto che riceve lo sticker non viene più scelto in automatico: va sempre confermato nel foglio.
 
+## Problema aperto
+
+- **0.1.35: toccando "Auto" l'app si chiude ("ClipSticker continua a interrompersi").** Causa non trovata leggendo il codice. Dalla versione successiva l'app salva i dettagli dell'errore e li offre al riavvio ("Copia dettagli"): servono quelli per isolare la causa. Nessuna correzione fatta alla cieca.
+
 ## Da verificare
 
 Versione 2:

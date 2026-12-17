@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.bedinmanfredi.clipsticker.data.AvailableUpdate
+import com.bedinmanfredi.clipsticker.data.CrashRepository
 import com.bedinmanfredi.clipsticker.data.RecordingRepository
 import com.bedinmanfredi.clipsticker.data.SettingsRepository
 import com.bedinmanfredi.clipsticker.data.UpdateRepository
@@ -31,7 +32,9 @@ data class HomeUiState(
     /** Current step of the guided tour, or null when the tour is not running. */
     val tourStep: TourStep? = null,
     /** A newer release to offer, or null. */
-    val availableUpdate: AvailableUpdate? = null
+    val availableUpdate: AvailableUpdate? = null,
+    /** Details of a crash that happened since the last time they were shown, or null. */
+    val crashReport: String? = null
 )
 
 enum class TourStep { RECORD, FRAME_DEMO, STICKERS }
@@ -44,6 +47,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val recordings = RecordingRepository(application)
     private val settings = SettingsRepository(application)
     private val updates = UpdateRepository(application)
+    private val crashes = CrashRepository(application)
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -61,6 +65,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 }
         }
         checkForUpdate()
+        viewModelScope.launch {
+            val report = withContext(Dispatchers.IO) { crashes.read() }
+            _uiState.update { it.copy(crashReport = report) }
+        }
     }
 
     private fun checkForUpdate() {
@@ -68,6 +76,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             val update = withContext(Dispatchers.IO) { updates.check() }
             _uiState.update { it.copy(availableUpdate = update) }
         }
+    }
+
+    /** The crash details were seen (copied or not): forget them. */
+    fun dismissCrash() {
+        crashes.clear()
+        _uiState.update { it.copy(crashReport = null) }
     }
 
     /** Hides the update pop-up until the next app start. */

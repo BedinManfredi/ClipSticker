@@ -1,6 +1,8 @@
 package com.bedinmanfredi.clipsticker
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -119,9 +121,27 @@ fun MainScreen(viewModel: HomeViewModel = viewModel()) {
             }
         }
 
+        // After a crash: offer its details, to pass on to whoever maintains the app.
+        val crashReport = state.crashReport
+        if (crashReport != null && state.onboardingDone && state.tourStep == null) {
+            ClipDialog(
+                title = stringResource(R.string.crash_title),
+                text = stringResource(R.string.crash_text),
+                confirmLabel = stringResource(R.string.crash_copy),
+                onConfirm = {
+                    val clipboard = context.getSystemService(ClipboardManager::class.java)
+                    clipboard.setPrimaryClip(ClipData.newPlainText("ClipSticker", crashReport))
+                    Toast.makeText(context, R.string.crash_copied, Toast.LENGTH_LONG).show()
+                    viewModel.dismissCrash()
+                },
+                dismissLabel = stringResource(R.string.crash_close),
+                onDismiss = viewModel::dismissCrash
+            )
+        }
+
         // The update pop-up waits for setup and tour to be out of the way.
         val update = state.availableUpdate
-        if (update != null && state.onboardingDone && state.tourStep == null) {
+        if (update != null && crashReport == null && state.onboardingDone && state.tourStep == null) {
             ClipDialog(
                 title = stringResource(R.string.update_title),
                 text = stringResource(R.string.update_text, update.versionName),
