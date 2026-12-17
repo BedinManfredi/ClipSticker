@@ -185,6 +185,11 @@
 
     <string name="crash_title">The app closed because of an error</string>
     <string name="crash_text">Copy the details and send them to whoever maintains the app: they say exactly where it broke. Nothing is sent automatically.</string>
+    <string name="crash_text_send">You can send a report to whoever maintains the app: it holds the point where it broke, the app version and the phone model. Nothing else, and nothing is sent unless you tap.</string>
+    <string name="crash_send">Send report</string>
+    <string name="crash_sending">Sending…</string>
+    <string name="crash_sent">Report sent, thank you</string>
+    <string name="crash_send_failed">Report not sent. Check the connection and try again.</string>
     <string name="crash_copy">Copy details</string>
     <string name="crash_close">Close</string>
     <string name="crash_copied">Details copied</string>

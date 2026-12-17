@@ -38,3 +38,12 @@ Vincoli da non rompere: il tag della Release deve restare `build-<N>` con N = `v
 ## Distribuzione futura
 
 Per ora solo GitHub Releases, a scopo di test. Alternative valutate: pagina di download propria (immediata) o Play Store (25 $ una tantum; per account nuovi serve un test chiuso con almeno 12 tester per 14 giorni).
+
+## Segnalazioni degli errori (Sentry)
+
+Dopo un arresto, al riavvio l'app offre "Invia segnalazione": con un tocco manda a Sentry il punto dell'errore, la versione dell'app, la versione di Android e il modello del telefono. Niente contenuti dello schermo, niente dati personali, niente invii automatici.
+
+- L'indirizzo del progetto (DSN) non sta nel codice: arriva alla build dal secret GitHub `SENTRY_DSN` (variabile `CLIPSTICKER_SENTRY_DSN`, campo `BuildConfig.SENTRY_DSN`). Senza secret il pulsante di invio non compare e resta solo "Copia dettagli".
+- Non si usa la libreria di Sentry: `CrashRepository.send()` fa una richiesta all'indirizzo `/api/<progetto>/envelope/`. Così l'APK non cresce e non c'è raccolta automatica.
+- Piano gratuito di Sentry: basta e avanza, perché parte una segnalazione solo quando qualcuno tocca il pulsante.
+- Se l'app va su uno store, i crash li raccoglie la console dello store: si può valutare di togliere questo pezzo insieme all'avviso di versione nuova.

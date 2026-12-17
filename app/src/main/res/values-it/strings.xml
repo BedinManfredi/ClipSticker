@@ -178,6 +178,11 @@
 
     <string name="crash_title">L\'app si è chiusa per un errore</string>
     <string name="crash_text">Copia i dettagli e mandali a chi sviluppa l\'app: dicono esattamente dove si è rotta. Niente viene inviato in automatico.</string>
+    <string name="crash_text_send">Puoi inviare una segnalazione a chi sviluppa l\'app: contiene il punto in cui si è rotta, la versione dell\'app e il modello del telefono. Nient\'altro, e niente parte se non tocchi.</string>
+    <string name="crash_send">Invia segnalazione</string>
+    <string name="crash_sending">Invio in corso…</string>
+    <string name="crash_sent">Segnalazione inviata, grazie</string>
+    <string name="crash_send_failed">Segnalazione non inviata. Controlla la connessione e riprova.</string>
     <string name="crash_copy">Copia dettagli</string>
     <string name="crash_close">Chiudi</string>
     <string name="crash_copied">Dettagli copiati</string>

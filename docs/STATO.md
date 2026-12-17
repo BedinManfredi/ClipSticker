@@ -33,7 +33,13 @@ Scostamenti dai mockup, da confermare:
 - Registrazioni: il cestino è su ogni riga.
 - Il pacchetto che riceve lo sticker non viene più scelto in automatico: va sempre confermato nel foglio.
 
+## Da fare da Manfredi
+
+- **Sentry**: creare l'account e un progetto Android, copiare il DSN e metterlo nei secret del repository come `SENTRY_DSN`. Fino ad allora l'app offre solo "Copia dettagli".
+
 ## Da verificare
+
+- [ ] **Invia segnalazione** (quando c'è il DSN): dopo un arresto, il pop-up offre "Invia segnalazione"; la segnalazione compare in Sentry con versione e modello del telefono.
 
 Versione 2:
 

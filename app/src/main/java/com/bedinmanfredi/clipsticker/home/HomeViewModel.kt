@@ -34,7 +34,10 @@ data class HomeUiState(
     /** A newer release to offer, or null. */
     val availableUpdate: AvailableUpdate? = null,
     /** Details of a crash that happened since the last time they were shown, or null. */
-    val crashReport: String? = null
+    val crashReport: String? = null,
+    /** True when the crash details can be sent to the error tracker with one tap. */
+    val canSendCrash: Boolean = false,
+    val sendingCrash: Boolean = false
 )
 
 enum class TourStep { RECORD, FRAME_DEMO, STICKERS }
@@ -67,7 +70,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         checkForUpdate()
         viewModelScope.launch {
             val report = withContext(Dispatchers.IO) { crashes.read() }
-            _uiState.update { it.copy(crashReport = report) }
+            _uiState.update { it.copy(crashReport = report, canSendCrash = crashes.canSend) }
         }
     }
 
@@ -78,7 +81,19 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** The crash details were seen (copied or not): forget them. */
+    /** Sends the crash report; [onResult] tells whether it went. Once sent, the details are forgotten. */
+    fun sendCrash(onResult: (Boolean) -> Unit) {
+        if (_uiState.value.sendingCrash) return
+        _uiState.update { it.copy(sendingCrash = true) }
+        viewModelScope.launch {
+            val sent = withContext(Dispatchers.IO) { crashes.send() }
+            _uiState.update { it.copy(sendingCrash = false) }
+            if (sent) dismissCrash()
+            onResult(sent)
+        }
+    }
+
+    /** The crash details were seen (sent, copied or neither): forget them. */
     fun dismissCrash() {
         crashes.clear()
         _uiState.update { it.copy(crashReport = null) }

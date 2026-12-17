@@ -17,6 +17,8 @@ android {
         targetSdk = 35
         versionCode = buildNumber
         versionName = "0.1.$buildNumber"
+        // Where crash reports go when the user chooses to send one. Empty: sending is not offered.
+        buildConfigField("String", "SENTRY_DSN", "\"${System.getenv("CLIPSTICKER_SENTRY_DSN") ?: ""}\"")
     }
 
     signingConfigs {
@@ -50,6 +52,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

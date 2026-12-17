@@ -124,19 +124,40 @@ fun MainScreen(viewModel: HomeViewModel = viewModel()) {
         // After a crash: offer its details, to pass on to whoever maintains the app.
         val crashReport = state.crashReport
         if (crashReport != null && state.onboardingDone && state.tourStep == null) {
-            ClipDialog(
-                title = stringResource(R.string.crash_title),
-                text = stringResource(R.string.crash_text),
-                confirmLabel = stringResource(R.string.crash_copy),
-                onConfirm = {
-                    val clipboard = context.getSystemService(ClipboardManager::class.java)
-                    clipboard.setPrimaryClip(ClipData.newPlainText("ClipSticker", crashReport))
-                    Toast.makeText(context, R.string.crash_copied, Toast.LENGTH_LONG).show()
-                    viewModel.dismissCrash()
-                },
-                dismissLabel = stringResource(R.string.crash_close),
-                onDismiss = viewModel::dismissCrash
-            )
+            val copy = {
+                val clipboard = context.getSystemService(ClipboardManager::class.java)
+                clipboard.setPrimaryClip(ClipData.newPlainText("ClipSticker", crashReport))
+                Toast.makeText(context, R.string.crash_copied, Toast.LENGTH_LONG).show()
+                viewModel.dismissCrash()
+            }
+            if (state.canSendCrash) {
+                ClipDialog(
+                    title = stringResource(R.string.crash_title),
+                    text = stringResource(R.string.crash_text_send),
+                    confirmLabel = stringResource(
+                        if (state.sendingCrash) R.string.crash_sending else R.string.crash_send
+                    ),
+                    onConfirm = {
+                        viewModel.sendCrash { sent ->
+                            val message = if (sent) R.string.crash_sent else R.string.crash_send_failed
+                            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                        }
+                    },
+                    dismissLabel = stringResource(R.string.crash_close),
+                    onDismiss = viewModel::dismissCrash,
+                    secondaryLabel = stringResource(R.string.crash_copy),
+                    onSecondary = copy
+                )
+            } else {
+                ClipDialog(
+                    title = stringResource(R.string.crash_title),
+                    text = stringResource(R.string.crash_text),
+                    confirmLabel = stringResource(R.string.crash_copy),
+                    onConfirm = copy,
+                    dismissLabel = stringResource(R.string.crash_close),
+                    onDismiss = viewModel::dismissCrash
+                )
+            }
         }
 
         // The update pop-up waits for setup and tour to be out of the way.
