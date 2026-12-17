@@ -9,3 +9,6 @@ captures/
 .cxx/
 *.jks
 *.keystore
+
+# Chiave di firma locale
+firma/
