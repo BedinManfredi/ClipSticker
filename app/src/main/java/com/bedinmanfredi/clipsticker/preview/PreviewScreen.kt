@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -84,6 +85,9 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
     val colors = ClipTheme.colors
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var videoView by remember { mutableStateOf<VideoView?>(null) }
+
+    // Where the playback is, for the cursor on the strip.
+    var positionMs by remember { mutableLongStateOf(0L) }
     var confirmDelete by remember { mutableStateOf(false) }
     var namingPack by remember { mutableStateOf(false) }
 
@@ -106,8 +110,9 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
         view.seekTo(start)
         view.start()
         while (true) {
-            delay(100)
+            delay(50)
             val position = view.currentPosition
+            positionMs = position.toLong()
             if (position >= start + state.windowMs || position < start - 300) view.seekTo(start)
         }
     }
@@ -140,7 +145,7 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
             }
 
             if (!state.isPhoto) {
-                SectionRange(state, viewModel)
+                SectionRange(state, viewModel, positionMs)
             }
 
             if (state.busy) ProgressBar(progress = state.progress)
@@ -230,7 +235,7 @@ private fun PreviewVideo(path: String, onReady: (VideoView) -> Unit) {
 
 /** The section of the recording used for the sticker: mode, strip and explanations. */
 @Composable
-private fun SectionRange(state: PreviewUiState, viewModel: PreviewViewModel) {
+private fun SectionRange(state: PreviewUiState, viewModel: PreviewViewModel, positionMs: Long) {
     val colors = ClipTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(
@@ -252,6 +257,7 @@ private fun SectionRange(state: PreviewUiState, viewModel: PreviewViewModel) {
             durationMs = state.durationMs,
             windowMs = state.windowMs,
             startMs = state.startMs,
+            positionMs = positionMs,
             frames = state.stripFrames,
             enabled = !state.busy,
             onRangeChange = viewModel::setRange
@@ -374,13 +380,15 @@ private fun PackChooserSheet(
 
 /**
  * The recording as a strip of frames, with a window marking the section used for the sticker.
- * The window is dragged to move it, and stretched from the two handles on its sides.
+ * The window is dragged to move it, and stretched from the two handles on its sides. A cursor
+ * shows where the playback is.
  */
 @Composable
 private fun RangeStrip(
     durationMs: Long,
     windowMs: Long,
     startMs: Long,
+    positionMs: Long,
     frames: List<Bitmap>,
     enabled: Boolean,
     onRangeChange: (startMs: Long, endMs: Long) -> Unit
@@ -429,6 +437,17 @@ private fun RangeStrip(
                 RangeHandle(Modifier.align(Alignment.CenterEnd).width(handleWidth))
             }
         }
+        // Playback cursor: white with a dark edge, so it shows on any frame.
+        val cursorMs = positionMs.coerceIn(startMs, startMs + windowMs)
+        val cursorOffset = with(density) { (widthPx * cursorMs / durationMs).toDp() }
+        Box(
+            Modifier
+                .offset(x = cursorOffset - 2.dp)
+                .width(4.dp)
+                .fillMaxHeight()
+                .background(Color.White)
+                .border(1.dp, Color.Black.copy(alpha = 0.6f))
+        )
         if (enabled) {
             Box(
                 Modifier.fillMaxSize().pointerInput(durationMs, widthPx) {

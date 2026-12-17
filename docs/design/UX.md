@@ -15,7 +15,7 @@
 
 ## Anteprima
 
-Video in alto; sotto, "Tratto per lo sticker": una striscia con i fotogrammi della registrazione e un tratto bordato di blu (massimo 10 s, minimo mezzo secondo). Il tratto si trascina per spostarlo e si allunga o accorcia tirando le due maniglie blu ai lati; quello che resta fuori è velato. Allungare o accorciare un giro passa a "Tratto libero". (Aggiunto il 17/12/2026 senza mockup: prima non si capiva che il tratto si potesse muovere, e non si poteva allargare.) Il video salvato resta sempre intero.
+Video in alto; sotto, "Tratto per lo sticker": una striscia con i fotogrammi della registrazione e un tratto bordato di blu (massimo 10 s, minimo mezzo secondo). Il tratto si trascina per spostarlo e si allunga o accorcia tirando le due maniglie blu ai lati; quello che resta fuori è velato. Un cursore bianco scorre sulla striscia e mostra a che punto è la riproduzione. Allungare o accorciare un giro passa a "Tratto libero". (Aggiunto il 17/12/2026 senza mockup: prima non si capiva che il tratto si potesse muovere, e non si poteva allargare.) Il video salvato resta sempre intero.
 
 Se il video si ripete compare il selettore "Un giro / Tratto libero", già su "Un giro": lo sticker usa un giro esatto, così non esce doppio.
 
