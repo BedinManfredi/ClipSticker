@@ -12,7 +12,7 @@ _Ultimo aggiornamento: 17/12/2026 — build-1_
 
 ## Deciso, non ancora applicato al codice
 
-Il 17/12/2026 sono state fissate tutte le regole del progetto (vedi `docs/design/` e `docs/dev/`): identità minimal con blu cobalto, Manrope, griglia da 8, componenti, primo avvio a passi, tour interno, lessico, architettura MVVM per funzionalità, codice in inglese, interfaccia in italiano e inglese, ktlint. Il codice attuale (build-1) **non le rispetta ancora**.
+Il 17/12/2026 sono state fissate tutte le regole del progetto (vedi `docs/design/` e `docs/dev/`): identità minimal con blu cobalto, Manrope, griglia da 8, componenti, primo avvio a passi, tour interno, lessico, architettura MVVM per funzionalità, codice in inglese, interfaccia in italiano e inglese, ktlint. Approvati anche tema scuro, anteprima, impostazioni e schermata dimostrativa del tour. Il codice attuale (build-1) **non le rispetta ancora**.
 
 ## Da verificare
 
@@ -28,7 +28,6 @@ Il 17/12/2026 sono state fissate tutte le regole del progetto (vedi `docs/design
 | Priorità | Voce |
 |---|---|
 | Alta | Applicare le regole al codice, in ordine: 1) refactor in package + MVVM e stringhe nelle risorse (it/en), 2) tema e token, 3) componenti e nuove schermate (home, anteprima, impostazioni), 4) nuovo overlay, 5) primo avvio e tour, 6) ktlint nella CI |
-| Alta | Validare la palette scura (oggi solo proposta in `DESIGN_TOKENS.md`) e i mockup di anteprima, impostazioni e schermata dimostrativa del tour |
 | Media | Sticker con audio: WhatsApp li supporta, ma da capire se un'app esterna può fornirli; oggi non registriamo audio |
 | Media | Ridurre l'APK (~18 MB): minify/R8 e shrink delle risorse |
 | Media | Distribuzione semplice per tutti (pagina di download o Play Store) |

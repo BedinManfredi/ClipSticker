@@ -4,9 +4,10 @@ Valori base dell'interfaccia. **Regola:** nelle schermate non si scrivono mai co
 
 ## Colori
 
-| Ruolo | Chiaro | Scuro (proposta, da validare) | Uso |
+| Ruolo | Chiaro | Scuro | Uso |
 |---|---|---|---|
-| `primary` | `#2347FF` | `#5C7BFF` | Azione principale, link, icone attive, cornice in selezione |
+| `primary` | `#2347FF` | `#3D5CFF` | Fondo del pulsante principale, elementi pieni, cornice in selezione |
+| `accent` | `#2347FF` | `#8FA3FF` | Testi, link, icone e bordi blu (nel tema scuro serve un blu più chiaro per la leggibilità) |
 | `onPrimary` | `#FFFFFF` | `#FFFFFF` | Testo sopra `primary` |
 | `primaryContainer` | `#EEF1FF` | `#1B2348` | Fondi tenui: miniature, illustrazioni |
 | `background` | `#FAFAF7` | `#0F1014` | Fondo delle schermate |
@@ -16,7 +17,7 @@ Valori base dell'interfaccia. **Regola:** nelle schermate non si scrivono mai co
 | `onSurfaceVariant` | `#45453F` | `#A9ABB3` | Testo secondario e descrizioni |
 | `recording` | `#FF5A5F` | `#FF5A5F` | Solo stato di registrazione (pallino, cornice, contatore) |
 
-- La versione chiara è quella approvata nei mockup. La scura è una proposta: va mostrata e confermata prima di implementarla.
+- Entrambe le versioni sono approvate nei mockup (17/12/2026).
 - Il testo deve avere contrasto almeno 4,5:1 sul suo fondo.
 
 ## Tema

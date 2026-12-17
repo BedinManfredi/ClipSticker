@@ -7,8 +7,12 @@
 | Primo avvio (3 passi + fine) | Concedere il permesso del passo |
 | Home | Registra un'area |
 | Overlay di selezione (sopra le altre app) | Registra / ferma |
-| Anteprima | Salva video oppure Crea sticker |
-| Impostazioni | — (tema, lingua di sistema, rivedi il tour) |
+| Anteprima | Crea sticker (primario); Salva video (secondario) |
+| Impostazioni | — (tema, stato della configurazione con i passi rimandati, rivedi il tour, lingua) |
+
+## Anteprima
+
+Video in alto; sotto, "Tratto per lo sticker": una striscia della registrazione con una finestra blu da trascinare (massimo 10 s). Il video salvato resta sempre intero.
 
 ## Primo avvio (setup)
 
