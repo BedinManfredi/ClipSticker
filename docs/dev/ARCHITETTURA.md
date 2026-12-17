@@ -37,23 +37,31 @@ Radice: `com.bedinmanfredi.clipsticker`
 | Percorso | Ruolo |
 |---|---|
 | `MainActivity.kt` | Ospita `HomeScreen` |
-| `home/HomeScreen.kt`, `HomeViewModel.kt` | Home: permessi, avvio, riquadro nella tendina, pacchetti, registrazioni |
-| `preview/PreviewActivity.kt`, `PreviewScreen.kt`, `PreviewViewModel.kt` | Anteprima: salvataggio in galleria, scelta del tratto (max 10 s), generazione sticker. Il ViewModel riceve il percorso dal `SavedStateHandle` (extra dell'intent) |
+| `home/HomeScreen.kt`, `HomeViewModel.kt` | Home: avvio registrazione, permessi mancanti, pacchetti con miniature, registrazioni |
+| `preview/PreviewActivity.kt`, `PreviewScreen.kt`, `PreviewViewModel.kt` | Anteprima: striscia con finestra trascinabile per il tratto (max 10 s), Crea sticker, Salva video, elimina registrazione. Il ViewModel riceve il percorso dal `SavedStateHandle` (extra dell'intent) |
 | `recording/ClipTileService.kt` | Riquadro nella tendina: avvia, oppure Stop/Annulla se una sessione è attiva |
 | `recording/ProjectionRequestActivity.kt` | Chiede il consenso alla cattura e avvia `RecorderService` |
 | `recording/RecorderService.kt` | Macchina a stati `IDLE → SELECTING → RECORDING → FINISHING → IDLE`; notifica fissa; apre l'anteprima |
-| `recording/OverlayController.kt` | Tre finestre overlay: cornice (non toccabile, alpha 0.8), barra comandi, maniglia |
+| `recording/OverlayController.kt` | Tre finestre overlay: cornice (non toccabile, alpha 0.8; blu in selezione, rossa in registrazione), barra unica con icone e contatore dei secondi, maniglia. Colori fissi presi dai token chiari |
 | `recording/ScreenCropRecorder.kt` | VirtualDisplay → SurfaceTexture (OES) → shader che ritaglia → encoder H.264 → MediaMuxer |
 | `sticker/StickerMaker.kt` | Estrae fotogrammi, adatta a 512×512, prova fps/qualità fino a stare sotto 500 KB. Errori come `StickerException(Reason)` |
 | `sticker/AnimatedWebp.kt` | Assembla il WebP animato dai WebP statici dell'encoder di sistema |
 | `sticker/StickerPackRepository.kt` | Pacchetti su disco: `filesDir/stickers/packN/sNNN.webp` + `tray.png` |
 | `sticker/StickerContentProvider.kt` | Contratto WhatsApp per leggere pacchetti e file |
 | `sticker/WhatsApp.kt` | Intent `ENABLE_STICKER_PACK` e lettura dell'esito |
-| `data/RecordingRepository.kt` | MP4 in `filesDir/recordings`, durata, copia in `Movies/ClipSticker` |
+| `settings/SettingsActivity.kt`, `SettingsScreen.kt`, `SettingsViewModel.kt` | Impostazioni: tema Sistema/Chiaro/Scuro, stato di permessi e riquadro nella tendina, versione |
+| `data/RecordingRepository.kt` | MP4 in `filesDir/recordings`, durata, miniatura, copia in `Movies/ClipSticker` |
+| `data/SettingsRepository.kt` | Preferenze in DataStore (tema) |
 | `ui/UiText.kt` | Messaggio per l'utente come risorsa |
-| `ui/theme/Color.kt`, `Type.kt`, `Dimens.kt`, `Theme.kt` | Token del design system: palette chiara/scura (`ClipTheme.colors`), stili di testo Manrope (`ClipType`), `Spacing`, `ClipShapes`, `Sizes`. Gli stessi valori alimentano anche il tema Material |
+| `ui/components/` | Componenti riutilizzabili: `Buttons.kt` (primario, secondario, testo, pallino), `Surfaces.kt` (card, intestazione di sezione, riga), `Controls.kt` (icona-azione, intestazione di schermata, selettore a segmenti, avanzamento), `FileImage.kt` (miniature caricate fuori dal thread principale) |
+| `ui/theme/Color.kt`, `Type.kt`, `Dimens.kt`, `Theme.kt` | Token del design system: palette chiara/scura (`ClipTheme.colors`), stili di testo Manrope (`ClipType`), `Spacing`, `ClipShapes`, `Sizes`. Gli stessi valori alimentano anche il tema Material. `AppTheme.kt`: `ClipAppTheme`, radice di ogni activity, applica il tema scelto nelle impostazioni |
 
 Testi: `res/values/strings.xml` (inglese, riserva) e `res/values-it/strings.xml` (italiano).
+
+## Dipendenze aggiunte
+
+- `lifecycle-viewmodel-compose`: ViewModel nelle schermate Compose.
+- `datastore-preferences`: preferenze dell'utente (tema).
 
 ## Regole
 
@@ -64,7 +72,7 @@ Testi: `res/values/strings.xml` (inglese, riserva) e `res/values-it/strings.xml`
 
 ## Ancora da creare
 
-`onboarding/` (primo avvio e tour), `settings/` (tema, rivedi il tour, con preferenze in DataStore), `ui/components/`.
+`onboarding/` (primo avvio e tour, con "Rivedi il tour" nelle impostazioni).
 
 ## Punti delicati
 

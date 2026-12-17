@@ -1,6 +1,6 @@
 # Stato del progetto
 
-_Ultimo aggiornamento: 17/12/2026 — refactor (passo 1) in attesa di build e prova_
+_Ultimo aggiornamento: 17/12/2026 — passi 1-4 compilati, da provare sul telefono_
 
 ## Fatto e verificato sul telefono
 
@@ -12,17 +12,32 @@ _Ultimo aggiornamento: 17/12/2026 — refactor (passo 1) in attesa di build e pr
 
 ## Deciso, non ancora applicato al codice
 
-Il 17/12/2026 sono state fissate tutte le regole del progetto (vedi `docs/design/` e `docs/dev/`): identità minimal con blu cobalto, Manrope, griglia da 8, componenti, primo avvio a passi, tour interno, lessico, architettura MVVM per funzionalità, codice in inglese, interfaccia in italiano e inglese, ktlint. Approvati anche tema scuro, anteprima, impostazioni e schermata dimostrativa del tour. Applicato finora: passo 1 (package per funzionalità, MVVM, codice in inglese, testi nelle risorse in italiano e inglese) e passo 2 (token: palette fissa chiara/scura, Manrope, spaziature, forme). Componenti, nuove schermate, selettore del tema, overlay, primo avvio e ktlint sono ancora da fare.
+Il 17/12/2026 sono state fissate tutte le regole del progetto (vedi `docs/design/` e `docs/dev/`): identità minimal con blu cobalto, Manrope, griglia da 8, componenti, primo avvio a passi, tour interno, lessico, architettura MVVM per funzionalità, codice in inglese, interfaccia in italiano e inglese, ktlint. Approvati anche tema scuro, anteprima, impostazioni e schermata dimostrativa del tour. Applicato finora (tutto compilato dalla Action, niente ancora provato sul telefono):
+
+1. Refactor: package per funzionalità, MVVM, codice in inglese, testi nelle risorse in italiano e inglese.
+2. Token: palette fissa chiara/scura, Manrope, spaziature, forme.
+3. Componenti e nuove schermate: home, anteprima, impostazioni con selettore del tema.
+4. Overlay: barra unica con icone, cornice blu/rossa, contatore dei secondi.
+
+Restano: 5) primo avvio e tour, 6) ktlint nella CI.
+
+Scostamenti dai mockup, da confermare:
+
+- Home: icona impostazioni in alto a destra; card per i permessi mancanti; "Elimina" spostato nell'anteprima (icona cestino).
+- Anteprima: la striscia del tratto è a tinta unita, senza fotogrammi; dopo la creazione il messaggio compare in una card con "Aggiungi / aggiorna in WhatsApp".
+- Impostazioni: il riquadro nella tendina mostra sempre "Aggiungi" (Android non dice se è già aggiunto); manca "Rivedi il tour" finché il tour non esiste.
 
 ## Da verificare
 
 Dopo il refactor (l'app deve comportarsi come prima):
 
-- [ ] La build passa (il refactor non è stato compilato in locale).
 - [ ] Giro completo: tendina → cornice → registra → ferma → anteprima → Salva video e Crea sticker → WhatsApp.
 - [ ] Gli sticker e le registrazioni creati con la build-1 ci sono ancora.
 - [ ] Con il telefono in inglese i testi escono in inglese.
-- [ ] Colori blu cobalto e font Manrope visibili, in chiaro e in scuro (seguendo il tema del telefono).
+- [ ] Colori blu cobalto e font Manrope, in chiaro e in scuro; selettore del tema nelle impostazioni.
+- [ ] Home: miniature di sticker e registrazioni.
+- [ ] Anteprima: finestra blu trascinabile su una registrazione più lunga di 10 s; elimina registrazione.
+- [ ] Overlay: barra con icone, cornice blu poi rossa, contatore, maniglia.
 
 Già aperti:
 
@@ -40,7 +55,7 @@ Già aperti:
 
 | Priorità | Voce |
 |---|---|
-| Alta | Applicare le regole al codice, in ordine: ~~1) refactor~~ fatto, ~~2) tema e token~~ fatto, 3) componenti e nuove schermate (home, anteprima, impostazioni), 4) nuovo overlay, 5) primo avvio e tour, 6) ktlint nella CI |
+| Alta | Completare le regole nel codice: 5) primo avvio e tour, 6) ktlint nella CI |
 | Media | Sticker con audio: WhatsApp li supporta, ma da capire se un'app esterna può fornirli; oggi non registriamo audio |
 | Media | Ridurre l'APK (~18 MB): minify/R8 e shrink delle risorse |
 | Media | Distribuzione semplice per tutti (pagina di download o Play Store) |
