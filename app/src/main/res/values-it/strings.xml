@@ -303,6 +303,8 @@
     <string name="overlay_unpin">Togli quest\'area</string>
     <string name="preview_batch_position">%1$d di %2$d</string>
     <string name="preview_batch_skip">Salta</string>
+    <string name="overlay_areas_searching">Cerco video e immagini…</string>
+    <string name="overlay_areas_searching_hint">Un attimo. Intanto puoi fare a mano.</string>
     <string name="overlay_areas_none">Niente trovato</string>
     <string name="overlay_areas_none_hint">In questa schermata non spicca nessun video o immagine</string>
     <string name="overlay_auto">Trova le aree da solo</string>

@@ -186,6 +186,15 @@ class OverlayController(
     /** Window of the bar of auto mode, while it is on. */
     private val suggestionViews = ArrayList<View>()
 
+    /**
+     * The bar of auto mode stays on screen for as long as auto mode is on, also while the screen
+     * is being searched again: it is the only way out of auto mode, so it must never be missing.
+     */
+    private var suggestionBarView: View? = null
+    private var suggestionBarParams: WindowManager.LayoutParams? = null
+    private var suggestionTitle: TextView? = null
+    private var suggestionHint: TextView? = null
+
     /** A found area still to be taken: its number, and its windows (tint and label). */
     private class Candidate(val number: Int, val area: Rect) {
         val views = ArrayList<View>()
@@ -525,6 +534,8 @@ class OverlayController(
         frameNumber = null
         frameOrigin = null
         setFrameWindowsVisible(false)
+        showSuggestionBar()
+        setSuggestionTexts(R.string.overlay_areas_searching, R.string.overlay_areas_searching_hint)
         listener.onAutoRequested()
     }
 
@@ -534,33 +545,90 @@ class OverlayController(
      * found because the screen arrives all black (the app underneath does not let itself be captured).
      */
     fun showFoundAreas(areas: List<Rect>, black: Boolean = false): List<Rect>? {
-        if (!shown || !autoMode || suggestionViews.isNotEmpty() || candidates.isNotEmpty()) return null
+        if (!shown || !autoMode || candidates.isNotEmpty()) return null
         areas.forEachIndexed { index, area -> addCandidate(index + 1, area) }
+        val barArea = showSuggestionBar() ?: return areas
+        when {
+            areas.isNotEmpty() -> {
+                suggestionTitle?.text =
+                    context.resources.getQuantityString(R.plurals.overlay_areas_found, areas.size, areas.size)
+                suggestionHint?.text = context.getString(R.string.overlay_areas_hint)
+            }
+            black -> setSuggestionTexts(R.string.overlay_areas_black, R.string.overlay_areas_black_hint)
+            else -> setSuggestionTexts(R.string.overlay_areas_none, R.string.overlay_areas_none_hint)
+        }
+        placeSuggestionBar()
+        // The labels were added after the bar: the bar goes back on top of them.
+        raiseSuggestionBar()
+        return areas + barArea
+    }
 
-        val bar = suggestionBar(areas.size, black)
+    /**
+     * Takes the found areas off the screen, staying in auto mode, while the screen is searched
+     * again. The bar stays: it says it is searching only if it was speaking of areas no longer
+     * there, so that a screen where nothing is found does not keep flickering between two texts.
+     * False when not in auto mode.
+     */
+    fun clearFoundAreas(): Boolean {
+        if (!shown || !autoMode) return false
+        if (candidates.isNotEmpty()) {
+            setSuggestionTexts(R.string.overlay_areas_searching, R.string.overlay_areas_searching_hint)
+            placeSuggestionBar()
+        }
+        removeCandidates()
+        return true
+    }
+
+    /** Adds the bar of auto mode if it is not there yet. Returns the part of the screen it covers. */
+    private fun showSuggestionBar(): Rect? {
+        if (suggestionBarView == null) {
+            val bar = suggestionBar()
+            val barParams = params(touchable = true)
+            suggestionBarView = bar
+            suggestionBarParams = barParams
+            measureSuggestionBar(bar, barParams)
+            addSuggestionWindow(bar, barParams)
+        }
+        val barParams = suggestionBarParams ?: return null
+        val height = suggestionBarView?.measuredHeight ?: 0
+        return Rect(barParams.x, barParams.y, barParams.x + barParams.width, barParams.y + height)
+    }
+
+    private fun setSuggestionTexts(title: Int, hint: Int) {
+        suggestionTitle?.text = context.getString(title)
+        suggestionHint?.text = context.getString(hint)
+    }
+
+    private fun measureSuggestionBar(bar: View, barParams: WindowManager.LayoutParams) {
         val margin = dp(16)
         val barWidth = screenW - margin * 2
         bar.measure(
             View.MeasureSpec.makeMeasureSpec(barWidth, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.UNSPECIFIED
         )
-        val barParams = params(touchable = true).apply {
-            width = barWidth
-            height = WindowManager.LayoutParams.WRAP_CONTENT
-            x = margin
-            y = screenH - bar.measuredHeight - dp(96)
-        }
-        addSuggestionWindow(bar, barParams)
-        val barArea = Rect(barParams.x, barParams.y, barParams.x + barWidth, barParams.y + bar.measuredHeight)
-        return areas + barArea
+        barParams.width = barWidth
+        barParams.height = WindowManager.LayoutParams.WRAP_CONTENT
+        barParams.x = margin
+        barParams.y = screenH - bar.measuredHeight - dp(96)
     }
 
-    /** Takes the found areas off the screen, staying in auto mode. False when not in auto mode. */
-    fun clearFoundAreas(): Boolean {
-        if (!shown || !autoMode) return false
-        hideSuggestions()
-        removeCandidates()
-        return true
+    /** The texts may take one line or two: the bar keeps its bottom edge where it was. */
+    private fun placeSuggestionBar() {
+        val bar = suggestionBarView ?: return
+        val barParams = suggestionBarParams ?: return
+        measureSuggestionBar(bar, barParams)
+        try {
+            wm.updateViewLayout(bar, barParams)
+        } catch (_: Exception) {}
+    }
+
+    private fun raiseSuggestionBar() {
+        val bar = suggestionBarView ?: return
+        val barParams = suggestionBarParams ?: return
+        try {
+            wm.removeViewImmediate(bar)
+            wm.addView(bar, barParams)
+        } catch (_: Exception) {}
     }
 
     /** Back to the frame, wherever [rect] is now. */
@@ -595,33 +663,30 @@ class OverlayController(
             } catch (_: Exception) {}
         }
         suggestionViews.clear()
+        suggestionBarView = null
+        suggestionBarParams = null
+        suggestionTitle = null
+        suggestionHint = null
     }
 
-    /** What was found, and the way back to the frame. It goes away at the first area tapped. */
-    private fun suggestionBar(found: Int, black: Boolean): View {
+    /**
+     * What auto mode is doing (searching, found, nothing) and the way back to the frame. It stays
+     * for as long as auto mode is on, and goes away at the first area tapped.
+     */
+    private fun suggestionBar(): View {
         val bold = ResourcesCompat.getFont(context, R.font.manrope_bold)
         val title = TextView(context).apply {
             setTextColor(Color.WHITE)
             textSize = 15f
             typeface = bold
-            text = when {
-                found > 0 -> context.resources.getQuantityString(R.plurals.overlay_areas_found, found, found)
-                black -> context.getString(R.string.overlay_areas_black)
-                else -> context.getString(R.string.overlay_areas_none)
-            }
         }
         val hint = TextView(context).apply {
             setTextColor(0xFFC8C8C0.toInt())
             textSize = 13f
             typeface = ResourcesCompat.getFont(context, R.font.manrope_medium)
-            text = context.getString(
-                when {
-                    found > 0 -> R.string.overlay_areas_hint
-                    black -> R.string.overlay_areas_black_hint
-                    else -> R.string.overlay_areas_none_hint
-                }
-            )
         }
+        suggestionTitle = title
+        suggestionHint = hint
         val texts = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(title)
