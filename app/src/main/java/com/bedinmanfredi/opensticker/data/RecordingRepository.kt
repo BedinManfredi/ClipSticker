@@ -41,6 +41,14 @@ class RecordingRepository(context: Context) {
         return File(dir(), "clip_$stamp.png")
     }
 
+    /** Files for several recordings made at the same instant (more areas recorded together). */
+    fun newFiles(count: Int, photo: Boolean): List<File> {
+        if (count == 1) return listOf(if (photo) newPhotoFile() else newFile())
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        val extension = if (photo) "png" else "mp4"
+        return List(count) { File(dir(), "clip_${stamp}_${it + 1}.$extension") }
+    }
+
     fun isPhoto(file: File): Boolean = file.extension == "png"
 
     /**

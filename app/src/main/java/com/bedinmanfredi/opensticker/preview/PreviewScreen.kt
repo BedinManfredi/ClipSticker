@@ -62,6 +62,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -86,7 +88,9 @@ import com.bedinmanfredi.opensticker.ui.components.TextFieldDialog
 import com.bedinmanfredi.opensticker.ui.theme.AppShapes
 import com.bedinmanfredi.opensticker.ui.theme.AppTheme
 import com.bedinmanfredi.opensticker.ui.theme.AppType
+import com.bedinmanfredi.opensticker.ui.theme.Sizes
 import com.bedinmanfredi.opensticker.ui.theme.Spacing
+import java.io.File
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 
@@ -109,13 +113,31 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
         if (state.deleted) onBack()
     }
 
+    /** Shows another of the recordings made together, in place of this one. */
+    fun openInBatch(file: File) {
+        context.startActivity(
+            Intent(context, PreviewActivity::class.java)
+                .putExtra(PreviewActivity.EXTRA_PATH, file.path)
+                .putExtra(PreviewActivity.EXTRA_BATCH, state.batch.map { it.path }.toTypedArray())
+        )
+        onBack()
+    }
+
     // Once the sticker exists there is nothing left to do here: on to the pack that holds it.
     LaunchedEffect(state.createdIn) {
         val pack = state.createdIn ?: return@LaunchedEffect
         val added = if (state.soundLost) R.string.preview_sticker_added_silent else R.string.preview_sticker_added
         Toast.makeText(context, context.getString(added, pack.name), Toast.LENGTH_LONG).show()
-        context.startActivity(Intent(context, PackActivity::class.java).putExtra(PackActivity.EXTRA_PACK_ID, pack.id))
-        onBack()
+        // Recorded together with others: on to the next one; the pack comes after the last.
+        val next = state.batch.getOrNull(state.batch.indexOf(viewModel.file) + 1)
+        if (next != null) {
+            openInBatch(next)
+        } else {
+            context.startActivity(
+                Intent(context, PackActivity::class.java).putExtra(PackActivity.EXTRA_PACK_ID, pack.id)
+            )
+            onBack()
+        }
     }
 
     // A sound brought in by the user plays over the video (or the photo) instead of the recorded one.
@@ -235,6 +257,16 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                 )
             }
 
+            if (state.batch.isNotEmpty()) {
+                BatchRow(
+                    batch = state.batch,
+                    current = viewModel.file,
+                    loadThumbnail = viewModel::thumbnail,
+                    enabled = !state.busy,
+                    onOpen = ::openInBatch
+                )
+            }
+
             MediaFrame(
                 framing = state.framing,
                 enabled = !state.busy,
@@ -342,6 +374,60 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
             dismissLabel = stringResource(R.string.common_cancel),
             onDismiss = { namingPack = false }
         )
+    }
+}
+
+/**
+ * The recordings made together (several areas at once): which one is on show, a tap to go to
+ * another, and "Skip" to move on without making a sticker of this one.
+ */
+@Composable
+private fun BatchRow(
+    batch: List<File>,
+    current: File,
+    loadThumbnail: (File) -> Bitmap?,
+    enabled: Boolean,
+    onOpen: (File) -> Unit
+) {
+    val colors = AppTheme.colors
+    val index = batch.indexOf(current)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        batch.forEach { file ->
+            val isCurrent = file == current
+            FileImage(
+                file = file,
+                loader = loadThumbnail,
+                modifier = Modifier
+                    .size(Sizes.minTouchTarget)
+                    .then(
+                        if (isCurrent) {
+                            Modifier.border(
+                                Sizes.buttonBorder,
+                                colors.primary,
+                                AppShapes.button
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .clickable(enabled = enabled && !isCurrent, role = Role.Button) { onOpen(file) },
+                shape = AppShapes.button,
+                contentScale = ContentScale.Crop
+            )
+        }
+        Text(
+            stringResource(R.string.preview_batch_position, index + 1, batch.size),
+            style = AppType.bodySmall.copy(fontWeight = FontWeight.Bold),
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.weight(1f).padding(start = Spacing.s)
+        )
+        batch.getOrNull(index + 1)?.let { next ->
+            TextAction(
+                text = stringResource(R.string.preview_batch_skip),
+                onClick = { onOpen(next) },
+                enabled = enabled
+            )
+        }
     }
 }
 

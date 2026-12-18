@@ -279,13 +279,24 @@
         <item quantity="one">Found %1$d area</item>
         <item quantity="other">Found %1$d areas</item>
     </plurals>
-    <string name="overlay_areas_hint">Tap the one to record</string>
+    <string name="overlay_areas_hint">Tap the ones you want</string>
+    <plurals name="overlay_areas_picked">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="overlay_areas_picked_hint">Same length for all</string>
+    <string name="overlay_areas_picked_one_hint">You can choose more</string>
+    <string name="overlay_areas_photo">Photo</string>
+    <string name="overlay_area_take">Take or leave this area</string>
+    <string name="overlay_pin">Pin this area and choose another</string>
+    <string name="overlay_unpin">Remove this area</string>
+    <string name="preview_batch_position">%1$d of %2$d</string>
+    <string name="preview_batch_skip">Skip</string>
     <string name="overlay_areas_none">Nothing found</string>
     <string name="overlay_areas_none_hint">No video or picture stands out on this screen</string>
     <string name="overlay_auto">Find the areas for me</string>
     <string name="overlay_photo">Take a photo of the area</string>
     <string name="overlay_areas_manual">By hand</string>
-    <string name="overlay_area_use">%1$d · Tap to use it</string>
     <string name="tile_subtitle_idle">Record area</string>
     <string name="tile_subtitle_cancel">Cancel</string>
     <string name="tile_subtitle_stop">Stop</string>

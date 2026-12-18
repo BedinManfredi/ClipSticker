@@ -80,7 +80,6 @@ class RecorderService :
 
     /** Times in a row the found areas had to be refreshed right after being shown. */
     private var quickRefreshes = 0
-    private var outFile: File? = null
     private var screenW = 0
     private var screenH = 0
     private var densityDpi = 0
@@ -169,32 +168,49 @@ class RecorderService :
 
     // --- OverlayController.Listener ---
 
-    override fun onRecordClicked() {
+    override fun onRecordClicked(areas: List<Rect>?) {
         if (state != State.SELECTING) return
         val ov = overlay ?: return
         val mp = projection ?: return
 
-        // Area aligned to multiples of 16 and to a size the encoder supports.
-        val r = ov.rect
-        val cropW = maxOf(16, (r.width() / 16) * 16)
-        val cropH = maxOf(16, (r.height() / 16) * 16)
-        ov.lockSize(cropW, cropH)
-        val (outW, outH) = try {
-            ScreenCropRecorder.outputSize(cropW, cropH)
+        // Areas aligned to multiples of 16 and to a size the encoder supports. The frame alone
+        // can still be moved while recording; several areas are fixed where they are.
+        val crops: List<() -> Rect>
+        val sizes: List<Pair<Int, Int>>
+        try {
+            if (areas == null) {
+                val r = ov.rect
+                val cropW = maxOf(16, (r.width() / 16) * 16)
+                val cropH = maxOf(16, (r.height() / 16) * 16)
+                ov.lockSize(cropW, cropH)
+                crops = listOf({ ov.rect })
+                sizes = listOf(ScreenCropRecorder.outputSize(cropW, cropH))
+            } else {
+                val aligned = areas.map { area ->
+                    val cropW = maxOf(16, (area.width() / 16) * 16)
+                    val cropH = maxOf(16, (area.height() / 16) * 16)
+                    Rect(area.left, area.top, area.left + cropW, area.top + cropH)
+                }
+                crops = aligned.map { area -> { area } }
+                sizes = aligned.map { ScreenCropRecorder.outputSize(it.width(), it.height()) }
+            }
         } catch (e: Exception) {
             toast(R.string.recording_error_encoder)
             return
         }
 
-        val file = RecordingRepository(this).newFile()
-        outFile = file
+        val files = RecordingRepository(this).newFiles(crops.size, photo = false)
+        val targets = crops.indices.map { index ->
+            ScreenCropRecorder.Target(sizes[index].first, sizes[index].second, files[index], crops[index])
+        }
+        areaDetector?.stopWatching()
         val capture = areaDetector?.handOver()
         areaDetector = null
         val withAudio = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        val rec = ScreenCropRecorder(mp, screenW, screenH, densityDpi, outW, outH, file, capture, withAudio) { ov.rect }
+        val rec = ScreenCropRecorder(mp, screenW, screenH, densityDpi, targets, capture, withAudio)
         recorder = rec
         state = State.RECORDING
-        ov.setRecording(true)
+        if (areas == null) ov.setRecording(true) else ov.showRecordingAreas(areas)
         updateNotification(recording = true)
         refreshTile()
         rec.start {
@@ -217,11 +233,12 @@ class RecorderService :
         areaDetector?.stopWatching()
     }
 
-    /** Photo of the area: the overlay is hidden, the screen is read clean, the picture opens in the preview. */
-    override fun onPhotoClicked() {
+    /** Photo of the areas: the overlay is hidden, the screen is read clean, the pictures open in the preview. */
+    override fun onPhotoClicked(areas: List<Rect>) {
         if (state != State.SELECTING) return
         val ov = overlay ?: return
         val detector = areaDetector
+        detector?.stopWatching()
         val justStarted = detector != null && !detector.isStarted
         if (detector == null || (justStarted && !detector.start())) {
             areaDetector = null
@@ -231,29 +248,33 @@ class RecorderService :
         }
         state = State.FINISHING
         refreshTile()
-        detector.capture(Rect(ov.rect), if (justStarted) CAPTURE_START_DELAY_MS else 0L) { picture ->
+        detector.capture(areas, if (justStarted) CAPTURE_START_DELAY_MS else 0L) { pictures ->
             if (state != State.FINISHING) {
-                picture?.recycle()
+                pictures?.forEach { it.recycle() }
                 return@capture
             }
-            if (picture == null) {
+            if (pictures == null) {
                 toast(R.string.recording_error_photo)
                 state = State.SELECTING
                 refreshTile()
                 ov.restoreAfterPhoto()
                 return@capture
             }
-            val file = RecordingRepository(this).newPhotoFile()
+            val files = RecordingRepository(this).newFiles(pictures.size, photo = true)
             Thread {
-                val saved = try {
-                    file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                } catch (_: Exception) {
-                    false
+                val saved = ArrayList<File>()
+                pictures.forEachIndexed { index, picture ->
+                    val ok = try {
+                        files[index].outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    } catch (_: Exception) {
+                        false
+                    }
+                    picture.recycle()
+                    if (ok) saved += files[index] else files[index].delete()
                 }
-                picture.recycle()
                 main.post {
                     if (state != State.FINISHING) return@post
-                    if (saved) openPreview(file) else toast(R.string.recording_error_photo)
+                    if (saved.isNotEmpty()) openPreview(saved) else toast(R.string.recording_error_photo)
                     cleanup()
                 }
             }.start()
@@ -308,25 +329,23 @@ class RecorderService :
             cleanup()
             return
         }
-        rec.stop { ok ->
+        rec.stop { files ->
             recorder = null
-            val file = outFile
-            if (ok && file != null) {
-                openPreview(file)
-            } else {
-                toast(R.string.recording_error_empty)
-            }
+            if (files.isNotEmpty()) openPreview(files) else toast(R.string.recording_error_empty)
             cleanup()
         }
     }
 
-    private fun openPreview(file: File) {
+    /** Opens the preview on the first of the [files]; with several, it then goes through them one at a time. */
+    private fun openPreview(files: List<File>) {
+        val file = files.first()
         // The preview opens on top of the home screen of the app and of nothing else: whatever
         // was open before (an earlier preview, a pack) is closed, so "back" leads to the home.
         val home = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         val preview = Intent(this, PreviewActivity::class.java)
             .putExtra(PreviewActivity.EXTRA_PATH, file.path)
+        if (files.size > 1) preview.putExtra(PreviewActivity.EXTRA_BATCH, files.map { it.path }.toTypedArray())
         val screens = arrayOf(home, preview)
         // The overlay is still visible, so starting an activity from the service is allowed.
         try {

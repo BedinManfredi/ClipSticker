@@ -243,28 +243,37 @@ class AreaDetector(
     }
 
     /**
-     * Takes a picture of [area] as it is on screen now. Like [findNow], the caller must have hidden
-     * the overlay first. [onResult] gets null when no screen could be read.
+     * Takes a picture of each of the [areas] as they are on screen now, all from the same
+     * instant. Like [findNow], the caller must have hidden the overlay first. [onResult] gets the
+     * pictures in the order of the areas, or null when no screen could be read.
      */
-    fun capture(area: Rect, extraDelayMs: Long = 0L, onResult: (Bitmap?) -> Unit) {
+    fun capture(areas: List<Rect>, extraDelayMs: Long = 0L, onResult: (List<Bitmap>?) -> Unit) {
         handler.post { capturePending = true }
         handler.postDelayed({
             capturePending = false
             val screen = captureScreen
             captureScreen = null
-            val picture = screen?.let { crop(it, area) }
-            main.post { onResult(picture) }
+            val pictures = screen?.let { whole ->
+                val cut = areas.mapNotNull { crop(whole, it) }
+                whole.recycle()
+                cut.takeIf { it.size == areas.size } ?: run {
+                    cut.forEach { it.recycle() }
+                    null
+                }
+            }
+            main.post { onResult(pictures) }
         }, CLEAN_SCREEN_DELAY_MS + extraDelayMs)
     }
 
+    /** A copy of [area] cut out of [screen], which is left as it is. */
     private fun crop(screen: Bitmap, area: Rect): Bitmap? = try {
         val left = area.left.coerceIn(0, screen.width - 1)
         val top = area.top.coerceIn(0, screen.height - 1)
         val width = area.width().coerceAtMost(screen.width - left)
         val height = area.height().coerceAtMost(screen.height - top)
         val cropped = Bitmap.createBitmap(screen, left, top, width, height)
-        if (cropped !== screen) screen.recycle()
-        cropped
+        // An area as big as the screen comes back as the screen itself: it must outlive it.
+        if (cropped === screen) screen.copy(Bitmap.Config.ARGB_8888, false) else cropped
     } catch (e: Exception) {
         Log.w(TAG, "crop", e)
         null

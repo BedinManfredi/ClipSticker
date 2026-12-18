@@ -30,23 +30,40 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Captures the whole screen into a SurfaceTexture and draws into the H.264 encoder only the
- * rectangle returned by [cropProvider], read on every frame so the frame can be moved while recording.
+ * Captures the whole screen into a SurfaceTexture and, for each of the [targets], draws into its
+ * own H.264 encoder only the rectangle its [Target.crop] returns. The rectangle is read on every
+ * frame, so a frame can be moved while recording. Several targets give several videos of the same
+ * moment, all as long as each other, with the same sound.
  */
 class ScreenCropRecorder(
     private val projection: MediaProjection,
     private val screenW: Int,
     private val screenH: Int,
     private val densityDpi: Int,
-    private val outW: Int,
-    private val outH: Int,
-    private val outFile: File,
+    targets: List<Target>,
     /** Screen capture already running (started while choosing the area), or null to start one. */
     private val existingDisplay: VirtualDisplay?,
     /** Also record what the phone is playing (needs the record-audio permission). */
-    private val captureAudio: Boolean,
-    private val cropProvider: () -> Rect
+    private val captureAudio: Boolean
 ) {
+    /** One video to make: its size, its file and the part of the screen that goes into it. */
+    class Target(val outW: Int, val outH: Int, val file: File, val crop: () -> Rect)
+
+    /** A target with what is needed to encode and write it. */
+    private class Output(val target: Target) {
+        var encoder: MediaCodec? = null
+        var muxer: MediaMuxer? = null
+        var eglSurface: EGLSurface = EGL14.EGL_NO_SURFACE
+        var trackIndex = -1
+        var audioTrackIndex = -1
+        var muxerStarted = false
+        var frames = 0
+        var ok = false
+        val bufferInfo = MediaCodec.BufferInfo()
+    }
+
+    private val outputs = targets.map { Output(it) }
+
     companion object {
         private const val TAG = "ScreenCropRecorder"
         private const val MIME = MediaFormat.MIMETYPE_VIDEO_AVC
@@ -99,23 +116,16 @@ class ScreenCropRecorder(
     private val handler = Handler(thread.looper)
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    private var encoder: MediaCodec? = null
-    private var muxer: MediaMuxer? = null
-    private var trackIndex = -1
-    private var muxerStarted = false
-
-    /** The video and the sound are written from two threads. */
+    /** The videos and the sound are written from two threads. */
     private val muxerLock = Any()
     private var audio: PlaybackAudioEncoder? = null
-    private var audioTrackIndex = -1
 
     @Volatile
     private var videoStartNanos = -1L
-    private val bufferInfo = MediaCodec.BufferInfo()
 
     private var eglDisplay: EGLDisplay = EGL14.EGL_NO_DISPLAY
     private var eglContext: EGLContext = EGL14.EGL_NO_CONTEXT
-    private var eglSurface: EGLSurface = EGL14.EGL_NO_SURFACE
+    private var eglConfig: EGLConfig? = null
 
     private var program = 0
     private var texId = 0
@@ -125,7 +135,6 @@ class ScreenCropRecorder(
 
     private val stMatrix = FloatArray(16)
     private var firstTimestamp = -1L
-    private var frames = 0
     private var stopping = false
 
     private val quad: FloatBuffer = floatBuffer(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
@@ -139,60 +148,74 @@ class ScreenCropRecorder(
                 Log.e(TAG, "setup", t)
                 if (virtualDisplay == null) existingDisplay?.release()
                 releaseAll()
-                outFile.delete()
+                outputs.forEach { it.target.file.delete() }
                 thread.quitSafely()
                 mainHandler.post { onError(t) }
             }
         }
     }
 
-    /** Stops recording; [onDone] receives true when the MP4 is valid. */
-    fun stop(onDone: (Boolean) -> Unit) {
+    /** Stops recording; [onDone] receives the videos that came out valid, in the order of the targets. */
+    fun stop(onDone: (List<File>) -> Unit) {
         handler.post {
             stopping = true
-            var ok = false
             try {
                 virtualDisplay?.release()
                 virtualDisplay = null
                 audio?.stop()
                 audio = null
-                encoder?.let {
-                    it.signalEndOfInputStream()
-                    drain(true)
-                }
-                synchronized(muxerLock) {
-                    if (muxerStarted) {
-                        muxerStarted = false
-                        muxer?.stop()
-                        ok = frames > 0
-                    }
-                }
             } catch (t: Throwable) {
                 Log.e(TAG, "stop", t)
             }
+            for (output in outputs) {
+                try {
+                    output.encoder?.let {
+                        it.signalEndOfInputStream()
+                        drain(output, true)
+                    }
+                    synchronized(muxerLock) {
+                        if (output.muxerStarted) {
+                            output.muxerStarted = false
+                            output.muxer?.stop()
+                            output.ok = output.frames > 0
+                        }
+                    }
+                } catch (t: Throwable) {
+                    Log.e(TAG, "stop output", t)
+                }
+            }
             releaseAll()
-            if (!ok) outFile.delete()
+            outputs.filterNot { it.ok }.forEach { it.target.file.delete() }
+            val files = outputs.filter { it.ok }.map { it.target.file }
             thread.quitSafely()
-            mainHandler.post { onDone(ok) }
+            mainHandler.post { onDone(files) }
         }
     }
 
     private fun setup() {
-        val bitrate = (outW.toLong() * outH * 30 * 0.15).toInt().coerceIn(2_000_000, 12_000_000)
-        val format = MediaFormat.createVideoFormat(MIME, outW, outH).apply {
-            setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-            setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
-            setInteger(MediaFormat.KEY_FRAME_RATE, 30)
-            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+        check(outputs.isNotEmpty()) { "Nothing to record" }
+        setupEgl()
+        for (output in outputs) {
+            val outW = output.target.outW
+            val outH = output.target.outH
+            val bitrate = (outW.toLong() * outH * 30 * 0.15).toInt().coerceIn(2_000_000, 12_000_000)
+            val format = MediaFormat.createVideoFormat(MIME, outW, outH).apply {
+                setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
+                setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
+                setInteger(MediaFormat.KEY_FRAME_RATE, 30)
+                setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+            }
+            val enc = MediaCodec.createEncoderByType(MIME)
+            output.encoder = enc
+            enc.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            val encoderSurface = enc.createInputSurface()
+            enc.start()
+            output.muxer = MediaMuxer(output.target.file.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            output.eglSurface =
+                EGL14.eglCreateWindowSurface(eglDisplay, eglConfig, encoderSurface, intArrayOf(EGL14.EGL_NONE), 0)
+            check(output.eglSurface != EGL14.EGL_NO_SURFACE) { "eglCreateWindowSurface failed" }
         }
-        val enc = MediaCodec.createEncoderByType(MIME)
-        encoder = enc
-        enc.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-        val encoderSurface = enc.createInputSurface()
-        enc.start()
-        muxer = MediaMuxer(outFile.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-
-        setupEgl(encoderSurface)
+        makeCurrent(outputs.first())
         program = buildProgram()
         texId = createOesTexture()
 
@@ -216,7 +239,14 @@ class ScreenCropRecorder(
         if (captureAudio) {
             audio = PlaybackAudioEncoder.start(projection, { videoStartNanos }) { buffer, info ->
                 synchronized(muxerLock) {
-                    if (muxerStarted && audioTrackIndex >= 0) muxer?.writeSampleData(audioTrackIndex, buffer, info)
+                    for (output in outputs) {
+                        if (output.muxerStarted && output.audioTrackIndex >= 0) {
+                            // Every video gets the same sound: the buffer is read again from its start.
+                            buffer.position(info.offset)
+                            buffer.limit(info.offset + info.size)
+                            output.muxer?.writeSampleData(output.audioTrackIndex, buffer, info)
+                        }
+                    }
                 }
             }
         }
@@ -234,8 +264,26 @@ class ScreenCropRecorder(
                 videoStartNanos = System.nanoTime()
             }
 
-            val r = cropProvider()
-            GLES20.glViewport(0, 0, outW, outH)
+            for (output in outputs) {
+                draw(output, ts - firstTimestamp)
+            }
+        } catch (t: Throwable) {
+            Log.e(TAG, "frame", t)
+        }
+    }
+
+    private fun makeCurrent(output: Output) {
+        check(EGL14.eglMakeCurrent(eglDisplay, output.eglSurface, output.eglSurface, eglContext)) {
+            "eglMakeCurrent failed"
+        }
+    }
+
+    /** Draws the part of the screen of one target into its encoder. */
+    private fun draw(output: Output, timeNanos: Long) {
+        try {
+            makeCurrent(output)
+            val r = output.target.crop()
+            GLES20.glViewport(0, 0, output.target.outW, output.target.outH)
             GLES20.glUseProgram(program)
 
             val aPos = GLES20.glGetAttribLocation(program, "aPos")
@@ -259,18 +307,19 @@ class ScreenCropRecorder(
             GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "sTex"), 0)
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
 
-            EGLExt.eglPresentationTimeANDROID(eglDisplay, eglSurface, ts - firstTimestamp)
-            EGL14.eglSwapBuffers(eglDisplay, eglSurface)
-            frames++
-            drain(false)
+            EGLExt.eglPresentationTimeANDROID(eglDisplay, output.eglSurface, timeNanos)
+            EGL14.eglSwapBuffers(eglDisplay, output.eglSurface)
+            output.frames++
+            drain(output, false)
         } catch (t: Throwable) {
-            Log.e(TAG, "frame", t)
+            Log.e(TAG, "draw", t)
         }
     }
 
-    private fun drain(endOfStream: Boolean) {
-        val enc = encoder ?: return
-        val mux = muxer ?: return
+    private fun drain(output: Output, endOfStream: Boolean) {
+        val enc = output.encoder ?: return
+        val mux = output.muxer ?: return
+        val bufferInfo = output.bufferInfo
         var idle = 0
         while (true) {
             val index = enc.dequeueOutputBuffer(bufferInfo, if (endOfStream) 10_000L else 0L)
@@ -280,11 +329,13 @@ class ScreenCropRecorder(
                 }
                 index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                     synchronized(muxerLock) {
-                        if (!muxerStarted) {
-                            trackIndex = mux.addTrack(enc.outputFormat)
-                            if (audio != null) audioTrackIndex = mux.addTrack(PlaybackAudioEncoder.trackFormat)
+                        if (!output.muxerStarted) {
+                            output.trackIndex = mux.addTrack(enc.outputFormat)
+                            if (audio != null) {
+                                output.audioTrackIndex = mux.addTrack(PlaybackAudioEncoder.trackFormat)
+                            }
                             mux.start()
-                            muxerStarted = true
+                            output.muxerStarted = true
                         }
                     }
                 }
@@ -295,10 +346,10 @@ class ScreenCropRecorder(
                     }
                     if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) bufferInfo.size = 0
                     synchronized(muxerLock) {
-                        if (bufferInfo.size > 0 && muxerStarted) {
+                        if (bufferInfo.size > 0 && output.muxerStarted) {
                             buffer.position(bufferInfo.offset)
                             buffer.limit(bufferInfo.offset + bufferInfo.size)
-                            mux.writeSampleData(trackIndex, buffer, bufferInfo)
+                            mux.writeSampleData(output.trackIndex, buffer, bufferInfo)
                         }
                     }
                     enc.releaseOutputBuffer(index, false)
@@ -308,7 +359,7 @@ class ScreenCropRecorder(
         }
     }
 
-    private fun setupEgl(window: Surface) {
+    private fun setupEgl() {
         eglDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
         check(eglDisplay != EGL14.EGL_NO_DISPLAY) { "EGL display not available" }
         val version = IntArray(2)
@@ -326,6 +377,7 @@ class ScreenCropRecorder(
         val num = IntArray(1)
         EGL14.eglChooseConfig(eglDisplay, attribs, 0, configs, 0, 1, num, 0)
         check(num[0] > 0) { "No recordable EGL config" }
+        eglConfig = configs[0]
         eglContext = EGL14.eglCreateContext(
             eglDisplay,
             configs[0],
@@ -333,8 +385,7 @@ class ScreenCropRecorder(
             intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE),
             0
         )
-        eglSurface = EGL14.eglCreateWindowSurface(eglDisplay, configs[0], window, intArrayOf(EGL14.EGL_NONE), 0)
-        check(EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) { "eglMakeCurrent failed" }
+        check(eglContext != EGL14.EGL_NO_CONTEXT) { "eglCreateContext failed" }
     }
 
     private fun buildProgram(): Int {
@@ -375,35 +426,39 @@ class ScreenCropRecorder(
             virtualDisplay?.release()
         } catch (_: Throwable) {}
         virtualDisplay = null
-        try {
-            if (muxerStarted) muxer?.stop()
-        } catch (_: Throwable) {}
-        muxerStarted = false
-        try {
-            muxer?.release()
-        } catch (_: Throwable) {}
-        muxer = null
-        try {
-            encoder?.stop()
-        } catch (_: Throwable) {}
-        try {
-            encoder?.release()
-        } catch (_: Throwable) {}
-        encoder = null
+        for (output in outputs) {
+            try {
+                if (output.muxerStarted) output.muxer?.stop()
+            } catch (_: Throwable) {}
+            output.muxerStarted = false
+            try {
+                output.muxer?.release()
+            } catch (_: Throwable) {}
+            output.muxer = null
+            try {
+                output.encoder?.stop()
+            } catch (_: Throwable) {}
+            try {
+                output.encoder?.release()
+            } catch (_: Throwable) {}
+            output.encoder = null
+        }
         captureSurface?.release()
         captureSurface = null
         surfaceTexture?.release()
         surfaceTexture = null
         if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
             EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
-            if (eglSurface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(eglDisplay, eglSurface)
+            for (output in outputs) {
+                if (output.eglSurface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(eglDisplay, output.eglSurface)
+                output.eglSurface = EGL14.EGL_NO_SURFACE
+            }
             if (eglContext != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(eglDisplay, eglContext)
             EGL14.eglReleaseThread()
             EGL14.eglTerminate(eglDisplay)
         }
         eglDisplay = EGL14.EGL_NO_DISPLAY
         eglContext = EGL14.EGL_NO_CONTEXT
-        eglSurface = EGL14.EGL_NO_SURFACE
     }
 
     private fun floatBuffer(vararg values: Float): FloatBuffer =

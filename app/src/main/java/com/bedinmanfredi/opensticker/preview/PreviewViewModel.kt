@@ -52,6 +52,8 @@ data class PreviewUiState(
     /** Small frames of the recording, drawn along the strip. */
     val stripFrames: List<Bitmap> = emptyList(),
     val startMs: Long = 0L,
+    /** Recordings made together with this one (several areas at once), this one included; empty otherwise. */
+    val batch: List<File> = emptyList(),
     /** How the video or picture is placed in the square of the sticker. */
     val framing: Framing = Framing(),
     /** Width over height of the video or picture. */
@@ -140,7 +142,12 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
     init {
         val durationMs = recordings.durationMs(file)
         val windowMs = min(durationMs, StickerMaker.MAX_DURATION_MS)
+        val batch = savedStateHandle.get<Array<String>>(PreviewActivity.EXTRA_BATCH)
+            ?.map(::File)
+            ?.filter { it.exists() }
+            .orEmpty()
         _uiState.value = PreviewUiState(
+            batch = if (batch.size > 1 && file in batch) batch else emptyList(),
             isPhoto = isPhoto,
             durationMs = durationMs,
             windowMs = windowMs,
@@ -166,6 +173,8 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
     }
 
     fun photo(file: File): Bitmap? = recordings.photo(file)
+
+    fun thumbnail(file: File): Bitmap? = recordings.thumbnail(file)
 
     /** Looks for a repetition in the background; when there is one, the section becomes one round. */
     private fun detectLoop(durationMs: Long) {

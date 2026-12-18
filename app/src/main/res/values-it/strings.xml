@@ -272,13 +272,24 @@
         <item quantity="one">Trovata %1$d area</item>
         <item quantity="other">Trovate %1$d aree</item>
     </plurals>
-    <string name="overlay_areas_hint">Tocca quella da registrare</string>
+    <string name="overlay_areas_hint">Tocca quelle che vuoi</string>
+    <plurals name="overlay_areas_picked">
+        <item quantity="one">%1$d selezionata</item>
+        <item quantity="other">%1$d selezionate</item>
+    </plurals>
+    <string name="overlay_areas_picked_hint">Stessa durata per tutte</string>
+    <string name="overlay_areas_picked_one_hint">Puoi sceglierne altre</string>
+    <string name="overlay_areas_photo">Foto</string>
+    <string name="overlay_area_take">Prendi o lascia quest\'area</string>
+    <string name="overlay_pin">Fissa quest\'area e scegline un\'altra</string>
+    <string name="overlay_unpin">Togli quest\'area</string>
+    <string name="preview_batch_position">%1$d di %2$d</string>
+    <string name="preview_batch_skip">Salta</string>
     <string name="overlay_areas_none">Niente trovato</string>
     <string name="overlay_areas_none_hint">In questa schermata non spicca nessun video o immagine</string>
     <string name="overlay_auto">Trova le aree da solo</string>
     <string name="overlay_photo">Fai una foto dell\'area</string>
     <string name="overlay_areas_manual">A mano</string>
-    <string name="overlay_area_use">%1$d · Tocca per usarla</string>
     <string name="tile_subtitle_idle">Registra area</string>
     <string name="tile_subtitle_cancel">Annulla</string>
     <string name="tile_subtitle_stop">Stop</string>

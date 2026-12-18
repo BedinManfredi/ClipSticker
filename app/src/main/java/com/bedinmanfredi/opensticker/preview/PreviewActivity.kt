@@ -13,6 +13,9 @@ class PreviewActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_PATH = "path"
+
+        /** Paths of all the recordings made together, when several areas were taken at once. */
+        const val EXTRA_BATCH = "batch"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
