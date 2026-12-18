@@ -70,13 +70,15 @@ I passi rimandati restano segnalati nella home finché non vengono completati.
 ## Tour guidato
 
 - **Solo dentro l'app.** Niente tour disegnato sopra le altre app.
-- Cinque passi (deciso il 17/12/2026, tutti saltabili; un sesto sulle impostazioni è stato scartato, e anche un pulsante "?" su ogni sezione):
-  1. **Registra**: evidenzia il pulsante "Registra un'area".
-  2. **La cornice**: schermata dimostrativa con una cattura finta e la barra vera (sposta, Auto, foto, registra, chiudi), con la spiegazione di ciascuno.
-  3. **L'anteprima**: schermata dimostrativa con video, striscia del tratto, traccia audio e "Crea sticker"; spiega tratto, "Un giro", suono, crea/salva. Disegnata nello stile del passo 2, senza un mockup a parte.
-  4. **Sticker**: il tour passa alla sezione ed evidenzia la voce della barra (pacchetti, regola dei 3, animati e fermi separati).
-  5. **Registrazioni**: il tour passa alla sezione ed evidenzia la voce della barra (ritrovare, riaprire, eliminare in blocco). Alla fine si torna su Registra.
-- Breve: 4–5 schede al massimo. Sempre saltabile. **Riapribile dalle impostazioni.**
+- Sei passi (rivisti il 18/12/2026, mockup "Tour rifatto per chi non sa niente dell'app"; tutti saltabili):
+  1. **Parti da qui**: evidenzia "Registra un'area".
+  2. **Oppure da un file**: evidenzia "Crea da galleria".
+  3. **La cornice**: schermata dimostrativa con due aree (una sotto la cornice, una già presa) e la barra vera (sposta, trova da solo, +, foto, registra, chiudi), con la spiegazione di ciascuno.
+  4. **Poi lo sistemi**: schermata dimostrativa dell'anteprima (aree in fila, quadrato dello sticker, striscia, suono, "Cambia suono", "Crea sticker"); spiega inquadratura, momento, un giro solo, suono, più sticker in fila, crea/salva.
+  5. **I tuoi sticker**: il tour passa alla sezione ed evidenzia la voce della barra.
+  6. **Le tue registrazioni**: come sopra. Alla fine si torna su Registra.
+- **Come si scrivono i testi del tour (e ogni testo che spiega):** per chi apre l'app per la prima volta e sa solo che serve a fare sticker. Frasi corte, una cosa per frase, con esempi e paragoni ("come un paio di forbici", "come un mirino", "come album di figurine"). Mai le parole nate durante lo sviluppo (tratto, Auto, fissare, batch...): solo quelle che l'utente vede a schermo, e "area" spiegata la prima volta.
+- Breve: 6 schede al massimo. Sempre saltabile. **Riapribile dalle impostazioni.**
 - Nel canvas dei mockup i passi 2–4 del tour sono disegnati sopra "un'altra app": quella versione è stata scartata, vale la schermata dimostrativa.
 
 ## Testi

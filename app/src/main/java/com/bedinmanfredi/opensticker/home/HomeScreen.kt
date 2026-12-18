@@ -41,15 +41,16 @@ import com.bedinmanfredi.opensticker.ui.theme.Spacing
 import java.io.File
 
 /**
- * The "Record" section: one action, starting a recording. [recordButtonModifier] lets the main
- * screen observe the button for the tour.
+ * The "Record" section: starting a recording, or a sticker from a file. [recordButtonModifier] and
+ * [galleryButtonModifier] let the main screen observe the two buttons for the tour.
  */
 @Composable
 fun HomeScreen(
     state: HomeUiState,
     loadThumbnail: (File) -> Bitmap?,
     onRequestNotifications: () -> Unit,
-    recordButtonModifier: Modifier = Modifier
+    recordButtonModifier: Modifier = Modifier,
+    galleryButtonModifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val colors = AppTheme.colors
@@ -96,7 +97,8 @@ fun HomeScreen(
             )
             SecondaryButton(
                 text = stringResource(R.string.home_from_gallery),
-                onClick = { context.startActivity(Intent(context, NewStickerActivity::class.java)) }
+                onClick = { context.startActivity(Intent(context, NewStickerActivity::class.java)) },
+                modifier = galleryButtonModifier
             )
             Text(
                 stringResource(R.string.home_from_gallery_hint),

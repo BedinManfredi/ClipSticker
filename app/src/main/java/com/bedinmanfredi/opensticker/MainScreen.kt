@@ -124,6 +124,9 @@ fun MainScreen(viewModel: HomeViewModel = viewModel()) {
                         },
                         recordButtonModifier = Modifier.onGloballyPositioned {
                             tourTargets[TourStep.RECORD] = it.boundsInRoot()
+                        },
+                        galleryButtonModifier = Modifier.onGloballyPositioned {
+                            tourTargets[TourStep.GALLERY] = it.boundsInRoot()
                         }
                     )
                     MainTab.STICKERS -> PacksScreen()
@@ -199,6 +202,16 @@ fun MainScreen(viewModel: HomeViewModel = viewModel()) {
                     target = tourTargets[TourStep.RECORD],
                     title = stringResource(R.string.tour_record_title),
                     text = stringResource(R.string.tour_record_text),
+                    counter = counter,
+                    nextLabel = stringResource(R.string.tour_next),
+                    onNext = viewModel::nextTourStep,
+                    skipLabel = stringResource(R.string.tour_skip),
+                    onSkip = viewModel::endTour
+                )
+                TourStep.GALLERY -> SpotlightOverlay(
+                    target = tourTargets[TourStep.GALLERY],
+                    title = stringResource(R.string.tour_gallery_title),
+                    text = stringResource(R.string.tour_gallery_text),
                     counter = counter,
                     nextLabel = stringResource(R.string.tour_next),
                     onNext = viewModel::nextTourStep,

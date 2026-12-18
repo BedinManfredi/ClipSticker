@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -38,23 +39,29 @@ private val FakeWaveform = listOf(
     0.3f, 0.75f, 0.5f, 0.85f, 0.4f, 0.6f, 0.95f, 0.5f, 0.3f, 0.7f, 0.45f, 0.6f
 )
 
-/** Tour step that explains the preview of a recording: section, one round, sound, the two buttons. */
+/** Tour step that explains the preview: framing, section, one round, sound, several in a row, the buttons. */
 @Composable
 fun PreviewDemoScreen(counter: String, onNext: () -> Unit, onSkip: () -> Unit) {
     DemoStep(
         counter = counter,
         title = stringResource(R.string.tour_preview_title),
+        intro = stringResource(R.string.tour_preview_intro),
         illustration = { FakePreview() },
         onNext = onNext,
         onSkip = onSkip
     ) {
+        Explanation(
+            icon = { ChipIcon(R.drawable.ic_zoom) },
+            title = stringResource(R.string.tour_preview_frame_title),
+            text = stringResource(R.string.tour_preview_frame_text)
+        )
         Explanation(
             icon = { ChipIcon(R.drawable.ic_resize) },
             title = stringResource(R.string.tour_preview_range_title),
             text = stringResource(R.string.tour_preview_range_text)
         )
         Explanation(
-            icon = { ChipIcon(R.drawable.ic_auto) },
+            icon = { ChipIcon(R.drawable.ic_loop) },
             title = stringResource(R.string.tour_preview_loop_title),
             text = stringResource(R.string.tour_preview_loop_text)
         )
@@ -64,6 +71,11 @@ fun PreviewDemoScreen(counter: String, onNext: () -> Unit, onSkip: () -> Unit) {
             text = stringResource(R.string.tour_preview_sound_text)
         )
         Explanation(
+            icon = { ChipIcon(R.drawable.ic_layers) },
+            title = stringResource(R.string.tour_preview_batch_title),
+            text = stringResource(R.string.tour_preview_batch_text)
+        )
+        Explanation(
             icon = { ChipIcon(R.drawable.ic_check) },
             title = stringResource(R.string.tour_preview_actions_title),
             text = stringResource(R.string.tour_preview_actions_text)
@@ -71,7 +83,10 @@ fun PreviewDemoScreen(counter: String, onNext: () -> Unit, onSkip: () -> Unit) {
     }
 }
 
-/** A drawing of the preview: the video, the strip with the section, the sound track, the main button. */
+/**
+ * A drawing of the preview: the row of areas taken together, the square of the sticker, the strip
+ * with the section, the sound track with "Change sound", the main button.
+ */
 @Composable
 private fun FakePreview() {
     val colors = AppTheme.colors
@@ -83,8 +98,32 @@ private fun FakePreview() {
             .padding(Spacing.m),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Video
-        Box(Modifier.fillMaxWidth().height(96.dp).background(FakeFrameDark, AppShapes.button))
+        // Areas taken together
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(
+                Modifier.size(32.dp).border(2.dp, colors.primary, AppShapes.button).padding(2.dp)
+                    .background(FakeFrameDark, AppShapes.button)
+            )
+            Box(Modifier.size(32.dp).background(FakeFrameLight, AppShapes.button))
+            Box(Modifier.weight(1f))
+            Text(
+                stringResource(R.string.preview_batch_position, 1, 2) + " · " +
+                    stringResource(R.string.preview_batch_skip),
+                style = AppType.bodySmall.copy(fontWeight = FontWeight.Bold),
+                color = colors.onSurfaceVariant
+            )
+        }
+        // The square of the sticker, with the video zoomed in it
+        Box(
+            Modifier
+                .align(Alignment.CenterHorizontally)
+                .size(130.dp)
+                .clip(AppShapes.button)
+                .background(colors.outline)
+        ) {
+            Box(Modifier.fillMaxSize().padding(top = 12.dp).background(FakeFrameDark))
+            Box(Modifier.fillMaxSize().border(3.dp, colors.primary, AppShapes.button))
+        }
         // Strip of frames with the section of the sticker
         Box(Modifier.fillMaxWidth().height(44.dp).clip(AppShapes.button)) {
             Row(Modifier.fillMaxWidth().fillMaxHeight()) {
@@ -138,6 +177,15 @@ private fun FakePreview() {
                 }
             }
         }
+        // Change sound
+        Text(
+            stringResource(R.string.preview_sound_change),
+            style = AppType.bodySmall.copy(fontWeight = FontWeight.Bold),
+            color = colors.accent,
+            modifier = Modifier
+                .border(2.dp, colors.accent, AppShapes.button)
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+        )
         // Main button
         Box(
             Modifier.fillMaxWidth().background(colors.primary, AppShapes.button).padding(vertical = 10.dp),

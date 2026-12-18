@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -48,6 +49,7 @@ fun FrameDemoScreen(counter: String, onNext: () -> Unit, onSkip: () -> Unit) {
     DemoStep(
         counter = counter,
         title = stringResource(R.string.tour_frame_title),
+        intro = stringResource(R.string.tour_frame_intro),
         illustration = { FakeCapture() },
         onNext = onNext,
         onSkip = onSkip
@@ -66,6 +68,11 @@ fun FrameDemoScreen(counter: String, onNext: () -> Unit, onSkip: () -> Unit) {
             icon = { ChipIcon(R.drawable.ic_auto) },
             title = stringResource(R.string.tour_frame_auto_title),
             text = stringResource(R.string.tour_frame_auto_text)
+        )
+        Explanation(
+            icon = { ChipIcon(R.drawable.ic_add) },
+            title = stringResource(R.string.tour_frame_more_title),
+            text = stringResource(R.string.tour_frame_more_text)
         )
         Explanation(
             icon = { ChipIcon(R.drawable.ic_photo) },
@@ -88,6 +95,7 @@ fun FrameDemoScreen(counter: String, onNext: () -> Unit, onSkip: () -> Unit) {
 internal fun DemoStep(
     counter: String,
     title: String,
+    intro: String,
     illustration: @Composable () -> Unit,
     onNext: () -> Unit,
     onSkip: () -> Unit,
@@ -107,6 +115,7 @@ internal fun DemoStep(
                         color = colors.onSurfaceVariant
                     )
                     Text(title, style = AppType.headline, color = colors.onBackground)
+                    Text(intro, style = AppType.body, color = colors.onSurfaceVariant)
                 }
                 illustration()
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) { explanations() }
@@ -147,41 +156,73 @@ internal fun ChipIcon(@DrawableRes icon: Int) {
     )
 }
 
-/** A drawing of the overlay on top of another app: toolbar, frame and resize handle. */
+/**
+ * A drawing of the overlay on top of another app: two pictures, the frame with its resize handle
+ * on the first, the second already taken, and the toolbar saying that two areas go together.
+ */
 @Composable
 private fun FakeCapture() {
     val colors = AppTheme.colors
     Box(
         Modifier
             .fillMaxWidth()
-            .height(280.dp)
+            .height(250.dp)
             .background(colors.outline, AppShapes.card),
         contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.size(width = 260.dp, height = 220.dp)) {
+        Box(Modifier.size(width = 296.dp, height = 210.dp)) {
             // Toolbar
             Row(
-                Modifier.background(OverlayBar, AppShapes.button),
+                Modifier.background(OverlayBar, AppShapes.button).padding(horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                Text(
+                    pluralStringResource(R.plurals.overlay_areas_count, 2, 2),
+                    style = AppType.bodySmall.copy(fontWeight = FontWeight.ExtraBold),
+                    color = OverlayBar,
+                    modifier = Modifier
+                        .padding(start = 6.dp, end = 4.dp)
+                        .background(Color.White, AppShapes.button)
+                        .padding(horizontal = 7.dp, vertical = 3.dp)
+                )
                 BarSlot { BarIcon(R.drawable.ic_move) }
                 BarSlot { BarIcon(R.drawable.ic_auto) }
+                BarSlot { BarIcon(R.drawable.ic_add) }
                 BarSlot { BarIcon(R.drawable.ic_photo) }
                 BarSlot { Box(Modifier.size(16.dp).background(LightColors.recording, AppShapes.round)) }
                 BarSlot { BarIcon(R.drawable.ic_close) }
             }
-            // Fake video with the frame around it
+            // First picture, under the frame
             Box(
                 Modifier
-                    .offset(y = 52.dp)
-                    .size(width = 244.dp, height = 150.dp)
+                    .offset(y = 60.dp)
+                    .size(120.dp)
                     .background(FakeVideo)
                     .border(3.dp, LightColors.primary)
             )
-            // Resize handle on the bottom-right corner
+            // Second picture, already taken
             Box(
                 Modifier
-                    .offset(x = 228.dp, y = 186.dp)
+                    .offset(x = 160.dp, y = 60.dp)
+                    .size(120.dp)
+                    .background(FakeVideo)
+                    .background(LightColors.primary.copy(alpha = 0.22f))
+                    .border(3.dp, LightColors.primary),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    stringResource(R.string.overlay_area_taken, 2),
+                    style = AppType.bodySmall.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    modifier = Modifier
+                        .background(LightColors.primary, AppShapes.button)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+            // Resize handle on the bottom-right corner of the frame
+            Box(
+                Modifier
+                    .offset(x = 104.dp, y = 164.dp)
                     .size(32.dp)
                     .background(Color.White, AppShapes.round)
                     .border(1.dp, LightColors.outline, AppShapes.round),
@@ -200,7 +241,7 @@ private fun FakeCapture() {
 
 @Composable
 private fun BarSlot(content: @Composable () -> Unit) {
-    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { content() }
+    Box(Modifier.size(width = 36.dp, height = 44.dp), contentAlignment = Alignment.Center) { content() }
 }
 
 @Composable
@@ -208,7 +249,7 @@ private fun BarIcon(@DrawableRes icon: Int) {
     Icon(
         painter = painterResource(icon),
         contentDescription = null,
-        modifier = Modifier.size(22.dp),
+        modifier = Modifier.size(20.dp),
         tint = Color.White
     )
 }
