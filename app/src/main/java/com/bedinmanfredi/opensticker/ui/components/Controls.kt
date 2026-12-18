@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -28,6 +29,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bedinmanfredi.opensticker.R
@@ -121,6 +123,39 @@ fun ProgressBar(progress: Float, modifier: Modifier = Modifier) {
         color = AppTheme.colors.primary,
         trackColor = AppTheme.colors.outline
     )
+}
+
+/**
+ * "Select all" with its mark, on the right: the mark sits in the same column as the marks of the
+ * items below, [markEndPadding] from the right edge. Tapped when everything is selected, it
+ * selects nothing.
+ */
+@Composable
+fun SelectAllRow(allSelected: Boolean, onClick: () -> Unit, markEndPadding: Dp, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = Sizes.minTouchTarget),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            Modifier
+                .clip(AppShapes.button)
+                .toggleable(value = allSelected, role = Role.Checkbox, onValueChange = { onClick() })
+                .padding(start = Spacing.s, end = markEndPadding)
+                .defaultMinSize(minHeight = Sizes.minTouchTarget),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s)
+        ) {
+            Text(
+                stringResource(R.string.selection_all),
+                style = AppType.label.copy(fontSize = 15.sp),
+                color = AppTheme.colors.onSurfaceVariant
+            )
+            SelectionMark(allSelected)
+        }
+    }
 }
 
 /** Round mark of a selectable item: empty, or filled with a tick when selected. */

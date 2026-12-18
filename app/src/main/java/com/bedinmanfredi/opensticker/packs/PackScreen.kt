@@ -45,6 +45,7 @@ import com.bedinmanfredi.opensticker.ui.components.IconAction
 import com.bedinmanfredi.opensticker.ui.components.PrimaryButton
 import com.bedinmanfredi.opensticker.ui.components.ScreenHeader
 import com.bedinmanfredi.opensticker.ui.components.SectionHeader
+import com.bedinmanfredi.opensticker.ui.components.SelectAllRow
 import com.bedinmanfredi.opensticker.ui.components.SelectionMark
 import com.bedinmanfredi.opensticker.ui.components.TextAction
 import com.bedinmanfredi.opensticker.ui.components.TextFieldDialog
@@ -109,6 +110,15 @@ fun PackScreen(onBack: () -> Unit, viewModel: PackViewModel = viewModel()) {
                 title = pluralStringResource(R.plurals.pack_sticker_count, state.stickers.size, state.stickers.size),
                 trailing = stringResource(R.string.pack_max, StickerPackRepository.MAX_PER_PACK)
             )
+            if (selected.isNotEmpty()) {
+                val all = state.stickers.toSet()
+                // In the column of the marks of the right-hand stickers.
+                SelectAllRow(
+                    allSelected = selected.containsAll(all),
+                    onClick = { selected = if (selected.containsAll(all)) emptySet() else all },
+                    markEndPadding = Spacing.s
+                )
+            }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 modifier = Modifier.weight(1f),

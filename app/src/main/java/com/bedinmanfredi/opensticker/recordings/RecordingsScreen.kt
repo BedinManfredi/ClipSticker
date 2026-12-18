@@ -37,6 +37,7 @@ import com.bedinmanfredi.opensticker.preview.PreviewActivity
 import com.bedinmanfredi.opensticker.ui.components.AppCard
 import com.bedinmanfredi.opensticker.ui.components.AppDialog
 import com.bedinmanfredi.opensticker.ui.components.IconAction
+import com.bedinmanfredi.opensticker.ui.components.SelectAllRow
 import com.bedinmanfredi.opensticker.ui.components.SelectionMark
 import com.bedinmanfredi.opensticker.ui.components.TextAction
 import com.bedinmanfredi.opensticker.ui.theme.AppShapes
@@ -86,6 +87,17 @@ fun RecordingsScreen(viewModel: RecordingsViewModel = viewModel()) {
                         onClick = { toDelete = selected }
                     )
                 }
+            }
+        }
+        if (selected.isNotEmpty()) {
+            item {
+                val all = state.recordings.map { it.file }.toSet()
+                // In the column of the marks of the cards: border, padding of the card, padding of the mark.
+                SelectAllRow(
+                    allSelected = selected.containsAll(all),
+                    onClick = { selected = if (selected.containsAll(all)) emptySet() else all },
+                    markEndPadding = 25.dp
+                )
             }
         }
         state.message?.let { message ->

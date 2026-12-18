@@ -238,6 +238,7 @@
     <string name="recording_photo">Foto</string>
     <string name="recording_error_photo">Foto non riuscita. Riprova.</string>
 
+    <string name="selection_all">Seleziona tutto</string>
     <plurals name="selection_count">
         <item quantity="one">%1$d selezionato</item>
         <item quantity="other">%1$d selezionati</item>

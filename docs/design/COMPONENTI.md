@@ -41,6 +41,8 @@ Card al centro su sfondo scurito: titolo, testo breve, un'azione principale e un
 
 Cerchio da 24 dp: vuoto con bordo `outline`, oppure pieno `primary` con la spunta. Compare su tutti gli elementi quando è attiva una selezione multipla.
 
+"Seleziona tutto": riga sotto il titolo durante la selezione, testo secondario e segno di selezione a destra, nella stessa colonna dei segni degli elementi (`SelectAllRow`). Pieno quando sono presi tutti; toccato allora toglie tutto.
+
 ## Barra in basso
 
 Tre voci con icona a linea e etichetta: `accent` quella attiva, `onSurfaceVariant` le altre. Fondo `surface`, bordo sottile sopra.

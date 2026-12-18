@@ -245,6 +245,7 @@
     <string name="recording_photo">Photo</string>
     <string name="recording_error_photo">Photo not taken. Try again.</string>
 
+    <string name="selection_all">Select all</string>
     <plurals name="selection_count">
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
