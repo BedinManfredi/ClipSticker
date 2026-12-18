@@ -161,7 +161,7 @@
     <string name="tour_frame_auto_title">Find it for me</string>
     <string name="tour_frame_auto_text">The app does it: it finds the videos and pictures on the screen and puts a number on each. Tap the one you want.</string>
     <string name="tour_frame_more_title">Several stickers at once</string>
-    <string name="tour_frame_more_text">Want three stickers from the same chat? Tap the other numbers too. Or press «+»: that area stays taken and the frame moves on to the next. Up to 5.</string>
+    <string name="tour_frame_more_text">Want to make several stickers from the same screen? Tap the frames you are interested in. Or press «+»: that area stays taken and the frame moves on to the next. Up to 5.</string>
     <string name="tour_frame_photo_title">Photo</string>
     <string name="tour_frame_photo_text">Like a screenshot, but only of what is in the frame. It makes a still sticker.</string>
     <string name="tour_frame_record_title">Record and stop</string>

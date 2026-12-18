@@ -154,7 +154,7 @@
     <string name="tour_frame_auto_title">Trova da solo</string>
     <string name="tour_frame_auto_text">Ci pensa l\'app: trova i video e le immagini sullo schermo e mette un numero su ognuno. Tocca quello che vuoi.</string>
     <string name="tour_frame_more_title">Più sticker in un colpo</string>
-    <string name="tour_frame_more_text">Vuoi tre sticker dalla stessa chat? Tocca anche gli altri numeri. Oppure premi «+»: quell\'area resta presa e la cornice passa alla prossima. Fino a 5.</string>
+    <string name="tour_frame_more_text">Vuoi creare più sticker dalla stessa schermata? Tocca le cornici che ti interessano. Oppure premi «+»: quell\'area resta presa e la cornice passa alla prossima. Fino a 5.</string>
     <string name="tour_frame_photo_title">Foto</string>
     <string name="tour_frame_photo_text">Come uno screenshot, ma solo di quello che c\'è nella cornice. Ne esce uno sticker fermo.</string>
     <string name="tour_frame_record_title">Registra e ferma</string>
