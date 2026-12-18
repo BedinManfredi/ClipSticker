@@ -26,6 +26,7 @@ import android.util.DisplayMetrics
 import android.view.Display
 import android.widget.Toast
 import androidx.annotation.StringRes
+import com.bedinmanfredi.opensticker.MainActivity
 import com.bedinmanfredi.opensticker.R
 import com.bedinmanfredi.opensticker.data.RecordingRepository
 import com.bedinmanfredi.opensticker.preview.PreviewActivity
@@ -320,19 +321,23 @@ class RecorderService :
     }
 
     private fun openPreview(file: File) {
-        val intent = Intent(this, PreviewActivity::class.java)
+        // The preview opens on top of the home screen of the app and of nothing else: whatever
+        // was open before (an earlier preview, a pack) is closed, so "back" leads to the home.
+        val home = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        val preview = Intent(this, PreviewActivity::class.java)
             .putExtra(PreviewActivity.EXTRA_PATH, file.path)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val screens = arrayOf(home, preview)
         // The overlay is still visible, so starting an activity from the service is allowed.
         try {
-            startActivity(intent)
+            startActivities(screens)
         } catch (_: Exception) {
         }
         // Fallback notification, in case the system blocks the automatic launch.
-        val pi = PendingIntent.getActivity(
+        val pi = PendingIntent.getActivities(
             this,
             file.hashCode(),
-            intent,
+            screens,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val n = Notification.Builder(this, CHANNEL)
