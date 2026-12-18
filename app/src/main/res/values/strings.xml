@@ -286,6 +286,8 @@
     </plurals>
     <string name="overlay_areas_picked_hint">Same length for all</string>
     <string name="overlay_areas_picked_one_hint">You can choose more</string>
+    <string name="overlay_areas_more">+</string>
+    <string name="overlay_areas_more_description">Add more by hand</string>
     <string name="overlay_areas_photo">Photo</string>
     <string name="overlay_area_take">Take or leave this area</string>
     <string name="overlay_pin">Pin this area and choose another</string>

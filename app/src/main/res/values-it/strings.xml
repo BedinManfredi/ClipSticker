@@ -279,6 +279,8 @@
     </plurals>
     <string name="overlay_areas_picked_hint">Stessa durata per tutte</string>
     <string name="overlay_areas_picked_one_hint">Puoi sceglierne altre</string>
+    <string name="overlay_areas_more">+</string>
+    <string name="overlay_areas_more_description">Aggiungine altre a mano</string>
     <string name="overlay_areas_photo">Foto</string>
     <string name="overlay_area_take">Prendi o lascia quest\'area</string>
     <string name="overlay_pin">Fissa quest\'area e scegline un\'altra</string>

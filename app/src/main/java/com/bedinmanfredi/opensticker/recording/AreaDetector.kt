@@ -72,6 +72,10 @@ class AreaDetector(
         private const val MIN_PICTURE_FILL = 0.8
         private const val MIN_PICTURE_DETAIL = 0.3
 
+        // Pictures that barely stand out (a drawing in a pale box on a white page).
+        private const val FAINT_CONTENT_DIFFERENCE = 8
+        private const val FAINT_MIN_DETAIL = 0.08
+
         /** Pause between two readings of the screen when waiting for it to stop moving. */
         private const val STILL_INTERVAL_MS = 250L
         private const val STILL_MAX_READINGS = 10
@@ -489,7 +493,9 @@ class AreaDetector(
         val pictures = if (onFlatPage.isNotEmpty()) {
             onFlatPage.map { fitToPicture(it, image) }
         } else {
-            findFramedPictures(image)
+            // Last resort: pictures that barely stand out, like a drawing in a pale box on a
+            // white page. Their sides are too soft to be adjusted, so they are taken as found.
+            findFramedPictures(image).ifEmpty { findPictures(image, faint = true) }
         }
         val moving = movingAreas.map { fitToPicture(it, image) }
             .filter { area -> pictures.none { overlapShare(area, it) >= SAME_AREA_SHARE } }
@@ -509,8 +515,12 @@ class AreaDetector(
      * Still pictures: blocks that differ from the page background, are nearly full rectangles and
      * have detail inside. Text is left out because its lines are thin or ragged; flat panels
      * because they have no detail. Finds nothing when the page has no dominant background colour.
+     *
+     * With [faint], a block only has to differ slightly from the background and needs little
+     * detail: it finds pale boxes with a drawing inside, but also plain cards and panels, so it is
+     * used only when nothing else was found.
      */
-    private fun findPictures(image: Image): List<Rect> {
+    private fun findPictures(image: Image, faint: Boolean = false): List<Rect> {
         val plane = image.planes[0]
         val buffer = plane.buffer
         val rowStride = plane.rowStride
@@ -533,9 +543,36 @@ class AreaDetector(
         var backgroundKey = 0
         for (key in palette.indices) if (palette[key] > palette[backgroundKey]) backgroundKey = key
         if (palette[backgroundKey] < total * MIN_BACKGROUND_SHARE) return emptyList()
-        val backgroundR = ((backgroundKey shr 10) and 31) * 8 + 4
-        val backgroundG = ((backgroundKey shr 5) and 31) * 8 + 4
-        val backgroundB = (backgroundKey and 31) * 8 + 4
+        var backgroundR = ((backgroundKey shr 10) and 31) * 8 + 4
+        var backgroundG = ((backgroundKey shr 5) and 31) * 8 + 4
+        var backgroundB = (backgroundKey and 31) * 8 + 4
+        if (faint) {
+            // Small differences need the exact colour, not the middle of its palette entry:
+            // the average of the cells that fell in it.
+            var sumR = 0L
+            var sumG = 0L
+            var sumB = 0L
+            for (cellY in 0 until rows) {
+                val row = (cellY * CELL + half) * rowStride
+                for (cellX in 0 until cols) {
+                    val offset = row + (cellX * CELL + half) * pixelStride
+                    val r = buffer.get(offset).toInt() and 0xFF
+                    val g = buffer.get(offset + 1).toInt() and 0xFF
+                    val b = buffer.get(offset + 2).toInt() and 0xFF
+                    if (((r shr 3 shl 10) or (g shr 3 shl 5) or (b shr 3)) == backgroundKey) {
+                        sumR += r
+                        sumG += g
+                        sumB += b
+                    }
+                }
+            }
+            val cells = palette[backgroundKey]
+            backgroundR = (sumR / cells).toInt()
+            backgroundG = (sumG / cells).toInt()
+            backgroundB = (sumB / cells).toInt()
+        }
+        val contentDifference = if (faint) FAINT_CONTENT_DIFFERENCE else CONTENT_DIFFERENCE
+        val minDetail = if (faint) FAINT_MIN_DETAIL else MIN_PICTURE_DETAIL
 
         // Five readings per cell: is it content, and does it have detail?
         val content = BooleanArray(total)
@@ -555,7 +592,7 @@ class AreaDetector(
                     val g = buffer.get(offset + 1).toInt() and 0xFF
                     val b = buffer.get(offset + 2).toInt() and 0xFF
                     val difference = abs(r - backgroundR) + abs(g - backgroundG) + abs(b - backgroundB)
-                    if (difference > CONTENT_DIFFERENCE) isContent = true
+                    if (difference > contentDifference) isContent = true
                     val brightness = r + g + b
                     if (brightness < darkest) darkest = brightness
                     if (brightness > brightest) brightest = brightness
@@ -613,7 +650,7 @@ class AreaDetector(
             val bigEnough = width >= minPictureCells && height >= minPictureCells
             val notWholeScreen = width * height <= total * MAX_SCREEN_SHARE
             val full = count >= width * height * MIN_PICTURE_FILL
-            val hasDetail = detail >= count * MIN_PICTURE_DETAIL
+            val hasDetail = detail >= count * minDetail
             if (bigEnough && notWholeScreen && full && hasDetail) {
                 pictures += Rect(minX * CELL, minY * CELL, (maxX + 1) * CELL, (maxY + 1) * CELL)
             }

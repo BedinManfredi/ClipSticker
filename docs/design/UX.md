@@ -25,6 +25,8 @@ Se il video si ripete compare il selettore "Un giro / Tratto libero", già su "U
 
 **Inquadratura** (mockup del 18/12/2026): il video o la foto stanno in un riquadro quadrato, che è lo sticker così come esce. Due dita ingrandiscono, un dito sposta (solo da ingrandito: prima il dito scorre la pagina). Nessuna etichetta sul riquadro e nessun testo fisso; solo dopo una modifica compaiono "Quello che esce dal riquadro viene tagliato." e "Ripristina". Vale per lo sticker: "Salva video" salva sempre il video intero.
 
+**Più aree insieme** (mockup del 18/12/2026): in Auto le aree trovate non si scelgono più una alla volta: ognuna ha un cerchietto da spuntare (massimo 5) e la barra in basso, appena ce n'è una spuntata, dice quante sono e offre "+" (aggiungine altre a mano), "Foto" e "Registra". A mano, il "+" nella barra della cornice fissa l'area corrente e libera la cornice per la successiva. Una registrazione vale per tutte (stessa durata); l'anteprima poi le passa una alla volta, con miniature, "1 di 3" e "Salta". Fuori dal mockup: il "+" nella barra di Auto e il bordo rosso con barretta di stop durante la registrazione di più aree.
+
 **Crea da galleria** (mockup del 17/12/2026): in Registra, sotto "Registra un'area", il pulsante secondario "Crea da galleria" apre "Nuovo sticker": l'anteprima ancora vuota, con un riquadro "Scegli un video o una foto" (un solo selettore per entrambi, niente passo intermedio) e il riquadro del suono spento finché non c'è il video o la foto. Dopo la scelta è l'anteprima di sempre.
 
 Appena lo sticker è creato l'anteprima si chiude e si apre il pacchetto che lo contiene, con il messaggio breve "Sticker aggiunto a <nome>": da lì si aggiunge a WhatsApp. (Prima si restava nell'anteprima con "Crea sticker" ancora toccabile.)

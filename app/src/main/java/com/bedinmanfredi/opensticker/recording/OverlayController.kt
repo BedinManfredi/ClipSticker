@@ -176,7 +176,7 @@ class OverlayController(
     private var foundCount = 0
     private var barTitle: TextView? = null
     private var barHint: TextView? = null
-    private var barManual: View? = null
+    private var barManual: TextView? = null
     private var barPhoto: View? = null
     private var barRecord: View? = null
 
@@ -440,7 +440,11 @@ class OverlayController(
                 else -> R.string.overlay_areas_none_hint
             }
         )
-        barManual?.visibility = if (count > 0) View.GONE else View.VISIBLE
+        // With something ticked the button gets short, to leave room, and adds areas by hand.
+        barManual?.text =
+            context.getString(if (count > 0) R.string.overlay_areas_more else R.string.overlay_areas_manual)
+        barManual?.contentDescription =
+            context.getString(if (count > 0) R.string.overlay_areas_more_description else R.string.overlay_areas_manual)
         barPhoto?.visibility = if (count > 0) View.VISIBLE else View.GONE
         barRecord?.visibility = if (count > 0) View.VISIBLE else View.GONE
     }
@@ -459,6 +463,21 @@ class OverlayController(
         autoMode = false
         hideSuggestions()
         picked.clear()
+        setFrameWindowsVisible(true)
+        if (shown) layoutWindows(update = true)
+        listener.onOverlayMoved()
+    }
+
+    /**
+     * Back to the frame keeping what was ticked: the ticked areas stay on screen as pinned ones,
+     * and the frame is free to pick more by hand.
+     */
+    private fun continueByHand() {
+        if (!autoMode) return
+        val kept = ArrayList(picked)
+        autoMode = false
+        hideSuggestions()
+        kept.forEach { addPinWindows(it) }
         setFrameWindowsVisible(true)
         if (shown) layoutWindows(update = true)
         listener.onOverlayMoved()
@@ -519,7 +538,9 @@ class OverlayController(
             }
             setOnClickListener { onClick() }
         }
-        val manual = button(R.string.overlay_areas_manual, filled = false) { exitAutoMode() }
+        val manual = button(R.string.overlay_areas_manual, filled = false) {
+            if (picked.isEmpty()) exitAutoMode() else continueByHand()
+        }
         val photo = button(R.string.overlay_areas_photo, filled = false) {
             val areas = ArrayList(picked)
             if (areas.isNotEmpty()) {
