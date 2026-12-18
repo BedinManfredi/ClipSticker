@@ -109,9 +109,9 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
     var confirmDelete by remember { mutableStateOf(false) }
     var namingPack by remember { mutableStateOf(false) }
 
-    LaunchedEffect(state.deleted) {
-        if (state.deleted) onBack()
-    }
+    // A black capture being thrown away, and the one made together with it to show next, if any.
+    var discarding by remember { mutableStateOf(false) }
+    var afterDiscard by remember { mutableStateOf<File?>(null) }
 
     /** Shows another of the recordings made together, in place of this one. */
     fun openInBatch(file: File) {
@@ -119,8 +119,13 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
             Intent(context, PreviewActivity::class.java)
                 .putExtra(PreviewActivity.EXTRA_PATH, file.path)
                 .putExtra(PreviewActivity.EXTRA_BATCH, state.batch.map { it.path }.toTypedArray())
+                .putExtra(PreviewActivity.EXTRA_FRESH, true)
         )
         onBack()
+    }
+
+    LaunchedEffect(state.deleted) {
+        if (state.deleted) afterDiscard?.let(::openInBatch) ?: onBack()
     }
 
     // Once the sticker exists there is nothing left to do here: on to the pack that holds it.
@@ -294,7 +299,20 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                     ) { videoView = it }
                 }
             }
-            if (!state.framing.isDefault) {
+            if (state.blackCapture) {
+                val next = state.batch.getOrNull(state.batch.indexOf(viewModel.file) + 1)
+                BlackCaptureNotice(
+                    inBatch = next != null,
+                    enabled = !state.busy && !discarding,
+                    onRetry = {
+                        discarding = true
+                        afterDiscard = next
+                        viewModel.deleteRecording(alsoFromGallery = false)
+                    },
+                    onKeep = viewModel::keepBlackCapture
+                )
+            }
+            if (!state.blackCapture && !state.framing.isDefault) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         stringResource(R.string.preview_framing_cut),
@@ -310,10 +328,10 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                 }
             }
 
-            if (!state.isPhoto) {
-                SectionRange(state, viewModel, positionMs)
+            if (!state.blackCapture) {
+                if (!state.isPhoto) SectionRange(state, viewModel, positionMs)
+                SoundSection(state, viewModel)
             }
-            SoundSection(state, viewModel)
 
             if (state.busy) ProgressBar(progress = state.progress)
 
@@ -321,19 +339,21 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                 AppCard { Text(message.resolve(), style = AppType.bodySmall, color = colors.onBackground) }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                PrimaryButton(
-                    text = stringResource(R.string.preview_create_sticker),
-                    onClick = viewModel::choosePack,
-                    enabled = !state.busy
-                )
-                SecondaryButton(
-                    text = stringResource(
-                        if (state.isPhoto) R.string.preview_save_photo else R.string.preview_save_video
-                    ),
-                    onClick = viewModel::saveVideo,
-                    enabled = !state.busy
-                )
+            if (!state.blackCapture) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    PrimaryButton(
+                        text = stringResource(R.string.preview_create_sticker),
+                        onClick = viewModel::choosePack,
+                        enabled = !state.busy
+                    )
+                    SecondaryButton(
+                        text = stringResource(
+                            if (state.isPhoto) R.string.preview_save_photo else R.string.preview_save_video
+                        ),
+                        onClick = viewModel::saveVideo,
+                        enabled = !state.busy
+                    )
+                }
             }
         }
     }
@@ -381,6 +401,36 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
  * The recordings made together (several areas at once): which one is on show, a tap to go to
  * another, and "Skip" to move on without making a sticker of this one.
  */
+/** In place of the usual controls when a capture came out all black. */
+@Composable
+private fun BlackCaptureNotice(inBatch: Boolean, enabled: Boolean, onRetry: () -> Unit, onKeep: () -> Unit) {
+    val colors = AppTheme.colors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(AppShapes.card)
+            .background(colors.primaryContainer)
+            .padding(Spacing.m),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(stringResource(R.string.preview_black_title), style = AppType.title, color = colors.onBackground)
+        Text(stringResource(R.string.preview_black_text), style = AppType.bodySmall, color = colors.onSurfaceVariant)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        PrimaryButton(
+            text = stringResource(if (inBatch) R.string.preview_black_discard else R.string.preview_black_retry),
+            onClick = onRetry,
+            enabled = enabled
+        )
+        TextAction(
+            text = stringResource(R.string.preview_black_keep),
+            onClick = onKeep,
+            enabled = enabled,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
+    }
+}
+
 @Composable
 private fun BatchRow(
     batch: List<File>,

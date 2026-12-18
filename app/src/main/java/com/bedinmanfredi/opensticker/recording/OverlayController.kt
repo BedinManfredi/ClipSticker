@@ -5,7 +5,6 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
@@ -41,11 +40,13 @@ import kotlin.math.roundToInt
  * - the resize handle on the bottom-right corner (hidden while recording).
  *
  * Auto (the "auto" button): the frame goes away, the screen is read without the overlay on it,
- * and only the found areas (videos and pictures) are shown, filled, each with a tick to take it
- * or leave it. The bar then offers a photo or a recording of all the ticked areas together.
+ * and only the found areas (videos and pictures) are shown, filled, each with a numbered label
+ * to tap. Tapping one brings the frame back, on that area, with the usual toolbar.
  *
- * Several areas can also be chosen by hand: the "+" button pins the area under the frame, which
- * is then free to go to the next one. Pinned areas and the frame are recorded together.
+ * Several areas: there is always one frame, plus the areas already taken ("pinned"). Tapping
+ * another found area pins the one under the frame and moves the frame to the new one; the "+"
+ * button does the same for an area chosen by hand. Pinned areas and the frame are recorded
+ * together, and the toolbar says how many they are.
  */
 class OverlayController(
     private val context: Context,
@@ -140,6 +141,19 @@ class OverlayController(
         visibility = View.GONE
     }
 
+    /** How many areas will be recorded together, at the start of the toolbar; hidden with one. */
+    private val countView = TextView(context).apply {
+        setTextColor(0xFF111111.toInt())
+        textSize = 13f
+        typeface = ResourcesCompat.getFont(context, R.font.manrope_bold)
+        setPadding(dp(9), dp(5), dp(9), dp(5))
+        background = GradientDrawable().apply {
+            cornerRadius = dp(6).toFloat()
+            setColor(Color.WHITE)
+        }
+        visibility = View.GONE
+    }
+
     private val toolbar = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -147,6 +161,16 @@ class OverlayController(
             cornerRadius = dp(8).toFloat()
             setColor(toolbarColor)
         }
+        addView(
+            countView,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginStart = dp(10)
+                marginEnd = dp(2)
+            }
+        )
         addView(moveButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
         addView(autoButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
         addView(pinButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
@@ -159,26 +183,31 @@ class OverlayController(
     /** True while the found areas are shown in place of the frame. */
     private var autoMode = false
 
-    /** Windows of the found areas and of their bar, while auto mode is on. */
+    /** Window of the bar of auto mode, while it is on. */
     private val suggestionViews = ArrayList<View>()
 
-    /** Areas taken for a photo or recording of several at once: ticked in auto mode, or pinned by hand. */
-    private val picked = ArrayList<Rect>()
+    /** A found area still to be taken: its number, and its windows (tint and label). */
+    private class Candidate(val number: Int, val area: Rect) {
+        val views = ArrayList<View>()
+        var label: TextView? = null
+        var labelParams: WindowManager.LayoutParams? = null
+    }
 
-    /** Windows of the areas pinned by hand. */
-    private val pinViews = ArrayList<View>()
+    /** An area already taken: recorded together with the one under the frame. */
+    private class Pin(val area: Rect, val number: Int?) {
+        val views = ArrayList<View>()
+    }
 
-    /** Outlines of the areas being recorded, when they are fixed (several, or one taken in auto mode). */
+    private val candidates = ArrayList<Candidate>()
+    private val pins = ArrayList<Pin>()
+
+    /** Number and place of the found area the frame was put on, while it is still there. */
+    private var frameNumber: Int? = null
+    private var frameOrigin: Rect? = null
+
+    /** Outlines of the areas being recorded, when they are fixed (several of them). */
     private val recordingViews = ArrayList<View>()
     private var fixedRecording = false
-
-    // Texts and buttons of the bar of auto mode, changed as areas are ticked.
-    private var foundCount = 0
-    private var barTitle: TextView? = null
-    private var barHint: TextView? = null
-    private var barManual: TextView? = null
-    private var barPhoto: View? = null
-    private var barRecord: View? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private var recordingStartMs = 0L
@@ -228,7 +257,8 @@ class OverlayController(
                 val areas = manualAreas() ?: listOf(Rect(rect))
                 // Out of the way, so that the photo shows only what is underneath.
                 setFrameWindowsVisible(false)
-                pinViews.forEach { it.visibility = View.GONE }
+                removeCandidates()
+                pins.forEach { pin -> pin.views.forEach { it.visibility = View.GONE } }
                 listener.onPhotoClicked(areas)
             }
         }
@@ -253,21 +283,22 @@ class OverlayController(
         if (autoMode) {
             autoMode = false
             hideSuggestions()
-            picked.clear()
+            removeCandidates()
         }
         setFrameWindowsVisible(true)
-        pinViews.forEach { it.visibility = View.VISIBLE }
+        pins.forEach { pin -> pin.views.forEach { it.visibility = View.VISIBLE } }
     }
 
     /**
-     * What to record when several areas were chosen by hand: the pinned ones and the one under the
-     * frame, unless the frame is still sitting on a pinned one. Null when nothing is pinned.
+     * What to record when several areas were chosen: the pinned ones and the one under the frame,
+     * unless the frame is still sitting on a pinned one. Null when nothing is pinned.
      */
     private fun manualAreas(): List<Rect>? {
-        if (picked.isEmpty()) return null
+        if (pins.isEmpty()) return null
         val frame = Rect(rect)
-        val alreadyPinned = picked.any { overlapShare(frame, it) >= SAME_AREA_SHARE }
-        return if (alreadyPinned) ArrayList(picked) else picked + frame
+        val taken = pins.map { it.area }
+        val alreadyPinned = taken.any { overlapShare(frame, it) >= SAME_AREA_SHARE }
+        return if (alreadyPinned) taken else taken + frame
     }
 
     /** Share of the smaller of two areas that the other covers. */
@@ -279,63 +310,188 @@ class OverlayController(
         return if (smaller <= 0L) 0f else width.toLong() * height / smaller.toFloat()
     }
 
-    /** Pins the area under the frame and moves the frame a little aside, free for the next one. */
+    /** The "+" button: pins the area under the frame and moves the frame a little aside, free for the next one. */
     private fun pinFrame() {
-        if (!shown || recording || autoMode || picked.size >= MAX_PICKED - 1) return
+        if (!shown || recording || autoMode) return
         val area = Rect(rect)
-        if (picked.any { overlapShare(area, it) >= SAME_AREA_SHARE }) return
-        picked += area
-        addPinWindows(area)
+        if (pins.any { overlapShare(area, it.area) >= SAME_AREA_SHARE }) return
+        if (!pinCurrentFrame()) return
+        raiseFrameWindows()
         setRect(clampMove(Rect(area).apply { offset(dp(24), dp(24)) }))
         listener.onOverlayMoved()
     }
 
-    private fun addPinWindows(area: Rect) {
+    /**
+     * Makes the area under the frame a pinned one. True when it is pinned (now or already),
+     * false when there is no room for one more.
+     */
+    private fun pinCurrentFrame(): Boolean {
+        val area = Rect(rect)
+        if (pins.any { overlapShare(area, it.area) >= SAME_AREA_SHARE }) return true
+        if (pins.size >= MAX_PICKED - 1) return false
+        // The frame keeps the number of its found area only while it is still on it.
+        val stillThere = frameOrigin?.let { overlapShare(area, it) >= SAME_AREA_SHARE } == true
+        addPin(Pin(area, if (stillThere) frameNumber else null))
+        frameNumber = null
+        frameOrigin = null
+        return true
+    }
+
+    private fun addPin(pin: Pin) {
+        val area = pin.area
         val tint = AreaTint(context).apply { checked = true }
-        val tintParams = params(touchable = false).apply {
-            alpha = 0.8f
-            x = area.left
-            y = area.top
-            width = area.width()
-            height = area.height()
-        }
-        val mark = CheckMark(context).apply {
-            checked = true
+        val label = areaLabel(taken = true).apply {
+            text = pin.number?.let { context.getString(R.string.overlay_area_taken, it) }
+                ?: context.getString(R.string.overlay_area_taken_plain)
             contentDescription = context.getString(R.string.overlay_unpin)
         }
-        onTap(mark) {
-            picked.remove(area)
-            listOf(tint, mark).forEach { view ->
-                try {
-                    wm.removeView(view)
-                } catch (_: Exception) {}
-                pinViews.remove(view)
-            }
+        onTap(label) {
+            if (recording) return@onTap
+            removeViews(pin.views)
+            pins.remove(pin)
+            // A found area goes back among the ones to take.
+            pin.number?.let { addCandidate(it, area) }
+            raiseFrameWindows()
+            layoutWindows(update = true)
             listener.onOverlayMoved()
         }
         try {
-            wm.addView(tint, tintParams)
-            pinViews += tint
-            wm.addView(mark, markParams(area))
-            pinViews += mark
+            wm.addView(tint, tintParams(area))
+            pin.views += tint
+            wm.addView(label, labelParams(label, area))
+            pin.views += label
         } catch (_: Exception) {}
+        pins += pin
     }
 
     private fun removePins() {
-        pinViews.forEach { view ->
+        pins.forEach { removeViews(it.views) }
+        pins.clear()
+    }
+
+    private fun removeCandidates() {
+        candidates.forEach { removeViews(it.views) }
+        candidates.clear()
+    }
+
+    private fun removeViews(views: MutableList<View>) {
+        views.forEach { view ->
             try {
                 wm.removeView(view)
             } catch (_: Exception) {}
         }
-        pinViews.clear()
+        views.clear()
     }
 
-    /** The tick sits in the top-right corner of its area. */
-    private fun markParams(area: Rect) = params(touchable = true).apply {
-        width = buttonSize
-        height = buttonSize
-        x = (area.right - buttonSize).coerceIn(0, screenW - buttonSize)
-        y = area.top.coerceIn(0, screenH - buttonSize)
+    /** The tint lets touches through, so the page underneath can still be scrolled on it. */
+    private fun tintParams(area: Rect) = params(touchable = false).apply {
+        alpha = 0.8f
+        x = area.left
+        y = area.top
+        width = area.width()
+        height = area.height()
+    }
+
+    /** The label of an area: white while the area is to take, blue once taken. */
+    private fun areaLabel(taken: Boolean) = TextView(context).apply {
+        setTextColor(if (taken) Color.WHITE else toolbarColor)
+        textSize = 14f
+        typeface = ResourcesCompat.getFont(context, R.font.manrope_bold)
+        gravity = Gravity.CENTER
+        maxLines = 1
+        minHeight = dp(40)
+        setPadding(dp(12), 0, dp(12), 0)
+        background = GradientDrawable().apply {
+            cornerRadius = dp(8).toFloat()
+            setColor(if (taken) selectingColor else Color.WHITE)
+        }
+    }
+
+    /**
+     * The label sits in the middle of its area, pulled inside the part of the screen that is
+     * free: never under the status bar or the navigation bar.
+     */
+    private fun labelParams(label: View, area: Rect) = params(touchable = true).apply { placeLabel(this, label, area) }
+
+    private fun placeLabel(layoutParams: WindowManager.LayoutParams, label: View, area: Rect) {
+        label.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        val width = min(label.measuredWidth, screenW)
+        val height = label.measuredHeight
+        layoutParams.width = width
+        layoutParams.height = height
+        layoutParams.x = (area.centerX() - width / 2).coerceIn(0, max(0, screenW - width))
+        layoutParams.y = (area.centerY() - height / 2).coerceIn(dp(40), max(dp(40), screenH - height - dp(56)))
+    }
+
+    private fun addCandidate(number: Int, area: Rect) {
+        val candidate = Candidate(number, area)
+        val label = areaLabel(taken = false)
+        label.text = candidateText(number)
+        label.contentDescription = label.text
+        onTap(label) { takeCandidate(candidate) }
+        val layoutParams = labelParams(label, area)
+        try {
+            wm.addView(AreaTint(context).also { candidate.views += it }, tintParams(area))
+            wm.addView(label, layoutParams)
+            candidate.views += label
+            candidate.label = label
+            candidate.labelParams = layoutParams
+        } catch (_: Exception) {}
+        candidates += candidate
+        candidates.sortBy { it.number }
+    }
+
+    /** "Use it" for the first area, "add it" once the frame is already on one. */
+    private fun candidateText(number: Int) = context.getString(
+        if (autoMode) R.string.overlay_area_use else R.string.overlay_area_add,
+        number
+    )
+
+    private fun refreshCandidateLabels() {
+        candidates.forEach { candidate ->
+            val label = candidate.label ?: return@forEach
+            val layoutParams = candidate.labelParams ?: return@forEach
+            label.text = candidateText(candidate.number)
+            label.contentDescription = label.text
+            placeLabel(layoutParams, label, candidate.area)
+            try {
+                wm.updateViewLayout(label, layoutParams)
+            } catch (_: Exception) {}
+        }
+    }
+
+    /**
+     * A found area was tapped. The first one brings the frame back, on it; the next ones pin the
+     * area under the frame and move the frame on.
+     */
+    private fun takeCandidate(candidate: Candidate) {
+        if (!shown || recording || candidate !in candidates) return
+        val first = autoMode
+        if (!first && !pinCurrentFrame()) return
+        removeViews(candidate.views)
+        candidates.remove(candidate)
+        if (first) {
+            autoMode = false
+            hideSuggestions()
+            setFrameWindowsVisible(true)
+        }
+        frameNumber = candidate.number
+        frameOrigin = Rect(candidate.area)
+        refreshCandidateLabels()
+        raiseFrameWindows()
+        setRect(Rect(candidate.area))
+        listener.onOverlayMoved()
+    }
+
+    /** Labels added later would cover the toolbar: the frame's windows go back on top. */
+    private fun raiseFrameWindows() {
+        if (!shown) return
+        listOf(frameView to frameParams, toolbar to toolbarParams, handleView to handleParams).forEach { (view, p) ->
+            try {
+                wm.removeViewImmediate(view)
+                wm.addView(view, p)
+            } catch (_: Exception) {}
+        }
     }
 
     /** A tap, not a swipe: a finger that moves is trying to scroll the page. */
@@ -363,50 +519,25 @@ class OverlayController(
     private fun enterAutoMode() {
         if (!shown || recording || autoMode) return
         autoMode = true
-        // Areas pinned by hand would be read as part of the page: the two ways do not mix.
+        // Areas already taken would be read as part of the page: a new search starts from nothing.
         removePins()
-        picked.clear()
+        removeCandidates()
+        frameNumber = null
+        frameOrigin = null
         setFrameWindowsVisible(false)
         listener.onAutoRequested()
     }
 
     /**
-     * Shows the found areas, filled, each with a tick to take it or leave it. Returns the parts
-     * of the screen now covered (areas and bar), or null when nothing was shown.
+     * Shows the found areas, filled, each with its numbered label. Returns the parts of the screen
+     * now covered (areas and bar), or null when nothing was shown. [black] says that nothing was
+     * found because the screen arrives all black (the app underneath does not let itself be captured).
      */
-    fun showFoundAreas(areas: List<Rect>): List<Rect>? {
-        if (!shown || !autoMode || suggestionViews.isNotEmpty()) return null
-        picked.clear()
-        foundCount = areas.size
-        areas.forEach { area ->
-            // The tint lets touches through, so the page underneath can still be scrolled on it
-            // (like the frame, it must stay translucent for that). Only the tick takes the tap.
-            val tint = AreaTint(context)
-            val tintParams = params(touchable = false).apply {
-                alpha = 0.8f
-                x = area.left
-                y = area.top
-                width = area.width()
-                height = area.height()
-            }
-            addSuggestionWindow(tint, tintParams)
+    fun showFoundAreas(areas: List<Rect>, black: Boolean = false): List<Rect>? {
+        if (!shown || !autoMode || suggestionViews.isNotEmpty() || candidates.isNotEmpty()) return null
+        areas.forEachIndexed { index, area -> addCandidate(index + 1, area) }
 
-            val mark = CheckMark(context).apply {
-                contentDescription = context.getString(R.string.overlay_area_take)
-            }
-            onTap(mark) {
-                val taken = picked.remove(area)
-                if (!taken && picked.size < MAX_PICKED) picked += area
-                val checked = area in picked
-                tint.checked = checked
-                mark.checked = checked
-                refreshBar()
-            }
-            addSuggestionWindow(mark, markParams(area))
-        }
-
-        val bar = suggestionBar()
-        refreshBar()
+        val bar = suggestionBar(areas.size, black)
         val margin = dp(16)
         val barWidth = screenW - margin * 2
         bar.measure(
@@ -424,36 +555,11 @@ class OverlayController(
         return areas + barArea
     }
 
-    /** The bar says what was found until something is ticked; then how many, with what to do with them. */
-    private fun refreshBar() {
-        val count = picked.size
-        barTitle?.text = when {
-            count > 0 -> context.resources.getQuantityString(R.plurals.overlay_areas_picked, count, count)
-            foundCount > 0 -> context.resources.getQuantityString(R.plurals.overlay_areas_found, foundCount, foundCount)
-            else -> context.getString(R.string.overlay_areas_none)
-        }
-        barHint?.text = context.getString(
-            when {
-                count > 1 -> R.string.overlay_areas_picked_hint
-                count == 1 -> R.string.overlay_areas_picked_one_hint
-                foundCount > 0 -> R.string.overlay_areas_hint
-                else -> R.string.overlay_areas_none_hint
-            }
-        )
-        // With something ticked the button gets short, to leave room, and adds areas by hand.
-        barManual?.text =
-            context.getString(if (count > 0) R.string.overlay_areas_more else R.string.overlay_areas_manual)
-        barManual?.contentDescription =
-            context.getString(if (count > 0) R.string.overlay_areas_more_description else R.string.overlay_areas_manual)
-        barPhoto?.visibility = if (count > 0) View.VISIBLE else View.GONE
-        barRecord?.visibility = if (count > 0) View.VISIBLE else View.GONE
-    }
-
     /** Takes the found areas off the screen, staying in auto mode. False when not in auto mode. */
     fun clearFoundAreas(): Boolean {
         if (!shown || !autoMode) return false
         hideSuggestions()
-        picked.clear()
+        removeCandidates()
         return true
     }
 
@@ -462,22 +568,7 @@ class OverlayController(
         if (!autoMode) return
         autoMode = false
         hideSuggestions()
-        picked.clear()
-        setFrameWindowsVisible(true)
-        if (shown) layoutWindows(update = true)
-        listener.onOverlayMoved()
-    }
-
-    /**
-     * Back to the frame keeping what was ticked: the ticked areas stay on screen as pinned ones,
-     * and the frame is free to pick more by hand.
-     */
-    private fun continueByHand() {
-        if (!autoMode) return
-        val kept = ArrayList(picked)
-        autoMode = false
-        hideSuggestions()
-        kept.forEach { addPinWindows(it) }
+        removeCandidates()
         setFrameWindowsVisible(true)
         if (shown) layoutWindows(update = true)
         listener.onOverlayMoved()
@@ -506,27 +597,39 @@ class OverlayController(
         suggestionViews.clear()
     }
 
-    private fun suggestionBar(): View {
+    /** What was found, and the way back to the frame. It goes away at the first area tapped. */
+    private fun suggestionBar(found: Int, black: Boolean): View {
         val bold = ResourcesCompat.getFont(context, R.font.manrope_bold)
         val title = TextView(context).apply {
             setTextColor(Color.WHITE)
             textSize = 15f
             typeface = bold
+            text = when {
+                found > 0 -> context.resources.getQuantityString(R.plurals.overlay_areas_found, found, found)
+                black -> context.getString(R.string.overlay_areas_black)
+                else -> context.getString(R.string.overlay_areas_none)
+            }
         }
         val hint = TextView(context).apply {
             setTextColor(0xFFC8C8C0.toInt())
             textSize = 13f
             typeface = ResourcesCompat.getFont(context, R.font.manrope_medium)
+            text = context.getString(
+                when {
+                    found > 0 -> R.string.overlay_areas_hint
+                    black -> R.string.overlay_areas_black_hint
+                    else -> R.string.overlay_areas_none_hint
+                }
+            )
         }
         val texts = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(title)
             addView(hint)
         }
-
-        fun button(text: Int, filled: Boolean, onClick: () -> Unit) = TextView(context).apply {
-            this.text = context.getString(text)
-            setTextColor(if (filled) toolbarColor else Color.WHITE)
+        val manual = TextView(context).apply {
+            text = context.getString(R.string.overlay_areas_manual)
+            setTextColor(Color.WHITE)
             textSize = 15f
             typeface = bold
             gravity = Gravity.CENTER
@@ -534,35 +637,10 @@ class OverlayController(
             setPadding(dp(14), 0, dp(14), 0)
             background = GradientDrawable().apply {
                 cornerRadius = dp(8).toFloat()
-                if (filled) setColor(Color.WHITE) else setStroke(dp(2), Color.WHITE)
+                setStroke(dp(2), Color.WHITE)
             }
-            setOnClickListener { onClick() }
+            setOnClickListener { exitAutoMode() }
         }
-        val manual = button(R.string.overlay_areas_manual, filled = false) {
-            if (picked.isEmpty()) exitAutoMode() else continueByHand()
-        }
-        val photo = button(R.string.overlay_areas_photo, filled = false) {
-            val areas = ArrayList(picked)
-            if (areas.isNotEmpty()) {
-                // Out of the way, so that the photo shows only what is underneath.
-                hideSuggestions()
-                listener.onPhotoClicked(areas)
-            }
-        }
-        val record = button(R.string.overlay_record, filled = true) {
-            val areas = ArrayList(picked)
-            if (areas.isNotEmpty()) listener.onRecordClicked(areas)
-        }
-        barTitle = title
-        barHint = hint
-        barManual = manual
-        barPhoto = photo
-        barRecord = record
-
-        fun wrap() = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { marginStart = dp(8) }
         return LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -572,14 +650,18 @@ class OverlayController(
                 setColor(toolbarColor)
             }
             addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(manual, wrap())
-            addView(photo, wrap())
-            addView(record, wrap())
+            addView(
+                manual,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = dp(12) }
+            )
         }
     }
 
     /**
-     * Recording of fixed areas (several, or one taken in auto mode): each gets a red outline, and
+     * Recording of fixed areas (several of them): each gets a red outline, and
      * the frame gives way to a small bar with the stop button and the seconds, kept off the areas
      * when there is room, because whatever is on screen ends up in the recording.
      */
@@ -588,9 +670,10 @@ class OverlayController(
         autoMode = false
         hideSuggestions()
         removePins()
-        picked.clear()
+        removeCandidates()
         recording = true
         fixedRecording = true
+        countView.visibility = View.GONE
         frameView.visibility = View.GONE
         handleView.visibility = View.GONE
         toolbar.visibility = View.VISIBLE
@@ -636,7 +719,7 @@ class OverlayController(
         handler.removeCallbacks(counterTick)
         hideSuggestions()
         removePins()
-        picked.clear()
+        removeCandidates()
         recordingViews.forEach { view ->
             try {
                 wm.removeView(view)
@@ -661,7 +744,10 @@ class OverlayController(
 
     fun setRecording(value: Boolean) {
         recording = value
-        if (value) exitAutoMode()
+        if (value) {
+            exitAutoMode()
+            removeCandidates()
+        }
         autoButton.visibility = if (value) View.GONE else View.VISIBLE
         pinButton.visibility = if (value) View.GONE else View.VISIBLE
         photoButton.visibility = if (value) View.GONE else View.VISIBLE
@@ -717,6 +803,11 @@ class OverlayController(
 
         // While fixed areas are being recorded the bar stays where it was put, off the areas.
         if (fixedRecording) return
+        val together = if (recording) 0 else manualAreas()?.size ?: 0
+        countView.visibility = if (together > 1) View.VISIBLE else View.GONE
+        if (together > 1) {
+            countView.text = context.resources.getQuantityString(R.plurals.overlay_areas_count, together, together)
+        }
         toolbar.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
         val tw = toolbar.measuredWidth
         val th = toolbar.measuredHeight
@@ -826,43 +917,6 @@ class OverlayController(
             if (checked) {
                 val half = border / 2f
                 canvas.drawRect(half, half, width - half, height - half, outline)
-            }
-        }
-    }
-
-    /** The tick of an area: an empty circle, or a blue one with a check when the area is taken. */
-    private inner class CheckMark(context: Context) : View(context) {
-        var checked = false
-            set(value) {
-                field = value
-                invalidate()
-            }
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val path = Path()
-
-        override fun onDraw(canvas: Canvas) {
-            val centerX = width / 2f
-            val centerY = height / 2f
-            val radius = dp(14).toFloat()
-            paint.style = Paint.Style.FILL
-            paint.color = if (checked) selectingColor else Color.WHITE
-            canvas.drawCircle(centerX, centerY, radius, paint)
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = dp(2).toFloat()
-            paint.strokeCap = Paint.Cap.ROUND
-            paint.strokeJoin = Paint.Join.ROUND
-            if (checked) {
-                paint.color = Color.WHITE
-                paint.strokeWidth = dp(3).toFloat()
-                val unit = radius / 14f
-                path.reset()
-                path.moveTo(centerX - 6 * unit, centerY)
-                path.lineTo(centerX - 2 * unit, centerY + 4 * unit)
-                path.lineTo(centerX + 6 * unit, centerY - 5 * unit)
-                canvas.drawPath(path, paint)
-            } else {
-                paint.color = 0xFF5C5C57.toInt()
-                canvas.drawCircle(centerX, centerY, radius - dp(1), paint)
             }
         }
     }

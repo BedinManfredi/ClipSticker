@@ -64,6 +64,11 @@
     <string name="new_sticker_failed">I can\'t use this file. Try another video or picture.</string>
     <string name="preview_framing_cut">What falls outside the square is cut.</string>
     <string name="preview_framing_reset">Reset</string>
+    <string name="preview_black_title">It came out all black</string>
+    <string name="preview_black_text">It happens when the app you were using does not let the screen be captured, for example a protected video in full screen. Try somewhere else or with another app.</string>
+    <string name="preview_black_retry">Try again</string>
+    <string name="preview_black_discard">Discard it and go on</string>
+    <string name="preview_black_keep">Use it anyway</string>
     <string name="pack_sticker_has_sound">With sound</string>
     <string name="preview_error_too_heavy">Sticker too heavy. Pick a shorter section or record a smaller area.</string>
     <string name="preview_error_no_frames">Couldn\'t read the recording. Record it again.</string>
@@ -279,17 +284,17 @@
         <item quantity="one">Found %1$d area</item>
         <item quantity="other">Found %1$d areas</item>
     </plurals>
-    <string name="overlay_areas_hint">Tap the ones you want</string>
-    <plurals name="overlay_areas_picked">
-        <item quantity="one">%1$d selected</item>
-        <item quantity="other">%1$d selected</item>
+    <string name="overlay_areas_hint">Tap the one you want, then the others too</string>
+    <string name="overlay_area_use">%1$d · Tap to use it</string>
+    <string name="overlay_area_add">%1$d · Tap to add it</string>
+    <string name="overlay_area_taken">✓ %1$d · Taken</string>
+    <string name="overlay_area_taken_plain">✓ Taken</string>
+    <plurals name="overlay_areas_count">
+        <item quantity="one">%1$d area</item>
+        <item quantity="other">%1$d areas</item>
     </plurals>
-    <string name="overlay_areas_picked_hint">Same length for all</string>
-    <string name="overlay_areas_picked_one_hint">You can choose more</string>
-    <string name="overlay_areas_more">+</string>
-    <string name="overlay_areas_more_description">Add more by hand</string>
-    <string name="overlay_areas_photo">Photo</string>
-    <string name="overlay_area_take">Take or leave this area</string>
+    <string name="overlay_areas_black">All I see here is black</string>
+    <string name="overlay_areas_black_hint">This app does not let the screen be captured. Try somewhere else.</string>
     <string name="overlay_pin">Pin this area and choose another</string>
     <string name="overlay_unpin">Remove this area</string>
     <string name="preview_batch_position">%1$d of %2$d</string>

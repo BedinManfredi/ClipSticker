@@ -62,6 +62,11 @@ data class PreviewUiState(
     val waveform: List<Float>? = null,
     /** Whether the sticker takes the sound of its section. Only matters when there is a [waveform]. */
     val soundOn: Boolean = true,
+    /**
+     * True when a capture just made came out black all over, until the user decides to keep it:
+     * the screen then explains why instead of offering the usual controls.
+     */
+    val blackCapture: Boolean = false,
     /** True when the last sticker was meant to have a sound but came out silent. */
     val soundLost: Boolean = false,
     /** Sound brought in by the user (a file or a microphone take), used instead of the recording's. */
@@ -157,6 +162,12 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
             val aspect = withContext(Dispatchers.IO) { recordings.aspect(file) }
             _uiState.update { it.copy(mediaAspect = aspect) }
         }
+        if (savedStateHandle.get<Boolean>(PreviewActivity.EXTRA_FRESH) == true) {
+            viewModelScope.launch {
+                val black = withContext(Dispatchers.IO) { recordings.looksBlack(file) }
+                if (black) _uiState.update { it.copy(blackCapture = true) }
+            }
+        }
         if (!isPhoto) {
             detectLoop(durationMs)
             viewModelScope.launch {
@@ -170,6 +181,11 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
                 _uiState.update { it.copy(waveform = waveform) }
             }
         }
+    }
+
+    /** The user wants the black capture as it is: back to the usual controls. */
+    fun keepBlackCapture() {
+        _uiState.update { it.copy(blackCapture = false) }
     }
 
     fun photo(file: File): Bitmap? = recordings.photo(file)

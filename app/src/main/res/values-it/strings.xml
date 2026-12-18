@@ -58,6 +58,11 @@
     <string name="new_sticker_failed">Non riesco a usare questo file. Prova con un altro video o un\'altra foto.</string>
     <string name="preview_framing_cut">Quello che esce dal riquadro viene tagliato.</string>
     <string name="preview_framing_reset">Ripristina</string>
+    <string name="preview_black_title">È uscita tutta nera</string>
+    <string name="preview_black_text">Succede quando l\'app che stavi usando non lascia catturare lo schermo, per esempio un video protetto a schermo intero. Prova in un altro punto o con un\'altra app.</string>
+    <string name="preview_black_retry">Riprova</string>
+    <string name="preview_black_discard">Scartala e vai avanti</string>
+    <string name="preview_black_keep">Usala lo stesso</string>
     <string name="pack_sticker_has_sound">Con suono</string>
     <string name="preview_error_too_heavy">Sticker troppo pesante. Scegli un tratto più corto o registra un\'area più piccola.</string>
     <string name="preview_error_no_frames">Registrazione illeggibile. Rifalla.</string>
@@ -272,17 +277,17 @@
         <item quantity="one">Trovata %1$d area</item>
         <item quantity="other">Trovate %1$d aree</item>
     </plurals>
-    <string name="overlay_areas_hint">Tocca quelle che vuoi</string>
-    <plurals name="overlay_areas_picked">
-        <item quantity="one">%1$d selezionata</item>
-        <item quantity="other">%1$d selezionate</item>
+    <string name="overlay_areas_hint">Tocca quella che vuoi, poi anche le altre</string>
+    <string name="overlay_area_use">%1$d · Tocca per usarla</string>
+    <string name="overlay_area_add">%1$d · Tocca per aggiungerla</string>
+    <string name="overlay_area_taken">✓ %1$d · Presa</string>
+    <string name="overlay_area_taken_plain">✓ Presa</string>
+    <plurals name="overlay_areas_count">
+        <item quantity="one">%1$d area</item>
+        <item quantity="other">%1$d aree</item>
     </plurals>
-    <string name="overlay_areas_picked_hint">Stessa durata per tutte</string>
-    <string name="overlay_areas_picked_one_hint">Puoi sceglierne altre</string>
-    <string name="overlay_areas_more">+</string>
-    <string name="overlay_areas_more_description">Aggiungine altre a mano</string>
-    <string name="overlay_areas_photo">Foto</string>
-    <string name="overlay_area_take">Prendi o lascia quest\'area</string>
+    <string name="overlay_areas_black">Qui vedo tutto nero</string>
+    <string name="overlay_areas_black_hint">Questa app non lascia catturare lo schermo. Prova in un altro punto.</string>
     <string name="overlay_pin">Fissa quest\'area e scegline un\'altra</string>
     <string name="overlay_unpin">Togli quest\'area</string>
     <string name="preview_batch_position">%1$d di %2$d</string>

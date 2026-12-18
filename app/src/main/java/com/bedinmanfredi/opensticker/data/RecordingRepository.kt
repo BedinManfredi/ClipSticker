@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -22,6 +23,11 @@ class RecordingRepository(context: Context) {
 
     private companion object {
         const val THUMBNAIL_SIZE = 160
+
+        /** Black check: frames looked at, points per side on each, and the darkest that is not black. */
+        const val BLACK_CHECK_FRAMES = 6
+        const val BLACK_CHECK_GRID = 24
+        const val BLACK_LEVEL = 16
 
         /** Pictures brought in from the phone are scaled down to this side: a sticker is 512 px. */
         private const val MAX_IMPORTED_SIDE = 2048
@@ -188,6 +194,36 @@ class RecordingRepository(context: Context) {
         } finally {
             retriever.release()
         }
+    }
+
+    /**
+     * True when the photo, or every frame looked at along the video, is black all over: what an
+     * app that does not let itself be captured leaves in a recording.
+     */
+    fun looksBlack(file: File): Boolean {
+        val frames = if (isPhoto(file)) listOfNotNull(photoThumbnail(file)) else stripFrames(file, BLACK_CHECK_FRAMES)
+        return frames.isNotEmpty() && frames.all(::isBlack)
+    }
+
+    private fun isBlack(picture: Bitmap): Boolean {
+        val stepX = maxOf(1, picture.width / BLACK_CHECK_GRID)
+        val stepY = maxOf(1, picture.height / BLACK_CHECK_GRID)
+        var y = stepY / 2
+        while (y < picture.height) {
+            var x = stepX / 2
+            while (x < picture.width) {
+                val pixel = picture.getPixel(x, y)
+                if (Color.red(pixel) > BLACK_LEVEL ||
+                    Color.green(pixel) > BLACK_LEVEL ||
+                    Color.blue(pixel) > BLACK_LEVEL
+                ) {
+                    return false
+                }
+                x += stepX
+            }
+            y += stepY
+        }
+        return true
     }
 
     /** [count] small frames spread along the recording, for the strip where the section is chosen. */

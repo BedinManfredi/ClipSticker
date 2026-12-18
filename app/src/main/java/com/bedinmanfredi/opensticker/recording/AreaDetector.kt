@@ -41,6 +41,10 @@ class AreaDetector(
 
         /** Side of a grid cell, in pixels. Areas are found with this precision. */
         private const val CELL = 12
+
+        /** A colour channel up to this is black; and the share of the screen that may not be. */
+        private const val BLACK_LEVEL = 10
+        private const val BLACK_MAX_LIT_SHARE = 0.03
         private const val SAMPLE_INTERVAL_MS = 120L
         private const val WINDOW_MS = 1_200L
 
@@ -153,6 +157,14 @@ class AreaDetector(
     private var hasPrevious = false
     private var lastSampleMs = 0L
     private var windowStartMs = 0L
+
+    /**
+     * True when the last screen read for [findNow] was black all over: the app underneath does
+     * not let itself be captured.
+     */
+    @Volatile
+    var screenLooksBlack = false
+        private set
 
     /** Areas of the previous window, or null when there is nothing to compare with yet. */
     private var lastAreas: List<Rect>? = null
@@ -373,7 +385,10 @@ class AreaDetector(
                 if (now - windowStartMs >= WINDOW_MS) closeWindow(now)
             }
             // Every screen seen after a request replaces the previous one: the last is the cleanest.
-            if (findPending) findCandidate = findAreasOn(image)
+            if (findPending) {
+                findCandidate = findAreasOn(image)
+                screenLooksBlack = looksBlack(image)
+            }
             if (capturePending) keepScreen(image)
         } catch (e: Exception) {
             Log.w(TAG, "frame", e)
@@ -483,6 +498,29 @@ class AreaDetector(
                     abs(first.bottom - second.bottom) <= tolerance
             }
         }
+    }
+
+    /**
+     * Black at the centre of nearly every cell. The system bars are drawn by the system and stay
+     * visible on a protected screen, so a few cells are allowed to be lit.
+     */
+    private fun looksBlack(image: Image): Boolean {
+        val plane = image.planes[0]
+        val buffer = plane.buffer
+        val half = CELL / 2
+        var lit = 0
+        val allowed = (cols * rows * BLACK_MAX_LIT_SHARE).toInt()
+        for (cellY in 0 until rows) {
+            val row = (cellY * CELL + half) * plane.rowStride
+            for (cellX in 0 until cols) {
+                val offset = row + (cellX * CELL + half) * plane.pixelStride
+                val bright = (buffer.get(offset).toInt() and 0xFF) > BLACK_LEVEL ||
+                    (buffer.get(offset + 1).toInt() and 0xFF) > BLACK_LEVEL ||
+                    (buffer.get(offset + 2).toInt() and 0xFF) > BLACK_LEVEL
+                if (bright && ++lit > allowed) return false
+            }
+        }
+        return true
     }
 
     /** Still pictures plus moving areas, each fitted to its picture, in reading order. */

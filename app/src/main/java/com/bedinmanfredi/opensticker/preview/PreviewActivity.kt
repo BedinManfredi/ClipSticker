@@ -16,6 +16,9 @@ class PreviewActivity : ComponentActivity() {
 
         /** Paths of all the recordings made together, when several areas were taken at once. */
         const val EXTRA_BATCH = "batch"
+
+        /** True when the preview opens right after a capture: only then a black result is pointed out. */
+        const val EXTRA_FRESH = "fresh"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

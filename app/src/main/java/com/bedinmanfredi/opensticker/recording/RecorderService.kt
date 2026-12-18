@@ -308,7 +308,8 @@ class RecorderService :
         }
         detector.findNow(whenStill, extraDelayMs) { areas ->
             if (state != State.SELECTING) return@findNow
-            val covered = overlay?.showFoundAreas(areas) ?: return@findNow
+            val black = areas.isEmpty() && detector.screenLooksBlack
+            val covered = overlay?.showFoundAreas(areas, black) ?: return@findNow
             val shownAt = SystemClock.elapsedRealtime()
             detector.watchPage(covered) {
                 quickRefreshes =
@@ -345,6 +346,7 @@ class RecorderService :
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         val preview = Intent(this, PreviewActivity::class.java)
             .putExtra(PreviewActivity.EXTRA_PATH, file.path)
+            .putExtra(PreviewActivity.EXTRA_FRESH, true)
         if (files.size > 1) preview.putExtra(PreviewActivity.EXTRA_BATCH, files.map { it.path }.toTypedArray())
         val screens = arrayOf(home, preview)
         // The overlay is still visible, so starting an activity from the service is allowed.
