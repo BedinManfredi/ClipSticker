@@ -1,12 +1,14 @@
 package com.bedinmanfredi.opensticker.recording
 
 import android.annotation.SuppressLint
+import android.app.Dialog
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
@@ -26,6 +28,7 @@ import androidx.core.content.res.ResourcesCompat
 import com.bedinmanfredi.opensticker.R
 import com.bedinmanfredi.opensticker.ui.theme.LightColors
 import java.util.Locale
+import java.util.function.Consumer
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -87,8 +90,14 @@ class OverlayController(
         /** Windows that make up the darkened screen around the areas; enough for five areas and some found ones. */
         const val VEIL_PIECES = 40
 
+        /** How much the page outside the areas is blurred, where Android allows it. */
+        const val VEIL_BLUR_DP = 20
+
         /** The veil's colour; its window is 80% opaque on top of this. */
         const val VEIL_COLOR = 0x8C0B0B0E.toInt()
+
+        /** Lighter, where the page under the veil is also blurred: the blur already hides it. */
+        const val VEIL_BLUR_COLOR = 0x590B0B0E
     }
 
     private val border = dp(3)
@@ -309,6 +318,14 @@ class OverlayController(
     private val veilViews = ArrayList<View>()
     private val veilParams = ArrayList<WindowManager.LayoutParams>()
 
+    /**
+     * Each piece of the veil is a window of its own, made as a dialog: only a dialog's window can
+     * blur what is under it (Android 12 and later). Where blurring is off (older Android, battery
+     * saver, some phones) the pieces are just darker.
+     */
+    private val veilDialogs = ArrayList<Dialog>()
+    private val blurListener: Consumer<Boolean> = Consumer { setVeilBlur(it) }
+
     init {
         moveButton.contentDescription = context.getString(R.string.overlay_move)
         recButton.contentDescription = context.getString(R.string.overlay_record)
@@ -345,20 +362,34 @@ class OverlayController(
     fun show() {
         if (shown) return
         // The veil first, so that every other window stays on top of it.
+        val blur = blurAvailable()
         repeat(VEIL_PIECES) {
-            val piece = View(context).apply {
-                setBackgroundColor(VEIL_COLOR)
-                visibility = View.GONE
-            }
             val pieceParams = params(touchable = false).apply {
                 alpha = 0.8f
                 width = 0
                 height = 0
             }
             try {
-                wm.addView(piece, pieceParams)
+                val dialog = Dialog(context, android.R.style.Theme_Translucent_NoTitleBar)
+                dialog.setCancelable(false)
+                val window = dialog.window ?: return@repeat
+                // The decor first: making it sets the theme's own size, which ours then replaces.
+                val piece = window.decorView
+                piece.visibility = View.GONE
+                window.setBackgroundDrawable(ColorDrawable(if (blur) VEIL_BLUR_COLOR else VEIL_COLOR))
+                window.attributes = pieceParams
+                if (Build.VERSION.SDK_INT >= 31) {
+                    window.setBackgroundBlurRadius(if (blur) dp(VEIL_BLUR_DP) else 0)
+                }
+                dialog.show()
+                veilDialogs += dialog
                 veilViews += piece
                 veilParams += pieceParams
+            } catch (_: Exception) {}
+        }
+        if (Build.VERSION.SDK_INT >= 31) {
+            try {
+                wm.addCrossWindowBlurEnabledListener(context.mainExecutor, blurListener)
             } catch (_: Exception) {}
         }
         layoutWindows()
@@ -1003,11 +1034,17 @@ class OverlayController(
                 wm.removeView(v)
             } catch (_: Exception) {}
         }
-        veilViews.forEach { v ->
+        if (Build.VERSION.SDK_INT >= 31) {
             try {
-                wm.removeView(v)
+                wm.removeCrossWindowBlurEnabledListener(blurListener)
             } catch (_: Exception) {}
         }
+        veilDialogs.forEach { dialog ->
+            try {
+                dialog.dismiss()
+            } catch (_: Exception) {}
+        }
+        veilDialogs.clear()
         veilViews.clear()
         veilParams.clear()
         shown = false
@@ -1309,6 +1346,20 @@ class OverlayController(
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
         )
+    }
+
+    private fun blurAvailable() = Build.VERSION.SDK_INT >= 31 && wm.isCrossWindowBlurEnabled
+
+    /** Blurring can be turned off and on while the veil is out (battery saver): it follows. */
+    private fun setVeilBlur(enabled: Boolean) {
+        val blur = enabled && Build.VERSION.SDK_INT >= 31
+        veilDialogs.forEach { dialog ->
+            val window = dialog.window ?: return@forEach
+            window.setBackgroundDrawable(ColorDrawable(if (blur) VEIL_BLUR_COLOR else VEIL_COLOR))
+            if (Build.VERSION.SDK_INT >= 31) {
+                window.setBackgroundBlurRadius(if (blur) dp(VEIL_BLUR_DP) else 0)
+            }
+        }
     }
 
     /** The frame's ✕ is there only while the frame is out and other areas are taken. */
