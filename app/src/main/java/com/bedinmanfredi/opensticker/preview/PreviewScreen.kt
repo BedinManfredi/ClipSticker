@@ -115,17 +115,28 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
 
     /** Shows another of the recordings made together, in place of this one. */
     fun openInBatch(file: File) {
+        val remaining = state.batch.filter { it.exists() }.map { it.path }.toTypedArray()
         context.startActivity(
             Intent(context, PreviewActivity::class.java)
                 .putExtra(PreviewActivity.EXTRA_PATH, file.path)
-                .putExtra(PreviewActivity.EXTRA_BATCH, state.batch.map { it.path }.toTypedArray())
+                .putExtra(PreviewActivity.EXTRA_BATCH, remaining)
                 .putExtra(PreviewActivity.EXTRA_FRESH, true)
         )
         onBack()
     }
 
     LaunchedEffect(state.deleted) {
-        if (state.deleted) afterDiscard?.let(::openInBatch) ?: onBack()
+        if (!state.deleted) return@LaunchedEffect
+        // A recording deleted from a batch: the others made with it still have to be seen,
+        // the next one first, otherwise the closest one before it.
+        val target = if (discarding) {
+            afterDiscard
+        } else {
+            val index = state.batch.indexOf(viewModel.file)
+            state.batch.drop(index + 1).firstOrNull { it.exists() }
+                ?: state.batch.take(index.coerceAtLeast(0)).lastOrNull { it.exists() }
+        }
+        target?.let(::openInBatch) ?: onBack()
     }
 
     // Once the sticker exists there is nothing left to do here: on to the pack that holds it.
