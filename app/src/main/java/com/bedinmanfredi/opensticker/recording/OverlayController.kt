@@ -273,6 +273,7 @@ class OverlayController(
             setStroke(dp(1), 0xFFE4E4DE.toInt())
         }
     }
+
     /** The frame's own ✕, when areas are already taken: puts the frame away, keeping those. */
     private val dropButton = iconButton(R.drawable.ic_close, Color.WHITE).apply {
         val padding = dp(7)
@@ -1100,8 +1101,11 @@ class OverlayController(
         val th = toolbar.measuredHeight
         // The bar stands apart, at the bottom in the middle; it moves up, or to the middle, when
         // it would cover an area (whatever is on screen there ends up in the recording).
-        val frameTaken = if (frameDropped) emptyList<Rect>()
-        else listOf(Rect(r.left - border, r.top - border, r.right + border, r.bottom + border))
+        val frameTaken = if (frameDropped) {
+            emptyList<Rect>()
+        } else {
+            listOf(Rect(r.left - border, r.top - border, r.right + border, r.bottom + border))
+        }
         val taken = frameTaken + if (recording) emptyList() else pins.map { it.area }
         val barLeft = (screenW - tw) / 2
         val places = listOf(screenH - th - dp(96), dp(48), screenH / 2 - th / 2)
@@ -1145,10 +1149,11 @@ class OverlayController(
         // finger with dozens of windows, which the system redraws one at a time (the veil came
         // apart in pieces and the frame lagged behind). Only with the taken areas alone, and
         // while recording, when nothing moves (or the veil waits for the finger to stop).
-        val on = shown && !autoMode && !dragging && when {
+        val free = when {
             recording -> true
             else -> frameDropped && toolbar.visibility == View.VISIBLE
         }
+        val on = shown && !autoMode && !dragging && free
         val pieces = if (on) veilPieces() else emptyList()
         // More pieces than windows (many areas at once): no veil rather than a wrong one.
         val usable = if (pieces.size <= veilViews.size) pieces else emptyList()
@@ -1308,7 +1313,11 @@ class OverlayController(
 
     /** The frame's ✕ is there only while the frame is out and other areas are taken. */
     private fun updateDropButton() {
-        val on = shown && !recording && !autoMode && !frameDropped && pins.isNotEmpty() &&
+        val on = shown &&
+            !recording &&
+            !autoMode &&
+            !frameDropped &&
+            pins.isNotEmpty() &&
             frameView.visibility == View.VISIBLE
         val visibility = if (on) View.VISIBLE else View.GONE
         if (dropButton.visibility != visibility) dropButton.visibility = visibility
