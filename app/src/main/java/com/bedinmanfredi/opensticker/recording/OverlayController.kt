@@ -83,6 +83,12 @@ class OverlayController(
 
         /** Two areas covering each other this much are the same area. */
         const val SAME_AREA_SHARE = 0.6f
+
+        /** Windows that make up the darkened screen around the areas; enough for five areas and some found ones. */
+        const val VEIL_PIECES = 40
+
+        /** The veil's colour; its window is 80% opaque on top of this. */
+        const val VEIL_COLOR = 0x8C0B0B0E.toInt()
     }
 
     private val border = dp(3)
@@ -118,7 +124,15 @@ class OverlayController(
 
     private val buttonSize = dp(48)
 
-    private val moveButton = iconButton(R.drawable.ic_move, Color.WHITE)
+    /** Handle to drag the frame around: a small window of its own, on the frame's top-left corner. */
+    private val moveButton = iconButton(R.drawable.ic_move, Color.WHITE).apply {
+        val padding = dp(8)
+        setPadding(padding, padding, padding, padding)
+        background = GradientDrawable().apply {
+            cornerRadius = dp(8).toFloat()
+            setColor(0xFF111111.toInt())
+        }
+    }
 
     /** Looks for videos and pictures on screen and offers them as areas. */
     private val autoButton = iconButton(R.drawable.ic_auto, Color.WHITE)
@@ -171,7 +185,6 @@ class OverlayController(
                 marginEnd = dp(2)
             }
         )
-        addView(moveButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
         addView(autoButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
         addView(pinButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
         addView(photoButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
@@ -202,7 +215,7 @@ class OverlayController(
         var labelParams: WindowManager.LayoutParams? = null
     }
 
-    /** An area already taken: recorded together with the one under the frame. */
+    /** An area already taken: recorded together with the one under the frame. Its ✕ takes it away. */
     private class Pin(val area: Rect, val number: Int?) {
         val views = ArrayList<View>()
     }
@@ -245,6 +258,21 @@ class OverlayController(
         width = handleSize
         height = handleSize
     }
+    private val moveParams = params(touchable = true).apply {
+        width = handleSize
+        height = handleSize
+    }
+
+    /**
+     * The screen outside the chosen areas is darkened, so that what will be taken stands out.
+     * Android lets touches through to the app underneath only where this app's windows add up to
+     * no more than 80% opacity: one veil over the whole screen, under the frame (80% itself),
+     * would stop the page from scrolling there. So the veil is made of rectangles around the areas,
+     * never over them. They are made once, when the frame appears, and reused, so that they always
+     * stay under the other windows.
+     */
+    private val veilViews = ArrayList<View>()
+    private val veilParams = ArrayList<WindowManager.LayoutParams>()
 
     init {
         moveButton.contentDescription = context.getString(R.string.overlay_move)
@@ -279,11 +307,30 @@ class OverlayController(
 
     fun show() {
         if (shown) return
+        // The veil first, so that every other window stays on top of it.
+        repeat(VEIL_PIECES) {
+            val piece = View(context).apply {
+                setBackgroundColor(VEIL_COLOR)
+                visibility = View.GONE
+            }
+            val pieceParams = params(touchable = false).apply {
+                alpha = 0.8f
+                width = 0
+                height = 0
+            }
+            try {
+                wm.addView(piece, pieceParams)
+                veilViews += piece
+                veilParams += pieceParams
+            } catch (_: Exception) {}
+        }
         layoutWindows()
         wm.addView(frameView, frameParams)
+        wm.addView(moveButton, moveParams)
         wm.addView(toolbar, toolbarParams)
         wm.addView(handleView, handleParams)
         shown = true
+        layoutVeil()
     }
 
     /** Brings the frame back when a photo could not be taken. */
@@ -348,29 +395,76 @@ class OverlayController(
 
     private fun addPin(pin: Pin) {
         val area = pin.area
-        val tint = AreaTint(context).apply { checked = true }
-        val label = areaLabel(taken = true).apply {
-            text = pin.number?.let { context.getString(R.string.overlay_area_taken, it) }
-                ?: context.getString(R.string.overlay_area_taken_plain)
+        // Touchable: a tap puts the frame back on it, to change it.
+        val tint = AreaTint(context).apply {
+            checked = true
+            contentDescription = context.getString(R.string.overlay_pin_edit)
+        }
+        onTap(tint) { editPin(pin) }
+        val remove = iconButton(R.drawable.ic_close, Color.WHITE).apply {
+            val padding = dp(7)
+            setPadding(padding, padding, padding, padding)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(selectingColor)
+            }
             contentDescription = context.getString(R.string.overlay_unpin)
         }
-        onTap(label) {
-            if (recording) return@onTap
-            removeViews(pin.views)
-            pins.remove(pin)
-            // A found area goes back among the ones to take.
-            pin.number?.let { addCandidate(it, area) }
-            raiseFrameWindows()
-            layoutWindows(update = true)
-            listener.onOverlayMoved()
+        onTap(remove) { removePin(pin) }
+        val size = dp(32)
+        val inset = dp(8)
+        val removeParams = params(touchable = true).apply {
+            width = size
+            height = size
+            x = (area.right - inset - size).coerceIn(0, max(0, screenW - size))
+            // Inside the area, and never under the status bar.
+            y = max(area.top + inset, min(dp(40), area.bottom - inset - size)).coerceIn(0, max(0, screenH - size))
         }
         try {
-            wm.addView(tint, tintParams(area))
+            wm.addView(
+                tint,
+                tintParams(area).apply {
+                    flags =
+                        flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+                }
+            )
             pin.views += tint
-            wm.addView(label, labelParams(label, area))
-            pin.views += label
+            wm.addView(remove, removeParams)
+            pin.views += remove
         } catch (_: Exception) {}
         pins += pin
+    }
+
+    /** The ✕ of a taken area: it goes away; a found one goes back among those to take. */
+    private fun removePin(pin: Pin) {
+        if (recording || pin !in pins) return
+        removeViews(pin.views)
+        pins.remove(pin)
+        pin.number?.let { addCandidate(it, pin.area) }
+        raiseFrameWindows()
+        layoutWindows(update = true)
+        listener.onOverlayMoved()
+    }
+
+    /**
+     * A taken area tapped: the frame goes back on it, to move or resize it. Whatever the frame was
+     * on is left, since it was not taken yet; a found area goes back among those to take.
+     */
+    private fun editPin(pin: Pin) {
+        if (recording || autoMode || pin !in pins) return
+        val left = frameNumber
+        val leftArea = frameOrigin
+        if (left != null && leftArea != null && overlapShare(Rect(rect), leftArea) >= SAME_AREA_SHARE) {
+            addCandidate(left, leftArea)
+        }
+        removeViews(pin.views)
+        pins.remove(pin)
+        frameNumber = pin.number
+        frameOrigin = Rect(pin.area)
+        refreshCandidateLabels()
+        raiseFrameWindows()
+        setRect(Rect(pin.area))
+        listener.onOverlayMoved()
     }
 
     private fun removePins() {
@@ -495,7 +589,12 @@ class OverlayController(
     /** Labels added later would cover the toolbar: the frame's windows go back on top. */
     private fun raiseFrameWindows() {
         if (!shown) return
-        listOf(frameView to frameParams, toolbar to toolbarParams, handleView to handleParams).forEach { (view, p) ->
+        listOf(
+            frameView to frameParams,
+            moveButton to moveParams,
+            toolbar to toolbarParams,
+            handleView to handleParams
+        ).forEach { (view, p) ->
             try {
                 wm.removeViewImmediate(view)
                 wm.addView(view, p)
@@ -645,8 +744,10 @@ class OverlayController(
     private fun setFrameWindowsVisible(visible: Boolean) {
         val visibility = if (visible) View.VISIBLE else View.GONE
         frameView.visibility = visibility
+        moveButton.visibility = visibility
         toolbar.visibility = visibility
         handleView.visibility = visibility
+        layoutVeil()
     }
 
     private fun addSuggestionWindow(view: View, layoutParams: WindowManager.LayoutParams) {
@@ -741,8 +842,10 @@ class OverlayController(
         countView.visibility = View.GONE
         frameView.visibility = View.GONE
         handleView.visibility = View.GONE
+        moveButton.visibility = View.GONE
         toolbar.visibility = View.VISIBLE
-        listOf(moveButton, autoButton, pinButton, photoButton, closeButton).forEach { it.visibility = View.GONE }
+        layoutVeil()
+        listOf(autoButton, pinButton, photoButton, closeButton).forEach { it.visibility = View.GONE }
         recButton.setImageDrawable(stopDrawable())
         recButton.contentDescription = context.getString(R.string.overlay_stop)
         for (area in areas) {
@@ -793,11 +896,18 @@ class OverlayController(
         recordingViews.clear()
         autoMode = false
         if (!shown) return
-        listOf(frameView, toolbar, handleView).forEach { v ->
+        listOf(frameView, moveButton, toolbar, handleView).forEach { v ->
             try {
                 wm.removeView(v)
             } catch (_: Exception) {}
         }
+        veilViews.forEach { v ->
+            try {
+                wm.removeView(v)
+            } catch (_: Exception) {}
+        }
+        veilViews.clear()
+        veilParams.clear()
         shown = false
     }
 
@@ -831,6 +941,7 @@ class OverlayController(
             counterView.visibility = View.GONE
         }
         if (shown) layoutWindows(update = true)
+        layoutVeil()
     }
 
     fun setBusy() {
@@ -876,24 +987,104 @@ class OverlayController(
         toolbar.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
         val tw = toolbar.measuredWidth
         val th = toolbar.measuredHeight
+        // The bar stands apart, at the bottom in the middle; it moves up, or to the middle, when
+        // it would cover an area (whatever is on screen there ends up in the recording).
+        val taken = listOf(Rect(r.left - border, r.top - border, r.right + border, r.bottom + border)) +
+            if (recording) emptyList() else pins.map { it.area }
+        val barLeft = (screenW - tw) / 2
+        val places = listOf(screenH - th - dp(96), dp(48), screenH / 2 - th / 2)
+        toolbarParams.x = barLeft
+        toolbarParams.y = places.firstOrNull { top ->
+            val bar = Rect(barLeft, top, barLeft + tw, top + th)
+            taken.none { Rect.intersects(it, bar) }
+        } ?: places.first()
+
+        // The move handle sits on the frame's top-left corner, above it when there is room.
         val gap = dp(4)
-        toolbarParams.x = (r.left - border).coerceIn(0, max(0, screenW - tw))
-        toolbarParams.y = when {
-            r.top - border - gap - th >= 0 -> r.top - border - gap - th
-            r.bottom + border + gap + th <= screenH -> r.bottom + border + gap
-            else -> r.top + border + gap // no room: it ends up inside the recorded area
+        moveParams.x = (r.left - border).coerceIn(0, max(0, screenW - handleSize))
+        moveParams.y = when {
+            r.top - border - gap - handleSize >= dp(40) -> r.top - border - gap - handleSize
+            r.bottom + border + gap + handleSize <= screenH -> r.bottom + border + gap
+            else -> r.top + border + gap
         }
 
         handleParams.x = (r.right - handleSize / 2).coerceIn(0, screenW - handleSize)
         handleParams.y = (r.bottom - handleSize / 2).coerceIn(0, screenH - handleSize)
 
         if (update) {
+            layoutVeil()
             try {
                 wm.updateViewLayout(frameView, frameParams)
+                wm.updateViewLayout(moveButton, moveParams)
                 wm.updateViewLayout(toolbar, toolbarParams)
                 wm.updateViewLayout(handleView, handleParams)
             } catch (_: Exception) {}
         }
+    }
+
+    /**
+     * Darkens the screen around the frame, the taken areas and the found ones still to take, while
+     * an area is being chosen. Hidden while searching, taking a photo or recording.
+     */
+    private fun layoutVeil() {
+        if (veilViews.isEmpty()) return
+        val on = shown && !autoMode && !recording && frameView.visibility == View.VISIBLE
+        val pieces = if (on) veilPieces() else emptyList()
+        // More pieces than windows (many areas at once): no veil rather than a wrong one.
+        val usable = if (pieces.size <= veilViews.size) pieces else emptyList()
+        veilViews.forEachIndexed { index, view ->
+            val piece = usable.getOrNull(index)
+            val pieceParams = veilParams[index]
+            if (piece == null) {
+                if (view.visibility != View.GONE) view.visibility = View.GONE
+                if (pieceParams.width == 0) return@forEachIndexed
+                pieceParams.width = 0
+                pieceParams.height = 0
+            } else {
+                view.visibility = View.VISIBLE
+                pieceParams.x = piece.left
+                pieceParams.y = piece.top
+                pieceParams.width = piece.width()
+                pieceParams.height = piece.height()
+            }
+            try {
+                wm.updateViewLayout(view, pieceParams)
+            } catch (_: Exception) {}
+        }
+    }
+
+    /** The screen minus the holes, as rectangles that do not overlap: bands between hole edges. */
+    private fun veilPieces(): List<Rect> {
+        val screen = Rect(0, 0, screenW, screenH)
+        val holes = buildList {
+            add(Rect(rect.left - border, rect.top - border, rect.right + border, rect.bottom + border))
+            pins.forEach { add(Rect(it.area)) }
+            candidates.forEach { add(Rect(it.area)) }
+        }.mapNotNull { hole -> Rect(hole).takeIf { it.intersect(screen) && !it.isEmpty } }
+        val edges = (holes.flatMap { listOf(it.top, it.bottom) } + listOf(0, screenH)).distinct().sorted()
+        val pieces = ArrayList<Rect>()
+        for (band in 0 until edges.size - 1) {
+            val top = edges[band]
+            val bottom = edges[band + 1]
+            if (bottom <= top) continue
+            var x = 0
+            holes.filter { it.top < bottom && it.bottom > top }.sortedBy { it.left }.forEach { hole ->
+                if (hole.left > x) pieces += Rect(x, top, hole.left, bottom)
+                x = max(x, hole.right)
+            }
+            if (x < screenW) pieces += Rect(x, top, screenW, bottom)
+        }
+        // Pieces of the same width stacked one on the other become one.
+        val merged = ArrayList<Rect>()
+        pieces.sortedWith(compareBy({ it.left }, { it.right }, { it.top })).forEach { piece ->
+            val last = merged.lastOrNull()
+            if (last != null && last.left == piece.left && last.right == piece.right && last.bottom == piece.top) {
+                last.bottom = piece.bottom
+            } else {
+                merged += Rect(piece)
+            }
+        }
+        return merged
     }
 
     @SuppressLint("ClickableViewAccessibility")

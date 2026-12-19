@@ -298,8 +298,6 @@
     <string name="overlay_areas_hint">Tap the one you want, then the others too</string>
     <string name="overlay_area_use">%1$d · Tap to use it</string>
     <string name="overlay_area_add">%1$d · Tap to add it</string>
-    <string name="overlay_area_taken">✓ %1$d · Taken</string>
-    <string name="overlay_area_taken_plain">✓ Taken</string>
     <plurals name="overlay_areas_count">
         <item quantity="one">%1$d area</item>
         <item quantity="other">%1$d areas</item>
@@ -308,6 +306,7 @@
     <string name="overlay_areas_black_hint">This app does not let the screen be captured. Try somewhere else.</string>
     <string name="overlay_pin">Pin this area and choose another</string>
     <string name="overlay_unpin">Remove this area</string>
+    <string name="overlay_pin_edit">Adjust this area again</string>
     <string name="preview_batch_position">%1$d of %2$d</string>
     <string name="preview_batch_skip">Skip</string>
     <string name="overlay_areas_searching">Looking for videos and pictures…</string>

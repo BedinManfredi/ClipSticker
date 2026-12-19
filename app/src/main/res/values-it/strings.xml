@@ -291,8 +291,6 @@
     <string name="overlay_areas_hint">Tocca quella che vuoi, poi anche le altre</string>
     <string name="overlay_area_use">%1$d · Tocca per usarla</string>
     <string name="overlay_area_add">%1$d · Tocca per aggiungerla</string>
-    <string name="overlay_area_taken">✓ %1$d · Presa</string>
-    <string name="overlay_area_taken_plain">✓ Presa</string>
     <plurals name="overlay_areas_count">
         <item quantity="one">%1$d area</item>
         <item quantity="other">%1$d aree</item>
@@ -301,6 +299,7 @@
     <string name="overlay_areas_black_hint">Questa app non lascia catturare lo schermo. Prova in un altro punto.</string>
     <string name="overlay_pin">Fissa quest\'area e scegline un\'altra</string>
     <string name="overlay_unpin">Togli quest\'area</string>
+    <string name="overlay_pin_edit">Risistema quest\'area</string>
     <string name="preview_batch_position">%1$d di %2$d</string>
     <string name="preview_batch_skip">Salta</string>
     <string name="overlay_areas_searching">Cerco video e immagini…</string>

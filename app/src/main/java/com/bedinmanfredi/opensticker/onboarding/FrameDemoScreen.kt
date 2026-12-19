@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -157,8 +158,9 @@ internal fun ChipIcon(@DrawableRes icon: Int) {
 }
 
 /**
- * A drawing of the overlay on top of another app: two pictures, the frame with its resize handle
- * on the first, the second already taken, and the toolbar saying that two areas go together.
+ * A drawing of the overlay on top of another app: two pictures, the frame on the first with its
+ * move and resize handles, the second already taken with its ✕, the rest of the page darkened,
+ * and the bar apart at the bottom saying that two areas go together.
  */
 @Composable
 private fun FakeCapture() {
@@ -166,63 +168,61 @@ private fun FakeCapture() {
     Box(
         Modifier
             .fillMaxWidth()
-            .height(250.dp)
-            .background(colors.outline, AppShapes.card),
+            .height(270.dp)
+            .background(colors.outline, AppShapes.card)
+            .clip(AppShapes.card),
         contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.size(width = 296.dp, height = 210.dp)) {
-            // Toolbar
-            Row(
-                Modifier.background(OverlayBar, AppShapes.button).padding(horizontal = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
+        // Darkened page
+        Box(Modifier.fillMaxSize().background(OverlayBar.copy(alpha = 0.45f)))
+        Box(Modifier.size(width = 296.dp, height = 240.dp)) {
+            // Move handle, on the frame's top-left corner
+            Box(
+                Modifier
+                    .offset(y = 4.dp)
+                    .size(32.dp)
+                    .background(OverlayBar, AppShapes.button),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    pluralStringResource(R.plurals.overlay_areas_count, 2, 2),
-                    style = AppType.bodySmall.copy(fontWeight = FontWeight.ExtraBold),
-                    color = OverlayBar,
-                    modifier = Modifier
-                        .padding(start = 6.dp, end = 4.dp)
-                        .background(Color.White, AppShapes.button)
-                        .padding(horizontal = 7.dp, vertical = 3.dp)
-                )
-                BarSlot { BarIcon(R.drawable.ic_move) }
-                BarSlot { BarIcon(R.drawable.ic_auto) }
-                BarSlot { BarIcon(R.drawable.ic_add) }
-                BarSlot { BarIcon(R.drawable.ic_photo) }
-                BarSlot { Box(Modifier.size(16.dp).background(LightColors.recording, AppShapes.round)) }
-                BarSlot { BarIcon(R.drawable.ic_close) }
+                BarIcon(R.drawable.ic_move)
             }
             // First picture, under the frame
             Box(
                 Modifier
-                    .offset(y = 60.dp)
+                    .offset(y = 40.dp)
                     .size(120.dp)
                     .background(FakeVideo)
                     .border(3.dp, LightColors.primary)
             )
-            // Second picture, already taken
+            // Second picture, already taken, with its ✕
             Box(
                 Modifier
-                    .offset(x = 160.dp, y = 60.dp)
+                    .offset(x = 160.dp, y = 40.dp)
                     .size(120.dp)
                     .background(FakeVideo)
                     .background(LightColors.primary.copy(alpha = 0.22f))
-                    .border(3.dp, LightColors.primary),
-                contentAlignment = Alignment.Center
+                    .border(3.dp, LightColors.primary)
             ) {
-                Text(
-                    stringResource(R.string.overlay_area_taken, 2),
-                    style = AppType.bodySmall.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
-                    modifier = Modifier
-                        .background(LightColors.primary, AppShapes.button)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                )
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .size(26.dp)
+                        .background(LightColors.primary, AppShapes.round),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = Color.White
+                    )
+                }
             }
             // Resize handle on the bottom-right corner of the frame
             Box(
                 Modifier
-                    .offset(x = 104.dp, y = 164.dp)
+                    .offset(x = 104.dp, y = 144.dp)
                     .size(32.dp)
                     .background(Color.White, AppShapes.round)
                     .border(1.dp, LightColors.outline, AppShapes.round),
@@ -234,6 +234,29 @@ private fun FakeCapture() {
                     modifier = Modifier.size(18.dp),
                     tint = OverlayBar
                 )
+            }
+            // The bar, apart at the bottom
+            Row(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .background(OverlayBar, AppShapes.button)
+                    .padding(horizontal = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    pluralStringResource(R.plurals.overlay_areas_count, 2, 2),
+                    style = AppType.bodySmall.copy(fontWeight = FontWeight.ExtraBold),
+                    color = OverlayBar,
+                    modifier = Modifier
+                        .padding(start = 6.dp, end = 4.dp)
+                        .background(Color.White, AppShapes.button)
+                        .padding(horizontal = 7.dp, vertical = 3.dp)
+                )
+                BarSlot { BarIcon(R.drawable.ic_auto) }
+                BarSlot { BarIcon(R.drawable.ic_add) }
+                BarSlot { BarIcon(R.drawable.ic_photo) }
+                BarSlot { Box(Modifier.size(16.dp).background(LightColors.recording, AppShapes.round)) }
+                BarSlot { BarIcon(R.drawable.ic_close) }
             }
         }
     }
