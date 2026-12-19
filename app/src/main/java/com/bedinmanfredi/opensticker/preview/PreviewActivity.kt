@@ -30,7 +30,9 @@ class PreviewActivity : ComponentActivity() {
             finish()
             return
         }
-        // PreviewViewModel reads EXTRA_PATH from its SavedStateHandle (filled from the intent extras).
-        setContent { AppTheme { PreviewScreen(onBack = ::finish) } }
+        // PreviewBatchViewModel reads the extras from its SavedStateHandle; each capture gets its own
+        // PreviewViewModel with its path.
+        val fresh = intent.getBooleanExtra(EXTRA_FRESH, false)
+        setContent { AppTheme { PreviewHost(onClose = ::finish, fresh = fresh) } }
     }
 }

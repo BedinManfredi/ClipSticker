@@ -170,7 +170,7 @@
     <string name="tour_preview_sound_title">Suono</string>
     <string name="tour_preview_sound_text">L\'altoparlante accende o spegne il suono. Con «Cambia suono» ne metti un altro: una canzone dal telefono o la tua voce.</string>
     <string name="tour_preview_batch_title">Più sticker in fila</string>
-    <string name="tour_preview_batch_text">Se hai preso più aree insieme, le trovi in fila in alto. Le sistemi una alla volta; quelle che non ti piacciono le salti.</string>
+    <string name="tour_preview_batch_text">Se hai preso più aree insieme, le trovi in fila in alto. Le sistemi una alla volta e scegli il pacchetto di ognuna. Quelle che non ti piacciono le scarti. Alla fine le crei tutte insieme.</string>
     <string name="tour_preview_actions_title">Crea sticker</string>
     <string name="tour_preview_actions_text">Lo mette in un pacchetto, pronto per WhatsApp. «Salva video» invece lo mette nella galleria del telefono.</string>
     <string name="tour_pack_title">I tuoi sticker</string>
@@ -302,7 +302,26 @@
     <string name="overlay_pin_edit">Risistema quest\'area</string>
     <string name="overlay_frame_drop">Togli la cornice</string>
     <string name="preview_batch_position">%1$d di %2$d</string>
-    <string name="preview_batch_skip">Salta</string>
+    <string name="preview_next">Avanti</string>
+    <string name="preview_discard">Scarta</string>
+    <string name="preview_discard_title">Scartare questa?</string>
+    <string name="preview_discard_text">Non diventa uno sticker e viene cancellata dal telefono.</string>
+    <string name="preview_pack_label">Va in questo pacchetto</string>
+    <string name="preview_pack_none">Nessun pacchetto scelto</string>
+    <string name="preview_pack_change">Cambia</string>
+    <string name="chooser_confirm">Usa questo pacchetto</string>
+    <string name="summary_title">Pronti da creare</string>
+    <string name="summary_text">Ecco cosa diventa sticker. Ognuno va nel suo pacchetto: tocca «Cambia» per spostarlo, o tocca lo sticker per sistemarlo ancora.</string>
+    <string name="summary_item">Sticker %1$d</string>
+    <string name="summary_in_pack">nel pacchetto %1$s</string>
+    <plurals name="preview_create_count">
+        <item quantity="one">Crea %1$d sticker</item>
+        <item quantity="other">Crea %1$d sticker</item>
+    </plurals>
+    <plurals name="preview_stickers_made">
+        <item quantity="one">%1$d sticker creato</item>
+        <item quantity="other">%1$d sticker creati</item>
+    </plurals>
     <string name="overlay_areas_searching">Cerco video e immagini…</string>
     <string name="overlay_areas_searching_hint">Un attimo. Intanto puoi fare a mano.</string>
     <string name="overlay_areas_none">Niente trovato</string>

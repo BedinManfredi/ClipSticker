@@ -177,7 +177,7 @@
     <string name="tour_preview_sound_title">Sound</string>
     <string name="tour_preview_sound_text">The speaker turns the sound on or off. With «Change sound» you put in another: a song from your phone or your own voice.</string>
     <string name="tour_preview_batch_title">Several stickers in a row</string>
-    <string name="tour_preview_batch_text">If you took several areas together, they are lined up at the top. You fix them one at a time; the ones you do not like, you skip.</string>
+    <string name="tour_preview_batch_text">If you took several areas together, they are lined up at the top. You fix them one at a time and pick the pack of each. The ones you do not like, you discard. At the end you create them all together.</string>
     <string name="tour_preview_actions_title">Create sticker</string>
     <string name="tour_preview_actions_text">Puts it in a pack, ready for WhatsApp. «Save video» puts it in your phone\'s gallery instead.</string>
     <string name="tour_pack_title">Your stickers</string>
@@ -309,7 +309,26 @@
     <string name="overlay_pin_edit">Adjust this area again</string>
     <string name="overlay_frame_drop">Remove the frame</string>
     <string name="preview_batch_position">%1$d of %2$d</string>
-    <string name="preview_batch_skip">Skip</string>
+    <string name="preview_next">Next</string>
+    <string name="preview_discard">Discard</string>
+    <string name="preview_discard_title">Discard this one?</string>
+    <string name="preview_discard_text">It will not become a sticker and is deleted from the phone.</string>
+    <string name="preview_pack_label">Goes into this pack</string>
+    <string name="preview_pack_none">No pack chosen</string>
+    <string name="preview_pack_change">Change</string>
+    <string name="chooser_confirm">Use this pack</string>
+    <string name="summary_title">Ready to create</string>
+    <string name="summary_text">Here is what becomes a sticker. Each one goes into its own pack: tap "Change" to move it, or tap the sticker to fix it again.</string>
+    <string name="summary_item">Sticker %1$d</string>
+    <string name="summary_in_pack">in the pack %1$s</string>
+    <plurals name="preview_create_count">
+        <item quantity="one">Create %1$d sticker</item>
+        <item quantity="other">Create %1$d stickers</item>
+    </plurals>
+    <plurals name="preview_stickers_made">
+        <item quantity="one">%1$d sticker created</item>
+        <item quantity="other">%1$d stickers created</item>
+    </plurals>
     <string name="overlay_areas_searching">Looking for videos and pictures…</string>
     <string name="overlay_areas_searching_hint">Just a moment. You can do it by hand meanwhile.</string>
     <string name="overlay_areas_none">Nothing found</string>

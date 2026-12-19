@@ -52,8 +52,6 @@ data class PreviewUiState(
     /** Small frames of the recording, drawn along the strip. */
     val stripFrames: List<Bitmap> = emptyList(),
     val startMs: Long = 0L,
-    /** Recordings made together with this one (several areas at once), this one included; empty otherwise. */
-    val batch: List<File> = emptyList(),
     /** How the video or picture is placed in the square of the sticker. */
     val framing: Framing = Framing(),
     /** Width over height of the video or picture. */
@@ -86,8 +84,8 @@ data class PreviewUiState(
     val busy: Boolean = false,
     val progress: Float = 0f,
     val message: UiText? = null,
-    /** Pack that has just received the sticker: the screen moves on to it. */
-    val createdIn: StickerPack? = null,
+    /** Pack that will receive the sticker, or null while none can. */
+    val pack: StickerPack? = null,
     /** Packs offered by the "Which pack?" sheet, or null when the sheet is closed. */
     val packChoices: List<PackChoice>? = null,
     val selectedPackId: String? = null,
@@ -147,17 +145,18 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
     init {
         val durationMs = recordings.durationMs(file)
         val windowMs = min(durationMs, StickerMaker.MAX_DURATION_MS)
-        val batch = savedStateHandle.get<Array<String>>(PreviewActivity.EXTRA_BATCH)
-            ?.map(::File)
-            ?.filter { it.exists() }
-            .orEmpty()
         _uiState.value = PreviewUiState(
-            batch = if (batch.size > 1 && file in batch) batch else emptyList(),
             isPhoto = isPhoto,
             durationMs = durationMs,
             windowMs = windowMs,
             maxStartMs = (durationMs - windowMs).coerceAtLeast(0L)
         )
+        viewModelScope.launch {
+            val choices = loadPackChoices()
+            val preferred = settings.lastPackId.first()
+            val pack = (choices.firstOrNull { it.pack.id == preferred && !it.full } ?: choices.firstOrNull { !it.full })
+            _uiState.update { if (it.pack == null) it.copy(pack = pack?.pack) else it }
+        }
         viewModelScope.launch {
             val aspect = withContext(Dispatchers.IO) { recordings.aspect(file) }
             _uiState.update { it.copy(mediaAspect = aspect) }
@@ -248,8 +247,8 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
         const val WAVEFORM_BARS = 48
         const val PEAK_STEP_MS = 50L
         const val MIC_LEVEL_MS = 100L
-        const val PICKED_SOUND_FILE = "sound_picked"
-        const val MIC_SOUND_FILE = "sound_mic.wav"
+        const val PICKED_SOUND_FILE = "sound_picked_"
+        const val MIC_SOUND_FILE = "sound_mic_"
         const val MIN_SECTION_MS = 500L
     }
 
@@ -273,7 +272,7 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
             val app = getApplication<Application>()
             val picked = withContext(Dispatchers.IO) {
                 try {
-                    val copy = File(app.cacheDir, PICKED_SOUND_FILE)
+                    val copy = File(app.cacheDir, PICKED_SOUND_FILE + file.nameWithoutExtension)
                     app.contentResolver.openInputStream(uri)?.use { input ->
                         copy.outputStream().use { input.copyTo(it) }
                     } ?: return@withContext null
@@ -329,7 +328,7 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
     /** Starts recording from the microphone. The permission has been granted by now. */
     fun startMic() {
         if (micRecorder != null || _uiState.value.busy) return
-        val file = File(getApplication<Application>().cacheDir, MIC_SOUND_FILE)
+        val file = File(getApplication<Application>().cacheDir, "$MIC_SOUND_FILE${this.file.nameWithoutExtension}.wav")
         val recorder = MicRecorder(
             out = file,
             onLevel = { level ->
@@ -353,7 +352,7 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
     fun stopMic() {
         val recorder = micRecorder ?: return
         micRecorder = null
-        val file = File(getApplication<Application>().cacheDir, MIC_SOUND_FILE)
+        val file = File(getApplication<Application>().cacheDir, "$MIC_SOUND_FILE${this.file.nameWithoutExtension}.wav")
         viewModelScope.launch {
             _uiState.update { it.copy(mic = null, soundLoading = true) }
             val saved = withContext(Dispatchers.IO) { recorder.stop() }
@@ -420,10 +419,10 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
         }
     }
 
-    /** Opens the "Which pack?" sheet, preselecting the pack used last time when it still has room. */
+    /** Opens the "Which pack?" sheet on the pack chosen so far, or the one used last time. */
     fun choosePack() {
         if (_uiState.value.busy) return
-        viewModelScope.launch { loadChoices(preferredId = settings.lastPackId.first()) }
+        viewModelScope.launch { loadChoices(preferredId = _uiState.value.pack?.id ?: settings.lastPackId.first()) }
     }
 
     fun selectPack(id: String) {
@@ -434,6 +433,15 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
         _uiState.update { it.copy(packChoices = null) }
     }
 
+    /** The pack selected in the sheet becomes the one of this sticker. */
+    fun confirmPack() {
+        _uiState.update { state ->
+            val choice = state.packChoices?.firstOrNull { it.pack.id == state.selectedPackId && !it.full }
+                ?: return@update state
+            state.copy(pack = choice.pack, packChoices = null, message = null)
+        }
+    }
+
     /** Creates a pack from the sheet and selects it. */
     fun createPack(name: String) {
         viewModelScope.launch {
@@ -442,60 +450,64 @@ class PreviewViewModel(application: Application, savedStateHandle: SavedStateHan
         }
     }
 
+    /** Only packs that can take this kind of sticker: WhatsApp does not accept mixed packs. */
+    private suspend fun loadPackChoices(): List<PackChoice> = withContext(Dispatchers.IO) {
+        packs.packs()
+            .filter { it.animated == null || it.animated == !isPhoto }
+            .map { PackChoice(it, it.stickers.size, it.isFull) }
+    }
+
     private suspend fun loadChoices(preferredId: String?) {
-        val choices = withContext(Dispatchers.IO) {
-            // Only packs that can take this kind of sticker: WhatsApp does not accept mixed packs.
-            packs.packs()
-                .filter { it.animated == null || it.animated == !isPhoto }
-                .map { PackChoice(it, it.stickers.size, it.isFull) }
-        }
+        val choices = loadPackChoices()
         val selected = choices.firstOrNull { it.pack.id == preferredId && !it.full }
             ?: choices.firstOrNull { !it.full }
         _uiState.update { it.copy(packChoices = choices, selectedPackId = selected?.pack?.id) }
     }
 
-    /** Creates the sticker in the pack selected in the sheet. */
-    fun generateSticker() {
-        val current = _uiState.value
-        val packId = current.selectedPackId
-        if (current.busy || packId == null) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(busy = true, progress = 0f, message = null, packChoices = null) }
-            try {
-                val result = withContext(Dispatchers.Default) {
-                    val endMs = current.startMs + current.windowMs
-                    val custom = current.customSound
-                    val soundClip = when {
-                        !current.soundOn -> null
-                        custom != null -> StickerSound.Clip(
-                            custom.file,
-                            current.customStartMs,
-                            current.customStartMs + current.customLengthMs,
-                            current.customOffsetMs
-                        )
-                        current.waveform != null -> StickerSound.Clip(file, current.startMs, endMs)
-                        else -> null
-                    }
-                    if (isPhoto) return@withContext stickerMaker.makeStill(file, packId, soundClip, current.framing)
-                    stickerMaker.make(file, current.startMs, endMs, packId, soundClip, current.framing) { progress ->
-                        _uiState.update { it.copy(progress = progress) }
-                    }
-                }
-                val pack = result.pack
-                settings.setLastPackId(pack.id)
-                // Stays busy: the screen is about to leave for the pack.
-                _uiState.update { it.copy(createdIn = pack, soundLost = result.soundLost) }
-            } catch (e: StickerException) {
-                val message = when (e.reason) {
-                    StickerException.Reason.TOO_HEAVY -> R.string.preview_error_too_heavy
-                    StickerException.Reason.NO_FRAMES -> R.string.preview_error_no_frames
-                    StickerException.Reason.PACK_UNAVAILABLE -> R.string.preview_error_pack
-                }
-                _uiState.update { it.copy(busy = false, message = UiText(message)) }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(busy = false, message = UiText(R.string.preview_error_generic)) }
-            }
+    /** Shows the work on this sticker: [progress] while it is being made, null once done or failed. */
+    fun setCreating(progress: Float?) {
+        _uiState.update {
+            if (progress == null) it.copy(busy = false) else it.copy(busy = true, progress = progress, message = null)
         }
+    }
+
+    /** Shows why this sticker could not be made. */
+    fun showFailure(error: Exception) {
+        val message = when ((error as? StickerException)?.reason) {
+            StickerException.Reason.TOO_HEAVY -> R.string.preview_error_too_heavy
+            StickerException.Reason.NO_FRAMES -> R.string.preview_error_no_frames
+            StickerException.Reason.PACK_UNAVAILABLE -> R.string.preview_error_pack
+            null -> R.string.preview_error_generic
+        }
+        _uiState.update { it.copy(busy = false, message = UiText(message)) }
+    }
+
+    /**
+     * Makes the sticker into its pack, as set on screen. Throws [StickerException] or any other
+     * error when it cannot be made.
+     */
+    suspend fun makeSticker(onProgress: (Float) -> Unit): StickerMaker.Result {
+        val current = _uiState.value
+        val packId = checkNotNull(current.pack?.id)
+        val result = withContext(Dispatchers.Default) {
+            val endMs = current.startMs + current.windowMs
+            val custom = current.customSound
+            val soundClip = when {
+                !current.soundOn -> null
+                custom != null -> StickerSound.Clip(
+                    custom.file,
+                    current.customStartMs,
+                    current.customStartMs + current.customLengthMs,
+                    current.customOffsetMs
+                )
+                current.waveform != null -> StickerSound.Clip(file, current.startMs, endMs)
+                else -> null
+            }
+            if (isPhoto) return@withContext stickerMaker.makeStill(file, packId, soundClip, current.framing)
+            stickerMaker.make(file, current.startMs, endMs, packId, soundClip, current.framing, onProgress)
+        }
+        settings.setLastPackId(result.pack.id)
+        return result
     }
 
     fun hasGalleryCopy(): Boolean = recordings.hasGalleryCopy(file)

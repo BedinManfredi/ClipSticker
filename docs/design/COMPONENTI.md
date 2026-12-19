@@ -9,6 +9,7 @@ Catalogo dei pezzi riutilizzabili. **Regola:** le schermate si compongono solo c
 | **Primario** | Pieno `primary`, testo bianco, raggio 8, altezza ≥ 48 | L'azione principale. **Uno solo per schermata** |
 | **Secondario** | Trasparente, bordo 2 dp `primary`, testo `primary` | Azioni alternative (es. "Aggiungi a WhatsApp") |
 | **Testo** | Solo testo `primary` | Azioni minori ("Più tardi", "Salta", "Apri", "Elimina") |
+| **Secondario di scarto** | Come il secondario, bordo e testo `danger` | Buttare via quello che si sta guardando ("Scarta" nell'anteprima), sempre con conferma |
 
 Il pulsante che avvia una registrazione mostra il pallino `recording` prima del testo.
 

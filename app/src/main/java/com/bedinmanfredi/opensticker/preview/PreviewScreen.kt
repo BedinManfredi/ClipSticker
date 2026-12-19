@@ -1,13 +1,11 @@
 package com.bedinmanfredi.opensticker.preview
 
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.SurfaceTexture
 import android.media.MediaPlayer
 import android.view.Surface
 import android.view.TextureView
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,25 +56,22 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bedinmanfredi.opensticker.R
-import com.bedinmanfredi.opensticker.packs.PackActivity
-import com.bedinmanfredi.opensticker.recordings.DeleteRecordingDialog
 import com.bedinmanfredi.opensticker.sticker.Framing
 import com.bedinmanfredi.opensticker.sticker.StickerMaker
+import com.bedinmanfredi.opensticker.sticker.StickerPack
 import com.bedinmanfredi.opensticker.sticker.StickerPackRepository
 import com.bedinmanfredi.opensticker.ui.components.AppCard
+import com.bedinmanfredi.opensticker.ui.components.AppDialog
 import com.bedinmanfredi.opensticker.ui.components.FileImage
-import com.bedinmanfredi.opensticker.ui.components.IconAction
+import com.bedinmanfredi.opensticker.ui.components.ListRow
 import com.bedinmanfredi.opensticker.ui.components.PrimaryButton
 import com.bedinmanfredi.opensticker.ui.components.ProgressBar
 import com.bedinmanfredi.opensticker.ui.components.ScreenHeader
@@ -84,7 +79,6 @@ import com.bedinmanfredi.opensticker.ui.components.SecondaryButton
 import com.bedinmanfredi.opensticker.ui.components.SectionHeader
 import com.bedinmanfredi.opensticker.ui.components.SegmentedControl
 import com.bedinmanfredi.opensticker.ui.components.TextAction
-import com.bedinmanfredi.opensticker.ui.components.TextFieldDialog
 import com.bedinmanfredi.opensticker.ui.theme.AppShapes
 import com.bedinmanfredi.opensticker.ui.theme.AppTheme
 import com.bedinmanfredi.opensticker.ui.theme.AppType
@@ -97,64 +91,29 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun seconds(ms: Long): String = stringResource(R.string.format_seconds, ms / 1000f)
 
+/**
+ * One capture to fix before it becomes a sticker. [batch] holds all the captures taken together
+ * (just this one when it was taken alone); [onPrimary] goes on to the next one, or creates.
+ */
 @Composable
-fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel()) {
-    val context = LocalContext.current
+fun PreviewScreen(
+    viewModel: PreviewViewModel,
+    batch: List<File>,
+    loadThumbnail: (File) -> Bitmap?,
+    enabled: Boolean,
+    onOpen: (File) -> Unit,
+    onPrimary: () -> Unit,
+    onBack: () -> Unit
+) {
     val colors = AppTheme.colors
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var videoView by remember { mutableStateOf<VideoPlayback?>(null) }
 
     // Where the playback is, for the cursor on the strip.
     var positionMs by remember { mutableLongStateOf(0L) }
-    var confirmDelete by remember { mutableStateOf(false) }
-    var namingPack by remember { mutableStateOf(false) }
-
-    // A black capture being thrown away, and the one made together with it to show next, if any.
-    var discarding by remember { mutableStateOf(false) }
-    var afterDiscard by remember { mutableStateOf<File?>(null) }
-
-    /** Shows another of the recordings made together, in place of this one. */
-    fun openInBatch(file: File) {
-        val remaining = state.batch.filter { it.exists() }.map { it.path }.toTypedArray()
-        context.startActivity(
-            Intent(context, PreviewActivity::class.java)
-                .putExtra(PreviewActivity.EXTRA_PATH, file.path)
-                .putExtra(PreviewActivity.EXTRA_BATCH, remaining)
-                .putExtra(PreviewActivity.EXTRA_FRESH, true)
-        )
-        onBack()
-    }
-
-    LaunchedEffect(state.deleted) {
-        if (!state.deleted) return@LaunchedEffect
-        // A recording deleted from a batch: the others made with it still have to be seen,
-        // the next one first, otherwise the closest one before it.
-        val target = if (discarding) {
-            afterDiscard
-        } else {
-            val index = state.batch.indexOf(viewModel.file)
-            state.batch.drop(index + 1).firstOrNull { it.exists() }
-                ?: state.batch.take(index.coerceAtLeast(0)).lastOrNull { it.exists() }
-        }
-        target?.let(::openInBatch) ?: onBack()
-    }
-
-    // Once the sticker exists there is nothing left to do here: on to the pack that holds it.
-    LaunchedEffect(state.createdIn) {
-        val pack = state.createdIn ?: return@LaunchedEffect
-        val added = if (state.soundLost) R.string.preview_sticker_added_silent else R.string.preview_sticker_added
-        Toast.makeText(context, context.getString(added, pack.name), Toast.LENGTH_LONG).show()
-        // Recorded together with others: on to the next one; the pack comes after the last.
-        val next = state.batch.getOrNull(state.batch.indexOf(viewModel.file) + 1)
-        if (next != null) {
-            openInBatch(next)
-        } else {
-            context.startActivity(
-                Intent(context, PackActivity::class.java).putExtra(PackActivity.EXTRA_PACK_ID, pack.id)
-            )
-            onBack()
-        }
-    }
+    var confirmDiscard by remember { mutableStateOf(false) }
+    val inBatch = batch.size > 1
+    val idle = enabled && !state.busy
 
     // A sound brought in by the user plays over the video (or the photo) instead of the recorded one.
     val custom = state.customSound
@@ -265,21 +224,15 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                 .padding(Spacing.l),
             verticalArrangement = Arrangement.spacedBy(Spacing.l)
         ) {
-            ScreenHeader(title = stringResource(R.string.preview_title), onBack = onBack) {
-                IconAction(
-                    painter = painterResource(R.drawable.ic_delete),
-                    contentDescription = stringResource(R.string.preview_delete),
-                    onClick = { confirmDelete = true }
-                )
-            }
+            ScreenHeader(title = stringResource(R.string.preview_title), onBack = onBack)
 
-            if (state.batch.isNotEmpty()) {
+            if (inBatch) {
                 BatchRow(
-                    batch = state.batch,
+                    batch = batch,
                     current = viewModel.file,
-                    loadThumbnail = viewModel::thumbnail,
-                    enabled = !state.busy,
-                    onOpen = ::openInBatch
+                    loadThumbnail = loadThumbnail,
+                    enabled = idle,
+                    onOpen = onOpen
                 )
             }
 
@@ -311,15 +264,10 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
                 }
             }
             if (state.blackCapture) {
-                val next = state.batch.getOrNull(state.batch.indexOf(viewModel.file) + 1)
                 BlackCaptureNotice(
-                    inBatch = next != null,
-                    enabled = !state.busy && !discarding,
-                    onRetry = {
-                        discarding = true
-                        afterDiscard = next
-                        viewModel.deleteRecording(alsoFromGallery = false)
-                    },
+                    inBatch = inBatch,
+                    enabled = idle,
+                    onRetry = { viewModel.deleteRecording(alsoFromGallery = false) },
                     onKeep = viewModel::keepBlackCapture
                 )
             }
@@ -351,67 +299,74 @@ fun PreviewScreen(onBack: () -> Unit, viewModel: PreviewViewModel = viewModel())
             }
 
             if (!state.blackCapture) {
+                PackRow(pack = state.pack, enabled = idle, onChange = viewModel::choosePack)
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                        SecondaryButton(
+                            text = stringResource(R.string.preview_discard),
+                            onClick = { confirmDiscard = true },
+                            enabled = idle,
+                            discard = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        SecondaryButton(
+                            text = stringResource(
+                                if (state.isPhoto) R.string.preview_save_photo else R.string.preview_save_video
+                            ),
+                            onClick = viewModel::saveVideo,
+                            enabled = idle,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                     PrimaryButton(
-                        text = stringResource(R.string.preview_create_sticker),
-                        onClick = viewModel::choosePack,
-                        enabled = !state.busy
-                    )
-                    SecondaryButton(
-                        text = stringResource(
-                            if (state.isPhoto) R.string.preview_save_photo else R.string.preview_save_video
-                        ),
-                        onClick = viewModel::saveVideo,
-                        enabled = !state.busy
+                        text = stringResource(if (inBatch) R.string.preview_next else R.string.preview_create_sticker),
+                        onClick = onPrimary,
+                        enabled = idle
                     )
                 }
             }
         }
     }
 
-    if (confirmDelete) {
-        DeleteRecordingDialog(
-            hasGalleryCopy = remember { viewModel.hasGalleryCopy() },
-            onDelete = { alsoFromGallery ->
-                confirmDelete = false
-                viewModel.deleteRecording(alsoFromGallery)
-            },
-            onDismiss = { confirmDelete = false }
-        )
-    }
-
-    val choices = state.packChoices
-    if (choices != null && !namingPack) {
-        PackChooserSheet(
-            choices = choices,
-            selectedId = state.selectedPackId,
-            onSelect = viewModel::selectPack,
-            onNewPack = { namingPack = true },
-            onConfirm = viewModel::generateSticker,
-            onDismiss = viewModel::dismissPackChoice
-        )
-    }
-    if (namingPack) {
-        TextFieldDialog(
-            title = stringResource(R.string.packs_new),
-            initialValue = "",
-            placeholder = stringResource(R.string.packs_name_hint),
-            maxLength = StickerPackRepository.MAX_NAME_LENGTH,
-            confirmLabel = stringResource(R.string.packs_create),
-            onConfirm = { name ->
-                viewModel.createPack(name)
-                namingPack = false
+    if (confirmDiscard) {
+        AppDialog(
+            title = stringResource(R.string.preview_discard_title),
+            text = stringResource(R.string.preview_discard_text),
+            confirmLabel = stringResource(R.string.preview_discard),
+            onConfirm = {
+                confirmDiscard = false
+                viewModel.deleteRecording(alsoFromGallery = false)
             },
             dismissLabel = stringResource(R.string.common_cancel),
-            onDismiss = { namingPack = false }
+            onDismiss = { confirmDiscard = false },
+            secondaryLabel = if (remember { viewModel.hasGalleryCopy() }) {
+                stringResource(R.string.recording_delete_gallery)
+            } else {
+                null
+            },
+            onSecondary = {
+                confirmDiscard = false
+                viewModel.deleteRecording(alsoFromGallery = true)
+            }
         )
     }
 }
 
-/**
- * The recordings made together (several areas at once): which one is on show, a tap to go to
- * another, and "Skip" to move on without making a sticker of this one.
- */
+/** The pack that will receive the sticker, with the way to pick another. */
+@Composable
+private fun PackRow(pack: StickerPack?, enabled: Boolean, onChange: () -> Unit) {
+    AppCard(contentPadding = Spacing.s) {
+        ListRow(
+            title = pack?.name ?: stringResource(R.string.preview_pack_none),
+            detail = stringResource(R.string.preview_pack_label),
+            modifier = Modifier.padding(start = Spacing.s),
+            trailing = {
+                TextAction(text = stringResource(R.string.preview_pack_change), onClick = onChange, enabled = enabled)
+            }
+        )
+    }
+}
+
 /** In place of the usual controls when a capture came out all black. */
 @Composable
 private fun BlackCaptureNotice(inBatch: Boolean, enabled: Boolean, onRetry: () -> Unit, onKeep: () -> Unit) {
@@ -442,6 +397,7 @@ private fun BlackCaptureNotice(inBatch: Boolean, enabled: Boolean, onRetry: () -
     }
 }
 
+/** The captures taken together: which one is on show, and a tap to go to another. */
 @Composable
 private fun BatchRow(
     batch: List<File>,
@@ -482,13 +438,6 @@ private fun BatchRow(
             color = colors.onSurfaceVariant,
             modifier = Modifier.weight(1f).padding(start = Spacing.s)
         )
-        batch.getOrNull(index + 1)?.let { next ->
-            TextAction(
-                text = stringResource(R.string.preview_batch_skip),
-                onClick = { onOpen(next) },
-                enabled = enabled
-            )
-        }
     }
 }
 
@@ -710,10 +659,10 @@ private fun SectionRange(state: PreviewUiState, viewModel: PreviewViewModel, pos
     }
 }
 
-/** Bottom sheet asking which pack receives the new sticker. */
+/** Bottom sheet asking which pack receives the sticker. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PackChooserSheet(
+internal fun PackChooserSheet(
     choices: List<PackChoice>,
     selectedId: String?,
     onSelect: (String) -> Unit,
@@ -788,7 +737,7 @@ private fun PackChooserSheet(
             }
             TextAction(text = stringResource(R.string.packs_new), onClick = onNewPack)
             PrimaryButton(
-                text = stringResource(R.string.preview_create_sticker),
+                text = stringResource(R.string.chooser_confirm),
                 onClick = onConfirm,
                 enabled = selectedId != null
             )

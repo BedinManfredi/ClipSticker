@@ -61,18 +61,25 @@ fun PrimaryButton(
     }
 }
 
-/** Alternative actions, outlined. */
+/** Alternative actions, outlined. [discard] paints it for throwing away what is on screen. */
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun SecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    discard: Boolean = false
+) {
     val colors = AppTheme.colors
+    val tint = if (discard) colors.danger else colors.accent
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = Sizes.minTouchTarget),
         shape = AppShapes.button,
-        border = BorderStroke(Sizes.buttonBorder, if (enabled) colors.accent else colors.outline),
+        border = BorderStroke(Sizes.buttonBorder, if (enabled) tint else colors.outline),
         colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = colors.accent,
+            contentColor = tint,
             disabledContentColor = colors.onSurfaceVariant
         ),
         contentPadding = PaddingValues(12.dp)

@@ -19,7 +19,9 @@ data class AppColors(
     val onBackground: Color,
     val onSurfaceVariant: Color,
     /** Recording state only: dot, frame, counter. */
-    val recording: Color
+    val recording: Color,
+    /** Actions that throw something away for good ("Discard"). */
+    val danger: Color
 )
 
 val LightColors = AppColors(
@@ -32,7 +34,8 @@ val LightColors = AppColors(
     outline = Color(0xFFE4E4DE),
     onBackground = Color(0xFF111111),
     onSurfaceVariant = Color(0xFF45453F),
-    recording = Color(0xFFFF5A5F)
+    recording = Color(0xFFFF5A5F),
+    danger = Color(0xFFC62828)
 )
 
 val DarkColors = AppColors(
@@ -45,7 +48,8 @@ val DarkColors = AppColors(
     outline = Color(0xFF2A2D36),
     onBackground = Color(0xFFF4F4F1),
     onSurfaceVariant = Color(0xFFA9ABB3),
-    recording = Color(0xFFFF5A5F)
+    recording = Color(0xFFFF5A5F),
+    danger = Color(0xFFFF8A80)
 )
 
 val LocalAppColors = staticCompositionLocalOf { LightColors }

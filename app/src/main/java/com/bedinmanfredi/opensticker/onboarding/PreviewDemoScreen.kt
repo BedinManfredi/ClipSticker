@@ -108,7 +108,7 @@ private fun FakePreview() {
             Box(Modifier.weight(1f))
             Text(
                 stringResource(R.string.preview_batch_position, 1, 2) + " · " +
-                    stringResource(R.string.preview_batch_skip),
+                    stringResource(R.string.preview_next),
                 style = AppType.bodySmall.copy(fontWeight = FontWeight.Bold),
                 color = colors.onSurfaceVariant
             )

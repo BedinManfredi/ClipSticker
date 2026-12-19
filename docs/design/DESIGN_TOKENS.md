@@ -16,6 +16,7 @@ Valori base dell'interfaccia. **Regola:** nelle schermate non si scrivono mai co
 | `onBackground` | `#111111` | `#F4F4F1` | Testo principale |
 | `onSurfaceVariant` | `#45453F` | `#A9ABB3` | Testo secondario e descrizioni |
 | `recording` | `#FF5A5F` | `#FF5A5F` | Solo stato di registrazione (pallino, cornice, contatore) |
+| `danger` | `#C62828` | `#FF8A80` | Solo azioni che buttano via qualcosa per sempre ("Scarta") |
 
 - Entrambe le versioni sono approvate nei mockup (17/12/2026).
 - Il testo deve avere contrasto almeno 4,5:1 sul suo fondo.
