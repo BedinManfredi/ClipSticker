@@ -242,6 +242,13 @@ class OverlayController(
     /** Outlines of the areas being recorded, when they are fixed (several of them). */
     private val recordingViews = ArrayList<View>()
     private var fixedRecording = false
+    private val recordingAreas = ArrayList<Rect>()
+
+    /** True when the frame was put away with its ✕: only the taken areas will be recorded. */
+    private var frameDropped = false
+
+    /** True while a finger is moving or resizing the frame: the veil waits for it to stop. */
+    private var dragging = false
 
     private val handler = Handler(Looper.getMainLooper())
     private var recordingStartMs = 0L
@@ -266,6 +273,21 @@ class OverlayController(
             setStroke(dp(1), 0xFFE4E4DE.toInt())
         }
     }
+    /** The frame's own ✕, when areas are already taken: puts the frame away, keeping those. */
+    private val dropButton = iconButton(R.drawable.ic_close, Color.WHITE).apply {
+        val padding = dp(7)
+        setPadding(padding, padding, padding, padding)
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(selectingColor)
+        }
+        visibility = View.GONE
+    }
+    private val dropParams = params(touchable = true).apply {
+        width = dp(32)
+        height = dp(32)
+    }
+
     private val handleParams = params(touchable = true).apply {
         width = handleSize
         height = handleSize
@@ -297,6 +319,8 @@ class OverlayController(
         }
         pinButton.contentDescription = context.getString(R.string.overlay_pin)
         pinButton.setOnClickListener { pinFrame() }
+        dropButton.contentDescription = context.getString(R.string.overlay_frame_drop)
+        onTap(dropButton) { dropFrame() }
         closeButton.setOnClickListener { listener.onCloseClicked() }
         autoButton.contentDescription = context.getString(R.string.overlay_auto)
         autoButton.setOnClickListener { enterAutoMode() }
@@ -341,6 +365,7 @@ class OverlayController(
         wm.addView(moveButton, moveParams)
         wm.addView(toolbar, toolbarParams)
         wm.addView(handleView, handleParams)
+        wm.addView(dropButton, dropParams)
         shown = true
         layoutVeil()
     }
@@ -365,6 +390,7 @@ class OverlayController(
         if (pins.isEmpty()) return null
         val frame = Rect(rect)
         val taken = pins.map { it.area }
+        if (frameDropped) return taken
         val alreadyPinned = taken.any { overlapShare(frame, it) >= SAME_AREA_SHARE }
         return if (alreadyPinned) taken else taken + frame
     }
@@ -381,11 +407,42 @@ class OverlayController(
     /** The "+" button: pins the area under the frame and moves the frame a little aside, free for the next one. */
     private fun pinFrame() {
         if (!shown || recording || autoMode) return
+        if (frameDropped) {
+            // The frame comes back, next to the last area taken, free to be moved.
+            frameDropped = false
+            val last = pins.lastOrNull()?.area ?: Rect(rect)
+            setFrameWindowsVisible(true)
+            raiseFrameWindows()
+            setRect(clampMove(Rect(last).apply { offset(dp(24), dp(24)) }))
+            listener.onOverlayMoved()
+            return
+        }
         val area = Rect(rect)
         if (pins.any { overlapShare(area, it.area) >= SAME_AREA_SHARE }) return
         if (!pinCurrentFrame()) return
         raiseFrameWindows()
         setRect(clampMove(Rect(area).apply { offset(dp(24), dp(24)) }))
+        listener.onOverlayMoved()
+    }
+
+    /**
+     * The frame's ✕: the frame goes away and only the taken areas stay. A found area it was on
+     * goes back among those to take. "+" brings the frame back.
+     */
+    private fun dropFrame() {
+        if (!shown || recording || autoMode || frameDropped || pins.isEmpty()) return
+        val left = frameNumber
+        val leftArea = frameOrigin
+        if (left != null && leftArea != null && overlapShare(Rect(rect), leftArea) >= SAME_AREA_SHARE) {
+            addCandidate(left, leftArea)
+        }
+        frameNumber = null
+        frameOrigin = null
+        frameDropped = true
+        setFrameWindowsVisible(true)
+        refreshCandidateLabels()
+        raiseFrameWindows()
+        layoutWindows(update = true)
         listener.onOverlayMoved()
     }
 
@@ -452,6 +509,18 @@ class OverlayController(
         if (recording || pin !in pins) return
         removeViews(pin.views)
         pins.remove(pin)
+        if (frameDropped && pins.isEmpty()) {
+            // Nothing would be left: the frame comes back, on the area just removed.
+            frameDropped = false
+            frameNumber = pin.number
+            frameOrigin = Rect(pin.area)
+            setFrameWindowsVisible(true)
+            refreshCandidateLabels()
+            raiseFrameWindows()
+            setRect(Rect(pin.area))
+            listener.onOverlayMoved()
+            return
+        }
         pin.number?.let { addCandidate(it, pin.area) }
         raiseFrameWindows()
         layoutWindows(update = true)
@@ -471,6 +540,10 @@ class OverlayController(
         }
         removeViews(pin.views)
         pins.remove(pin)
+        if (frameDropped) {
+            frameDropped = false
+            setFrameWindowsVisible(true)
+        }
         frameNumber = pin.number
         frameOrigin = Rect(pin.area)
         refreshCandidateLabels()
@@ -582,12 +655,18 @@ class OverlayController(
     private fun takeCandidate(candidate: Candidate) {
         if (!shown || recording || candidate !in candidates) return
         val first = autoMode
-        if (!first && !pinCurrentFrame()) return
+        // A put-away frame is not an area: it just comes back, on the one tapped.
+        val wasDropped = frameDropped
+        if (!first && !wasDropped && !pinCurrentFrame()) return
         removeViews(candidate.views)
         candidates.remove(candidate)
         if (first) {
             autoMode = false
             hideSuggestions()
+            setFrameWindowsVisible(true)
+        }
+        if (wasDropped) {
+            frameDropped = false
             setFrameWindowsVisible(true)
         }
         frameNumber = candidate.number
@@ -605,7 +684,8 @@ class OverlayController(
             frameView to frameParams,
             moveButton to moveParams,
             toolbar to toolbarParams,
-            handleView to handleParams
+            handleView to handleParams,
+            dropButton to dropParams
         ).forEach { (view, p) ->
             try {
                 wm.removeViewImmediate(view)
@@ -644,6 +724,7 @@ class OverlayController(
         removeCandidates()
         frameNumber = null
         frameOrigin = null
+        frameDropped = false
         setFrameWindowsVisible(false)
         showSuggestionBar()
         setSuggestionTexts(R.string.overlay_areas_searching, R.string.overlay_areas_searching_hint)
@@ -755,10 +836,13 @@ class OverlayController(
 
     private fun setFrameWindowsVisible(visible: Boolean) {
         val visibility = if (visible) View.VISIBLE else View.GONE
-        frameView.visibility = visibility
-        moveButton.visibility = visibility
+        // A put-away frame stays away: only its bar comes back.
+        val frameVisibility = if (visible && !frameDropped) View.VISIBLE else View.GONE
+        frameView.visibility = frameVisibility
+        moveButton.visibility = frameVisibility
         toolbar.visibility = visibility
-        handleView.visibility = visibility
+        handleView.visibility = frameVisibility
+        updateDropButton()
         layoutVeil()
     }
 
@@ -849,6 +933,9 @@ class OverlayController(
         removeCandidates()
         recording = true
         fixedRecording = true
+        recordingAreas.clear()
+        recordingAreas += areas
+        dropButton.visibility = View.GONE
         countView.visibility = View.GONE
         frameView.visibility = View.GONE
         handleView.visibility = View.GONE
@@ -905,9 +992,12 @@ class OverlayController(
             } catch (_: Exception) {}
         }
         recordingViews.clear()
+        recordingAreas.clear()
         autoMode = false
+        frameDropped = false
+        dragging = false
         if (!shown) return
-        listOf(frameView, moveButton, toolbar, handleView).forEach { v ->
+        listOf(frameView, moveButton, toolbar, handleView, dropButton).forEach { v ->
             try {
                 wm.removeView(v)
             } catch (_: Exception) {}
@@ -941,6 +1031,7 @@ class OverlayController(
         recButton.contentDescription = context.getString(if (value) R.string.overlay_stop else R.string.overlay_record)
         closeButton.visibility = if (value) View.GONE else View.VISIBLE
         handleView.visibility = if (value) View.GONE else View.VISIBLE
+        updateDropButton()
         frameView.color = if (value) recordingColor else selectingColor
         setControlsColor(if (value) recordingColor else selectingColor)
         frameView.invalidate()
@@ -989,6 +1080,14 @@ class OverlayController(
         frameParams.width = r.width() + border * 2
         frameParams.height = r.height() + border * 2
 
+        // The frame's ✕ sits inside it, top right, like those of the taken areas.
+        val dropSize = dropParams.width
+        val inset = dp(8)
+        dropParams.x = (r.right - inset - dropSize).coerceIn(0, max(0, screenW - dropSize))
+        dropParams.y = max(r.top + inset, min(dp(40), r.bottom - inset - dropSize))
+            .coerceIn(0, max(0, screenH - dropSize))
+        updateDropButton()
+
         // While fixed areas are being recorded the bar stays where it was put, off the areas.
         if (fixedRecording) return
         val together = if (recording) 0 else manualAreas()?.size ?: 0
@@ -1001,8 +1100,9 @@ class OverlayController(
         val th = toolbar.measuredHeight
         // The bar stands apart, at the bottom in the middle; it moves up, or to the middle, when
         // it would cover an area (whatever is on screen there ends up in the recording).
-        val taken = listOf(Rect(r.left - border, r.top - border, r.right + border, r.bottom + border)) +
-            if (recording) emptyList() else pins.map { it.area }
+        val frameTaken = if (frameDropped) emptyList<Rect>()
+        else listOf(Rect(r.left - border, r.top - border, r.right + border, r.bottom + border))
+        val taken = frameTaken + if (recording) emptyList() else pins.map { it.area }
         val barLeft = (screenW - tw) / 2
         val places = listOf(screenH - th - dp(96), dp(48), screenH / 2 - th / 2)
         toolbarParams.x = barLeft
@@ -1030,6 +1130,7 @@ class OverlayController(
                 wm.updateViewLayout(moveButton, moveParams)
                 wm.updateViewLayout(toolbar, toolbarParams)
                 wm.updateViewLayout(handleView, handleParams)
+                wm.updateViewLayout(dropButton, dropParams)
             } catch (_: Exception) {}
         }
     }
@@ -1040,7 +1141,14 @@ class OverlayController(
      */
     private fun layoutVeil() {
         if (veilViews.isEmpty()) return
-        val on = shown && !autoMode && !recording && frameView.visibility == View.VISIBLE
+        // Never while the frame is free to be moved: it would have to follow every step of the
+        // finger with dozens of windows, which the system redraws one at a time (the veil came
+        // apart in pieces and the frame lagged behind). Only with the taken areas alone, and
+        // while recording, when nothing moves (or the veil waits for the finger to stop).
+        val on = shown && !autoMode && !dragging && when {
+            recording -> true
+            else -> frameDropped && toolbar.visibility == View.VISIBLE
+        }
         val pieces = if (on) veilPieces() else emptyList()
         // More pieces than windows (many areas at once): no veil rather than a wrong one.
         val usable = if (pieces.size <= veilViews.size) pieces else emptyList()
@@ -1069,9 +1177,16 @@ class OverlayController(
     private fun veilPieces(): List<Rect> {
         val screen = Rect(0, 0, screenW, screenH)
         val holes = buildList {
-            add(Rect(rect.left - border, rect.top - border, rect.right + border, rect.bottom + border))
-            pins.forEach { add(Rect(it.area)) }
-            candidates.forEach { add(Rect(it.area)) }
+            when {
+                fixedRecording -> recordingAreas.forEach {
+                    add(Rect(it.left - border, it.top - border, it.right + border, it.bottom + border))
+                }
+                recording -> add(Rect(rect.left - border, rect.top - border, rect.right + border, rect.bottom + border))
+                else -> {
+                    pins.forEach { add(Rect(it.area)) }
+                    candidates.forEach { add(Rect(it.area)) }
+                }
+            }
         }.mapNotNull { hole -> Rect(hole).takeIf { it.intersect(screen) && !it.isEmpty } }
         val edges = (holes.flatMap { listOf(it.top, it.bottom) } + listOf(0, screenH)).distinct().sorted()
         val pieces = ArrayList<Rect>()
@@ -1110,6 +1225,8 @@ class OverlayController(
                     startX = e.rawX
                     startY = e.rawY
                     startRect = Rect(rect)
+                    dragging = true
+                    layoutVeil()
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -1119,6 +1236,11 @@ class OverlayController(
                     setRect(if (view === handleView) clampResize(next) else clampMove(next))
                     // The moving frame and toolbar must not be taken for a video.
                     if (!recording) listener.onOverlayMoved()
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    dragging = false
+                    layoutVeil()
                     true
                 }
                 else -> true
@@ -1182,6 +1304,14 @@ class OverlayController(
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
         )
+    }
+
+    /** The frame's ✕ is there only while the frame is out and other areas are taken. */
+    private fun updateDropButton() {
+        val on = shown && !recording && !autoMode && !frameDropped && pins.isNotEmpty() &&
+            frameView.visibility == View.VISIBLE
+        val visibility = if (on) View.VISIBLE else View.GONE
+        if (dropButton.visibility != visibility) dropButton.visibility = visibility
     }
 
     /** Blue while choosing, red while recording, like the frame. */

@@ -300,6 +300,7 @@
     <string name="overlay_pin">Fissa quest\'area e scegline un\'altra</string>
     <string name="overlay_unpin">Togli quest\'area</string>
     <string name="overlay_pin_edit">Risistema quest\'area</string>
+    <string name="overlay_frame_drop">Togli la cornice</string>
     <string name="preview_batch_position">%1$d di %2$d</string>
     <string name="preview_batch_skip">Salta</string>
     <string name="overlay_areas_searching">Cerco video e immagini…</string>

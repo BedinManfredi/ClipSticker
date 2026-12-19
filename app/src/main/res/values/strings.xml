@@ -307,6 +307,7 @@
     <string name="overlay_pin">Pin this area and choose another</string>
     <string name="overlay_unpin">Remove this area</string>
     <string name="overlay_pin_edit">Adjust this area again</string>
+    <string name="overlay_frame_drop">Remove the frame</string>
     <string name="preview_batch_position">%1$d of %2$d</string>
     <string name="preview_batch_skip">Skip</string>
     <string name="overlay_areas_searching">Looking for videos and pictures…</string>
