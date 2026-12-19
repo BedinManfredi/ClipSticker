@@ -259,6 +259,22 @@ class OverlayController(
     /** True while a finger is moving or resizing the frame: the veil waits for it to stop. */
     private var dragging = false
 
+    /**
+     * True once an area was chosen (a found one tapped, or one taken with "+"): from then on the
+     * screen around it is veiled and the page underneath cannot be touched, so that what was
+     * chosen cannot scroll away. "Auto" starts again from nothing.
+     */
+    private var areaChosen = false
+
+    /**
+     * Invisible window over the whole screen, under all the others, that takes the touches meant
+     * for the page underneath once an area is chosen and while recording. Touchable only then.
+     */
+    private val blockerView = View(context).apply {
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+    private val blockerParams = params(touchable = false)
+
     private val handler = Handler(Looper.getMainLooper())
     private var recordingStartMs = 0L
     private val counterTick = object : Runnable {
@@ -308,12 +324,10 @@ class OverlayController(
     }
 
     /**
-     * The screen outside the chosen areas is darkened, so that what will be taken stands out.
-     * Android lets touches through to the app underneath only where this app's windows add up to
-     * no more than 80% opacity: one veil over the whole screen, under the frame (80% itself),
-     * would stop the page from scrolling there. So the veil is made of rectangles around the areas,
-     * never over them. They are made once, when the frame appears, and reused, so that they always
-     * stay under the other windows.
+     * The screen outside the chosen areas is veiled, so that what will be taken stands out. The
+     * veil is made of rectangles around the areas, never over them, so that the areas stay clear
+     * (and unblurred). They are made once, when the frame appears, and reused, so that they always
+     * stay under the other windows. They do not take touches: the blocker under them does.
      */
     private val veilViews = ArrayList<View>()
     private val veilParams = ArrayList<WindowManager.LayoutParams>()
@@ -361,7 +375,14 @@ class OverlayController(
 
     fun show() {
         if (shown) return
-        // The veil first, so that every other window stays on top of it.
+        // The touch blocker first, then the veil, so that every other window stays on top of them.
+        blockerParams.x = 0
+        blockerParams.y = 0
+        blockerParams.width = screenW
+        blockerParams.height = screenH
+        try {
+            wm.addView(blockerView, blockerParams)
+        } catch (_: Exception) {}
         val blur = blurAvailable()
         repeat(VEIL_PIECES) {
             val pieceParams = params(touchable = false).apply {
@@ -452,6 +473,7 @@ class OverlayController(
         val area = Rect(rect)
         if (pins.any { overlapShare(area, it.area) >= SAME_AREA_SHARE }) return
         if (!pinCurrentFrame()) return
+        areaChosen = true
         raiseFrameWindows()
         setRect(clampMove(Rect(area).apply { offset(dp(24), dp(24)) }))
         listener.onOverlayMoved()
@@ -690,6 +712,7 @@ class OverlayController(
         // A put-away frame is not an area: it just comes back, on the one tapped.
         val wasDropped = frameDropped
         if (!first && !wasDropped && !pinCurrentFrame()) return
+        areaChosen = true
         removeViews(candidate.views)
         candidates.remove(candidate)
         if (first) {
@@ -751,6 +774,7 @@ class OverlayController(
     private fun enterAutoMode() {
         if (!shown || recording || autoMode) return
         autoMode = true
+        areaChosen = false
         // Areas already taken would be read as part of the page: a new search starts from nothing.
         removePins()
         removeCandidates()
@@ -1028,8 +1052,9 @@ class OverlayController(
         autoMode = false
         frameDropped = false
         dragging = false
+        areaChosen = false
         if (!shown) return
-        listOf(frameView, moveButton, toolbar, handleView, dropButton).forEach { v ->
+        listOf(frameView, moveButton, toolbar, handleView, dropButton, blockerView).forEach { v ->
             try {
                 wm.removeView(v)
             } catch (_: Exception) {}
@@ -1177,18 +1202,18 @@ class OverlayController(
     }
 
     /**
-     * Darkens the screen around the frame, the taken areas and the found ones still to take, while
-     * an area is being chosen. Hidden while searching, taking a photo or recording.
+     * Veils the screen around the frame, the taken areas and the found ones still to take, once
+     * an area is chosen, and while recording. Hidden while searching and taking a photo.
      */
     private fun layoutVeil() {
+        updateBlocker()
         if (veilViews.isEmpty()) return
-        // Never while the frame is free to be moved: it would have to follow every step of the
-        // finger with dozens of windows, which the system redraws one at a time (the veil came
-        // apart in pieces and the frame lagged behind). Only with the taken areas alone, and
-        // while recording, when nothing moves (or the veil waits for the finger to stop).
+        // Never while a finger moves the frame: it would have to follow every step of the finger
+        // with dozens of windows, which the system redraws one at a time (the veil came apart in
+        // pieces and the frame lagged behind). It waits for the finger to stop.
         val free = when {
             recording -> true
-            else -> frameDropped && toolbar.visibility == View.VISIBLE
+            else -> areaChosen && toolbar.visibility == View.VISIBLE
         }
         val on = shown && !autoMode && !dragging && free
         val pieces = if (on) veilPieces() else emptyList()
@@ -1215,6 +1240,21 @@ class OverlayController(
         }
     }
 
+    /** The page underneath stops taking touches once an area is chosen, and while recording. */
+    private fun updateBlocker() {
+        val block = shown && !autoMode && (recording || areaChosen)
+        val flags = if (block) {
+            blockerParams.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        } else {
+            blockerParams.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        }
+        if (flags == blockerParams.flags) return
+        blockerParams.flags = flags
+        try {
+            wm.updateViewLayout(blockerView, blockerParams)
+        } catch (_: Exception) {}
+    }
+
     /** The screen minus the holes, as rectangles that do not overlap: bands between hole edges. */
     private fun veilPieces(): List<Rect> {
         val screen = Rect(0, 0, screenW, screenH)
@@ -1225,6 +1265,16 @@ class OverlayController(
                 }
                 recording -> add(Rect(rect.left - border, rect.top - border, rect.right + border, rect.bottom + border))
                 else -> {
+                    if (!frameDropped) {
+                        add(
+                            Rect(
+                                rect.left - border,
+                                rect.top - border,
+                                rect.right + border,
+                                rect.bottom + border
+                            )
+                        )
+                    }
                     pins.forEach { add(Rect(it.area)) }
                     candidates.forEach { add(Rect(it.area)) }
                 }
