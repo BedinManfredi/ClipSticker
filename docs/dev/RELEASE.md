@@ -29,7 +29,7 @@ Link fisso all'ultima versione:
 
 ## Avviso di versione nuova (provvisorio)
 
-Finché l'app si distribuisce da GitHub non c'è aggiornamento automatico. All'avvio la home chiede a GitHub l'ultima Release (`data/UpdateRepository.kt`): se il numero del tag `build-<N>` è maggiore del `versionCode` installato, mostra un pop-up "C'è una versione nuova" con **Scarica** (apre il link dell'APK nel browser) e **Più tardi** (lo nasconde fino al prossimo avvio). L'installazione resta manuale. Il controllo fallisce in silenzio se non c'è rete.
+Finché l'app si distribuisce da GitHub non c'è aggiornamento automatico. All'avvio, e ogni volta che si torna sull'app (al massimo una volta ogni 2 minuti, per stare lontani dal limite di circa 60 richieste all'ora di GitHub), la home chiede a GitHub l'ultima Release (`data/UpdateRepository.kt`): se il numero del tag `build-<N>` è maggiore del `versionCode` installato, mostra un pop-up "C'è una versione nuova" con **Scarica** (apre il link dell'APK nel browser) e **Più tardi** (nasconde quella versione fino al prossimo avvio; una versione ancora più nuova ricompare subito). Così una Release pubblicata con l'app già aperta si vede senza chiuderla. L'installazione resta manuale. Il controllo fallisce in silenzio se non c'è rete.
 
 Vincoli da non rompere: il tag della Release deve restare `build-<N>` con N = `versionCode` (entrambi il numero della run), e il file deve chiamarsi `OpenSticker.apk`.
 

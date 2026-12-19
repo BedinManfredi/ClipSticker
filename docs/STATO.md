@@ -111,6 +111,7 @@ Versione 2:
 Già aperti:
 
 - [ ] Avviso di versione nuova: con una Release più recente pubblicata, all'avvio compare il pop-up e "Scarica" apre il download.
+- [ ] **Avviso di versione nuova ad app aperta** (compilato, mai provato): con l'app già aperta, pubblicata una Release nuova, passare a un'altra app e tornare su OpenSticker (dopo almeno 2 minuti dall'ultimo controllo) → il pop-up compare senza chiudere l'app. "Più tardi" lo nasconde fino al prossimo avvio da zero.
 - [ ] Con il telefono in inglese i testi escono in inglese.
 - [ ] Spostamento del riquadro durante la registrazione.
 - [ ] Pulsante "Aggiungi il riquadro alla tendina" (non ha funzionato al primo tentativo: verificare se compare il popup).

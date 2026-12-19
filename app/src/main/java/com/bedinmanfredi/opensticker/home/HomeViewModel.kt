@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -55,6 +56,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
+    /** When the last update check started, to ask GitHub at most once every [UPDATE_CHECK_INTERVAL_MS]. */
+    private var lastUpdateCheckMs = 0L
+
+    /** Version hidden with "Later": not offered again until the next app start. */
+    private var dismissedUpdateVersion: String? = null
+
     init {
         viewModelScope.launch {
             combine(settings.onboardingDone, settings.tourDone) { onboarding, tour -> onboarding to tour }
@@ -74,9 +81,17 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Asks GitHub for a newer release. Runs at start and every time the app comes back to the
+     * foreground, so a release published while the app is open is noticed without restarting it.
+     */
     private fun checkForUpdate() {
+        val now = SystemClock.elapsedRealtime()
+        if (lastUpdateCheckMs != 0L && now - lastUpdateCheckMs < UPDATE_CHECK_INTERVAL_MS) return
+        lastUpdateCheckMs = now
         viewModelScope.launch {
-            val update = withContext(Dispatchers.IO) { updates.check() }
+            val update = withContext(Dispatchers.IO) { updates.check() } ?: return@launch
+            if (update.versionName == dismissedUpdateVersion) return@launch
             _uiState.update { it.copy(availableUpdate = update) }
         }
     }
@@ -99,8 +114,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(crashReport = null) }
     }
 
-    /** Hides the update pop-up until the next app start. */
+    /** Hides the update pop-up for this version until the next app start; a newer one is still offered. */
     fun dismissUpdate() {
+        dismissedUpdateVersion = _uiState.value.availableUpdate?.versionName
         _uiState.update { it.copy(availableUpdate = null) }
     }
 
@@ -115,8 +131,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { settings.setTourDone(true) }
     }
 
-    /** Re-reads permissions and the last recording: called whenever the screen comes back to the foreground. */
+    /**
+     * Re-reads permissions and the last recording, and looks for a newer release: called whenever the
+     * screen comes back to the foreground.
+     */
     fun refresh() {
+        checkForUpdate()
         val app = getApplication<Application>()
         _uiState.update {
             it.copy(
@@ -137,4 +157,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun recordingThumbnail(file: File): Bitmap? = recordings.thumbnail(file)
+
+    private companion object {
+        /** GitHub allows about 60 unauthenticated requests per hour: 2 minutes keeps below it. */
+        const val UPDATE_CHECK_INTERVAL_MS = 2 * 60 * 1000L
+    }
 }
