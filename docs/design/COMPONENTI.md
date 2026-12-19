@@ -65,7 +65,7 @@ Sfondo scurito, componente illuminato con anello `primary`, scheda `surface` (ra
 
 ## Overlay di selezione
 
-- **Barra unica** scura (raggio 8) con icone a linea, ciascuna 44–48 dp: sposta · auto · foto · registra/ferma · chiudi. "Foto" è nascosto durante la registrazione. "Auto" è nascosto durante la registrazione.
+- **Barra unica** scura (raggio 8) con bordo da 3 dp del colore della cornice (`primary` mentre si sceglie, `recording` mentre si registra) e sopra una linguetta dello stesso colore con il nome dell'app, così si vede anche sulle app in tema scuro e si capisce che comanda la cornice. Icone a linea, ciascuna 44–48 dp: sposta · auto · foto · registra/ferma · chiudi. Lo stesso bordo ce l'hanno la maniglia per spostare e la barra di Auto (con la sua linguetta). "Foto" è nascosto durante la registrazione. "Auto" è nascosto durante la registrazione.
 - **Cornice**: `primary` mentre si sceglie l'area, `recording` mentre si registra. Resta fuori dall'area registrata.
 - **Maniglia** di ridimensionamento tonda sull'angolo in basso a destra (nascosta durante la registrazione).
 - **Contatore dei secondi** accanto al pulsante ferma, visibile solo in registrazione.

@@ -119,19 +119,28 @@ class OverlayController(
     private val recordingColor = LightColors.recording.toArgb()
     private val toolbarColor = 0xFF111111.toInt()
 
+    /**
+     * The bars and the move handle are outlined in the frame's colour, so they read as its controls
+     * and stand out also on dark apps, where the black alone would disappear.
+     */
+    private val controlBorder = dp(3)
+
     private val frameView = FrameView(context)
     private val frameParams = params(touchable = false).apply { alpha = 0.8f }
 
     private val buttonSize = dp(48)
 
+    private val moveBackground = GradientDrawable().apply {
+        cornerRadius = dp(8).toFloat()
+        setColor(toolbarColor)
+        setStroke(controlBorder, selectingColor)
+    }
+
     /** Handle to drag the frame around: a small window of its own, on the frame's top-left corner. */
     private val moveButton = iconButton(R.drawable.ic_move, Color.WHITE).apply {
         val padding = dp(8)
         setPadding(padding, padding, padding, padding)
-        background = GradientDrawable().apply {
-            cornerRadius = dp(8).toFloat()
-            setColor(0xFF111111.toInt())
-        }
+        background = moveBackground
     }
 
     /** Looks for videos and pictures on screen and offers them as areas. */
@@ -168,13 +177,13 @@ class OverlayController(
         visibility = View.GONE
     }
 
-    private val toolbar = LinearLayout(context).apply {
+    private val toolbarBackground = controlBackground(selectingColor)
+    private val toolbarTab = appTab(selectingColor)
+
+    private val toolbarRow = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = GradientDrawable().apply {
-            cornerRadius = dp(8).toFloat()
-            setColor(toolbarColor)
-        }
+        background = toolbarBackground
         addView(
             countView,
             LinearLayout.LayoutParams(
@@ -192,6 +201,9 @@ class OverlayController(
         addView(counterView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, buttonSize))
         addView(closeButton, LinearLayout.LayoutParams(buttonSize, buttonSize))
     }
+
+    /** The toolbar's window: the app's name on a tab, above the row of buttons. */
+    private val toolbar = withTab(toolbarTab, toolbarRow, fillWidth = false)
 
     /** True while the found areas are shown in place of the frame. */
     private var autoMode = false
@@ -807,14 +819,11 @@ class OverlayController(
             }
             setOnClickListener { exitAutoMode() }
         }
-        return LinearLayout(context).apply {
+        val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(12), dp(12), dp(12))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(8).toFloat()
-                setColor(toolbarColor)
-            }
+            background = controlBackground(selectingColor)
             addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(
                 manual,
@@ -824,6 +833,7 @@ class OverlayController(
                 ).apply { marginStart = dp(12) }
             )
         }
+        return withTab(appTab(selectingColor), row, fillWidth = true)
     }
 
     /**
@@ -848,6 +858,7 @@ class OverlayController(
         listOf(autoButton, pinButton, photoButton, closeButton).forEach { it.visibility = View.GONE }
         recButton.setImageDrawable(stopDrawable())
         recButton.contentDescription = context.getString(R.string.overlay_stop)
+        setControlsColor(recordingColor)
         for (area in areas) {
             val outline = FrameView(context).apply { color = recordingColor }
             val outlineParams = params(touchable = false).apply {
@@ -931,6 +942,7 @@ class OverlayController(
         closeButton.visibility = if (value) View.GONE else View.VISIBLE
         handleView.visibility = if (value) View.GONE else View.VISIBLE
         frameView.color = if (value) recordingColor else selectingColor
+        setControlsColor(if (value) recordingColor else selectingColor)
         frameView.invalidate()
         handler.removeCallbacks(counterTick)
         if (value) {
@@ -1130,6 +1142,53 @@ class OverlayController(
         } else {
             WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
+    }
+
+    /** Dark fill with an outline in the frame's colour: the background of the bars. */
+    private fun controlBackground(color: Int) = GradientDrawable().apply {
+        cornerRadius = dp(8).toFloat()
+        setColor(toolbarColor)
+        setStroke(controlBorder, color)
+    }
+
+    /** Tab with the app's name, sitting on top of a bar, to say whose controls these are. */
+    private fun appTab(color: Int) = TextView(context).apply {
+        text = context.getString(R.string.app_name)
+        setTextColor(Color.WHITE)
+        textSize = 11f
+        typeface = ResourcesCompat.getFont(context, R.font.manrope_extrabold)
+        setPadding(dp(10), dp(3), dp(10), dp(3))
+        val radius = dp(6).toFloat()
+        background = GradientDrawable().apply {
+            cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+            setColor(color)
+        }
+    }
+
+    private fun withTab(tab: View, bar: View, fillWidth: Boolean) = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        addView(
+            tab,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+        addView(
+            bar,
+            LinearLayout.LayoutParams(
+                if (fillWidth) LinearLayout.LayoutParams.MATCH_PARENT else LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+    }
+
+    /** Blue while choosing, red while recording, like the frame. */
+    private fun setControlsColor(color: Int) {
+        toolbarBackground.setStroke(controlBorder, color)
+        (toolbarTab.background as GradientDrawable).setColor(color)
+        moveBackground.setStroke(controlBorder, color)
     }
 
     private fun iconButton(@DrawableRes icon: Int, tint: Int) = ImageView(context).apply {
